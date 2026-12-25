@@ -149,6 +149,8 @@ try {
   await judge.btn('See it the way Maa does').click(); await judge.btn('कबीर की तरह देखें').waitFor(); await judge.waitForTimeout(800); await judge.shot('maa-view');
   await judge.btn('कबीर की तरह देखें').click(); await judge.btn('See it the way Maa does').waitFor();
   await judge.goto(`${BASE}/memories`); await judge.see('Did I get the swing right?');
+  await judge.goto(BASE); await judge.btn('Leave the demo and sign in').click(); await judge.btn('Create account').waitFor();
+  await judge.goto(BASE); await judge.btn('Create account').waitFor(); // and it stays that way
   const visitor = await phone('visitor'); await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
   await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
   step('a judge gets a living garden from the button or the demo link');

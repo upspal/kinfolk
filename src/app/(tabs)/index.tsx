@@ -132,6 +132,7 @@ function DemoNote() {
         await rows(supabase.from('users').update(comfort ? { interface_mode: 'playful', preferred_language: 'en' } : { interface_mode: 'comfort', preferred_language: 'hi' }).eq('id', me.id));
         await qc.invalidateQueries();
       })} />
+      <Btn kind="quiet" label={tr('Leave the demo and sign in')} busy={busy === 'exit'} onPress={() => run('exit', async () => { await supabase.auth.signOut(); })} />
     </Panel>
   );
 }
