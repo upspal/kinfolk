@@ -71,6 +71,9 @@ try {
   await kabir.btn(/^Notifications, 1$/).click();
   await kabir.see('Maa sent you a quest'); await kabir.shot('notification');
   await kabir.getByText('Maa sent you a quest').click();
+  // Hold back the reply to "accept": the quest updates live, and the next button must already work.
+  let release; const held = new Promise((ok) => { release = ok; });
+  await kabir.route('**/rpc/accept_quest', async (route) => { const r = await route.fetch(); await held; await route.fulfill({ response: r }).catch(() => {}); });
   await kabir.btn('I will do it').click();
   await kabir.see('Accepted');
   await maa.see('Accepted').catch(async () => { await maa.goto(`${BASE}/quests`); await maa.getByRole('radio', { name: 'I asked' }).click(); await maa.see('Accepted'); });
@@ -79,7 +82,7 @@ try {
   await kabir.btn('Mark as done').click();
   await kabir.getByLabel('Add a note (optional)').fill('On the kitchen shelf');
   await kabir.btn('Finish quest').click();
-  await kabir.see('Lovely!'); await kabir.see('+5', true); await kabir.see('+2', true);
+  await kabir.see('Lovely!'); release(); await kabir.see('+5', true); await kabir.see('+2', true);
   await kabir.waitForTimeout(500); await kabir.shot('celebrate');
   await kabir.btn('Back to the garden').click();
   await kabir.see('Warmth 32/100');

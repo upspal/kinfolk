@@ -27,7 +27,7 @@ function Detail({ q }: { q: Quest }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ['quests'] });
   const done = Array.isArray(q.quest_completions) ? q.quest_completions[0] : q.quest_completions;
   const spoken = [q.title, q.description, ...steps.map((s) => s.description)].filter(Boolean).join('. ');
-  const tick = (o: Objective) => run('tick', async () => {
+  const tick = (o: Objective) => run(`tick-${o.id}`, async () => {
     qc.setQueriesData<Quest[]>({ queryKey: ['quests'] }, (all) => all?.map((x) => x.id === q.id ? { ...x, quest_objectives: x.quest_objectives.map((y) => y.id === o.id ? { ...y, is_completed: !o.is_completed } : y) } : x));
     try { await api.setObjective(o.id, !o.is_completed); } finally { await refresh(); }
   });

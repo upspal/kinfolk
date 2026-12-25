@@ -204,11 +204,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 /** Runs an action once at a time and turns failures into a sentence. */
 export function useAction() {
-  const toast = useToast(), { t } = useT(), [busy, setBusy] = useState<string | null>(null), lock = useRef(false);
+  const toast = useToast(), { t } = useT(), [busy, setBusy] = useState<string | null>(null), running = useRef(new Set<string>());
   const run = useCallback(async (key: string, task: () => Promise<unknown>) => {
-    if (lock.current) return;
-    lock.current = true; setBusy(key);
-    try { await task(); } catch (e) { if (!(e instanceof AppError)) console.error(e); toast(t(`err.${e instanceof AppError ? e.code : 'generic'}`), true); } finally { lock.current = false; setBusy(null); }
+    // Only a repeat of the same action is ignored: a different button must work while the last one is still refreshing.
+    if (running.current.has(key)) return;
+    running.current.add(key); setBusy(key);
+    try { await task(); } catch (e) { if (!(e instanceof AppError)) console.error(e); toast(t(`err.${e instanceof AppError ? e.code : 'generic'}`), true); } finally { running.current.delete(key); setBusy((b) => (b === key ? null : b)); }
   }, [toast, t]);
   return { busy, run };
 }
