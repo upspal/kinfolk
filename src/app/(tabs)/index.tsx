@@ -23,7 +23,7 @@ export function Invite({ code }: { code: string }) {
       <Txt size="sm">{t('Share this code. Your garden starts growing when they arrive.')}</Txt>
       <Txt display size="hero" center style={{ letterSpacing: 3, marginVertical: 8 }}>{pretty}</Txt>
       <View style={{ flexDirection: mode === 'comfort' ? 'column' : 'row', gap: 8 }}>
-        <Btn style={mode === 'comfort' ? null : { flex: 1 }} icon="letter" label={t('Share invitation')} onPress={() => Share.share({ message: `Join our little world on Kinfolk. Our code: ${pretty}\nkinfolk://join/${code}` }).catch(() => Clipboard.setStringAsync(pretty).then(() => toast(t('Copied'))))} />
+        <Btn style={mode === 'comfort' ? null : { flex: 1 }} icon="letter" label={t('Share invitation')} onPress={() => Share.share({ message: `Join our little world on Kinfolk. Our code: ${pretty}\n${process.env.EXPO_PUBLIC_WEB_URL ?? 'kinfolk:/'}/join/${code}` }).catch(() => Clipboard.setStringAsync(pretty).then(() => toast(t('Copied'))))} />
         <Btn style={mode === 'comfort' ? null : { flex: 1 }} kind="plain" label={t('Copy code')} onPress={() => Clipboard.setStringAsync(pretty).then(() => toast(t('Copied')))} />
       </View>
     </Panel>

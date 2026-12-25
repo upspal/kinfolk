@@ -34,7 +34,20 @@ People turn notifications on in Settings; the app never asks at launch.
 
 ## 3. Web
 
+For GitHub Pages, build with the hosted project's public settings, then publish `dist/` to the `gh-pages` branch:
+
+```bash
+EXPO_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co EXPO_PUBLIC_SUPABASE_KEY=<publishable key> \
+EXPO_PUBLIC_WEB_URL=https://<user>.github.io/kinfolk npm run build:pages
+```
+
+For any other host:
+
 `npm run build:web` writes a static site to `dist/`. Serve it with every unknown path falling back to `index.html`.
+
+## AI spending
+
+`game_config.ai_calls_per_day` limits each person and `ai_calls_per_day_total` limits everyone together (500 a day). When the total is reached, people can still type.
 
 ## Tuning rewards
 

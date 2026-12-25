@@ -105,3 +105,15 @@ test('daily warmth and XP caps hold across different kinds of activity', async (
   assert.equal((await rel(family.id)).warmth_score, 60);
   assert.equal(await xp(kid.id), 9);
 });
+
+test('AI help has a limit per person and one for everybody, and refused calls are not counted', async () => {
+  const { mum, kid } = await pair();
+  const ask = (p: typeof mum) => p.c.rpc('consume_ai_quota').then((r) => r.data);
+  const calls = async () => Number((await sql('select calls from private.ai_usage where user_id=$1', [mum.id]))[0].calls);
+  await sql('insert into private.ai_usage values ($1, current_date, 58)', [mum.id]);
+  assert.deepEqual((await Promise.all([1, 2, 3, 4, 5].map(() => ask(mum)))).sort(), [false, false, false, true, true]);
+  assert.equal(await calls(), 60);
+  assert.equal(await ask(kid), true);
+  await sql('update game_config set ai_calls_per_day_total = 61');
+  try { assert.equal(await ask(kid), false); } finally { await sql('update game_config set ai_calls_per_day_total = 500'); }
+});
