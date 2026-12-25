@@ -17,7 +17,7 @@ const inDays = (n: number, h: number) => { const d = new Date(); d.setDate(d.get
 const evening = () => { const d = inDays(0, 18); return d.getTime() > Date.now() + 1800e3 ? d : new Date(new Date().setHours(23, 59, 0, 0)); };
 
 export default function NewQuest() {
-  const t = useTheme(), { t: tr, locale } = useT(), { me, family, others, partner } = useFamily(), rules = useRules().data, qc = useQueryClient(), toast = useToast(), { busy, run } = useAction();
+  const t = useTheme(), { t: tr, locale } = useT(), { id: home, me, family, others, partner } = useFamily(), rules = useRules().data, qc = useQueryClient(), toast = useToast(), { busy, run } = useAction();
   const [step, setStep] = useState<'say' | 'thinking' | 'reading' | 'form'>('say'), [d, setD] = useState<Draft>(EMPTY), [heard, setHeard] = useState<{ text: string; understood: boolean; read?: boolean } | null>(null);
   const [to, setTo] = useState(partner?.id ?? ''), [when_, setWhen] = useState('none'), [item, setItem] = useState('');
   const [confirm, setConfirm] = useState(false), [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>('none'), [photo, setPhoto] = useState<string | null>(null), [more, setMore] = useState(false);
@@ -25,8 +25,8 @@ export default function NewQuest() {
   const spoke = (uri: string) => run('say', async () => {
     setStep('thinking');
     try {
-      const path = await upload(uri, family!.id, me.id, 'm4a');
-      const r = await api.voiceToQuest(family!.id, { audio_path: path });
+      const path = await upload(uri, home!, me.id, 'm4a');
+      const r = await api.voiceToQuest(home!, { audio_path: path });
       setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood }); setStep('form');
     } catch (e) { setStep(e instanceof AppError && ['ai_not_configured', 'daily_ai_limit'].includes(e.code) ? 'form' : 'say'); throw e; }
   });
@@ -35,7 +35,7 @@ export default function NewQuest() {
     if (!uri) return;
     setStep('reading');
     try {
-      const r = await api.voiceToQuest(family!.id, { image_path: await upload(uri, family!.id, me.id, 'jpg') });
+      const r = await api.voiceToQuest(home!, { image_path: await upload(uri, home!, me.id, 'jpg') });
       setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood, read: true }); setPhoto(uri); setStep('form');
     } catch (e) { setStep(e instanceof AppError && ['ai_not_configured', 'daily_ai_limit'].includes(e.code) ? 'form' : 'say'); throw e; }
   });
