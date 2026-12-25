@@ -2,7 +2,9 @@
 
 *A little world that grows with your family.*
 
-**[Open Kinfolk](https://kinfolk-snowy.vercel.app)**: make an account, share the code with one family member, and watch the garden change.
+**[Open Kinfolk](https://kinfolk-snowy.vercel.app)** · **[Watch the one-minute demo](https://youtu.be/S22-9i_dj5g)**
+
+Make an account, share the code with one family member, and watch the garden change.
 
 ![A pixel garden home screen, the quest journal, and the same home in Comfort Mode with large Hindi text](docs/images/screens.png)
 
