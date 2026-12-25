@@ -2,7 +2,7 @@
 
 *A little world that grows with your family.*
 
-**[Open Kinfolk](https://kinfolk-snowy.vercel.app)** · **[Watch the one-minute demo](https://youtu.be/S22-9i_dj5g)**
+**[Try the demo garden, no sign-up](https://kinfolk-snowy.vercel.app/demo)** · **[Open Kinfolk](https://kinfolk-snowy.vercel.app)** · **[Watch the one-minute demo](https://youtu.be/S22-9i_dj5g)**
 
 Make an account, share the code with one family member, and watch the garden change.
 

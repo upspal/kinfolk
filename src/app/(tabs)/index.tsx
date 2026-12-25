@@ -3,11 +3,12 @@ import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api } from '@/lib/api';
+import { api, rows } from '@/lib/api';
 import { useSound } from '@/lib/audio';
 import { useT } from '@/lib/i18n';
 import { speechLocale } from '@/lib/languages';
 import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
 import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Bar, Btn, Failed, IconBtn, Loading, Panel, Screen, Section, Txt, useAction, useToast } from '@/ui';
@@ -94,6 +95,7 @@ export default function Home() {
           <View style={{ backgroundColor: '#FFFEF8E8', borderRadius: t.radius }}><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
         </View>
       </View>
+      {f.family.is_demo ? <DemoNote /> : null}
       {rel ? <WarmthStrip rel={rel} /> : <Invite code={f.family.invite_code} />}
       {comfort ? <>{waiting}{quick}</> : <>{quick}{waiting}</>}
       {partner && ritual ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
@@ -119,6 +121,18 @@ function EasyQuest({ q }: { q: Quest }) {
         })} />
       </View>
     </View>
+  );
+}
+function DemoNote() {
+  const t = useTheme(), { t: tr } = useT(), { me } = useFamily(), qc = useQueryClient(), { busy, run } = useAction(), comfort = t.mode === 'comfort';
+  return (
+    <Panel fill={t.c.soft}>
+      <Txt size="sm">{tr('You are Kabir, in a demo garden. Maa is a character, so she will not reply.')}</Txt>
+      <Btn kind="plain" style={{ marginTop: 10 }} label={tr(comfort ? "Back to Kabir's view" : 'See it the way Maa does')} busy={busy === 'view'} onPress={() => run('view', async () => {
+        await rows(supabase.from('users').update(comfort ? { interface_mode: 'playful', preferred_language: 'en' } : { interface_mode: 'comfort', preferred_language: 'hi' }).eq('id', me.id));
+        await qc.invalidateQueries();
+      })} />
+    </Panel>
   );
 }
 function RitualTeaser({ title, freq }: { title: string; freq: 'daily' | 'weekly' }) {

@@ -80,6 +80,21 @@ export function rest(token: string, apikey = env('SUPABASE_ANON_KEY')!) {
       return await r.blob();
     },
     async remove(path: string) { await call(`/storage/v1/object/family-media/${encodeURI(path)}`, { method: 'DELETE', body: '{}' }); },
+    async put(path: string, body: Uint8Array, type: string) {
+      const r = await call(`/storage/v1/object/family-media/${path}`, { method: 'POST', body: body as BodyInit, headers: { 'Content-Type': type } });
+      if (!r.ok) throw new Error(`upload failed: ${r.status}`);
+    },
+    /** Erases files left by people and families that are gone. Whatever fails stays on the list. */
+    async eraseQueued() {
+      try {
+        for (let i = 0; i < 10; i++) {
+          const paths = await this.rpc<string[]>('media_to_erase');
+          if (!paths.length) break;
+          await this.removeAll(paths);
+          await this.rpc('media_erased', { p_paths: paths });
+        }
+      } catch (e) { console.error('erase', e); }
+    },
     async removeAll(paths: string[]) {
       const r = await call('/storage/v1/object/family-media', { method: 'DELETE', body: JSON.stringify({ prefixes: paths }) });
       if (!r.ok) throw new Error(`erase failed: ${r.status}`);

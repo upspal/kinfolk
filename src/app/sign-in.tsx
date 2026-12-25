@@ -14,7 +14,7 @@ const COUPLE = [
   { id: 'b', display_name: 'Marigold', avatar_key: 'marigold', accessory_key: null },
 ];
 export default function SignIn() {
-  const { t } = useT(), { lang, setLang } = useMe(), theme = useTheme(), { busy, run } = useAction();
+  const { t } = useT(), { lang, setLang, startDemo } = useMe(), theme = useTheme(), { busy, run } = useAction();
   const [isNew, setNew] = useState(true), [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const width = Math.min(useWindowDimensions().width, 560);
   const submit = () => run('go', async () => {
@@ -30,6 +30,8 @@ export default function SignIn() {
       <View style={{ marginHorizontal: -theme.pad, marginTop: -theme.pad }}><WorldView width={width} warmth={82} people={COUPLE} items={['cat', 'swing', 'fountain', 'marigolds', 'lantern', 'mailbox']} /></View>
       <Txt role="header" display size="hero" style={{ marginTop: 4 }}>Kinfolk</Txt>
       <Txt color={theme.c.muted}>{t('A little world that grows with your family.')}</Txt>
+      <Btn big kind="warm" icon="sun" label={t('Try the demo')} busy={busy === 'demo'} onPress={() => run('demo', startDemo)} />
+      <Txt size="sm" center color={theme.c.muted}>{t('No sign-up. You get a garden of your own to play in.')}</Txt>
       <Field label={t('Email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" inputMode="email" />
       <Field label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={isNew ? 'new-password' : 'current-password'} placeholder={isNew ? t('At least 8 characters') : undefined} onSubmitEditing={submit} />
       <Btn big label={t(isNew ? 'Create account' : 'Sign in')} onPress={submit} busy={busy === 'go'} />

@@ -1,14 +1,14 @@
 import type { Session } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { api, rows } from './api';
+import { api, AppError, rows } from './api';
 import { translate } from './i18n';
 import { isLang, type Lang } from './languages';
 import { supabase } from './supabase';
 import type { Activity, Family, Memory, Notice, Profile, Progress, Quest, Relationship, RewardRule, Ritual, RitualAnswer, Unlockable, VoiceMessage, WarmthEvent } from './types';
 
-type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void };
+type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void; startDemo: () => Promise<void> };
 const Ctx = createContext<Me>(null!);
 export const useMe = () => useContext(Ctx);
 
@@ -23,10 +23,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [qc]);
   const uid = session?.user.id;
   const profile = useQuery({ queryKey: ['me', uid], enabled: Boolean(uid), queryFn: () => rows<Profile>(supabase.from('users').select('*').eq('id', uid!).single()) });
+  const [starting, setStarting] = useState(false), refetch = profile.refetch, chosen = useRef(guestLang);
+  chosen.current = guestLang;
+  /** A throwaway account in its own ready-made family. The loading screen stays up until the garden is planted. */
+  const startDemo = useCallback(async () => {
+    setStarting(true);
+    try {
+      const id = crypto.randomUUID();
+      const { data, error } = await supabase.auth.signUp({ email: `demo-${id}@example.com`, password: crypto.randomUUID() });
+      if (error || !data.session) throw new AppError('generic');
+      try { await api.startDemo(chosen.current); } catch (e) { await supabase.auth.signOut(); throw e; }
+      await qc.invalidateQueries({ queryKey: ['me'] }); await refetch();
+    } finally { setStarting(false); }
+  }, [qc, refetch]);
   const value = useMemo<Me>(() => ({
-    ready: session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
+    startDemo, ready: !starting && session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
     lang: (profile.data?.onboarded ? profile.data.preferred_language : undefined) ?? guestLang, setLang, error: Boolean(uid) && profile.isError, reload: () => profile.refetch(),
-  }), [session, uid, profile, guestLang]);
+  }), [session, uid, profile, guestLang, starting, startDemo]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

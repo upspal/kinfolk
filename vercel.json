@@ -3,5 +3,6 @@
   "framework": null,
   "buildCommand": "npm run build:web",
   "outputDirectory": "dist",
+  "redirects": [{ "source": "/demo", "destination": "/join/demo", "permanent": false }],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

@@ -140,6 +140,19 @@ try {
   step('a password can be changed and a family can be left');
 
   await maa.goto(`${BASE}/settings`); await maa.btn('Sign out').click(); await maa.btn('Create account').waitFor();
+  step('signing out works');
+
+  const judge = await phone('judge');
+  await judge.goto(BASE); await judge.btn('Try the demo').click();
+  await judge.see('Warmth 62/100'); await judge.see('Kabir, I missed you a lot today. Did you eat?'); await judge.see('You are Kabir'); await judge.waitForTimeout(800); await judge.shot('demo');
+  await judge.btn('Listen').click(); await judge.btn('Stop').waitFor();
+  await judge.btn('See it the way Maa does').click(); await judge.btn('कबीर की तरह देखें').waitFor(); await judge.waitForTimeout(800); await judge.shot('maa-view');
+  await judge.btn('कबीर की तरह देखें').click(); await judge.btn('See it the way Maa does').waitFor();
+  await judge.goto(`${BASE}/memories`); await judge.see('Did I get the swing right?');
+  const visitor = await phone('visitor'); await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
+  await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
+  step('a judge gets a living garden from the button or the demo link');
+
   assert.deepEqual(problems, []);
   step('signing out works and no page errors were raised');
 } catch (e) {
