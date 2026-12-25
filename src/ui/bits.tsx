@@ -60,14 +60,14 @@ const STORY: Record<string, [string, string]> = {
   quest_completed: ['scroll', '{name} finished "{x}"'], call: ['phone', '{name} called {x}'], voice_message: ['mic', '{name} left {x} a voice message'],
   memory: ['camera', '{name} shared a memory'], ritual: ['sun', '{name} answered "{x}"'], family_joined: ['home', '{name} moved in'],
 };
-export const story = (a: Activity, name: string, t: T) => t(STORY[a.type]?.[1] ?? '{name}', { name, x: a.detail });
+export const story = (a: Activity, name: string, t: T, say: (s: string) => string) => t(STORY[a.type]?.[1] ?? '{name}', { name, x: a.type === 'ritual' ? say(a.detail) : a.detail });
 export function ActivityRow({ a }: { a: Activity }) {
-  const t = useTheme(), { t: tr, locale } = useT(), { members } = useFamily(), who = members.find((m) => m.id === a.actor_id);
+  const t = useTheme(), { t: tr, locale, say } = useT(), { members } = useFamily(), who = members.find((m) => m.id === a.actor_id);
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
       <View style={{ width: 44, alignItems: 'center' }}><Avatar avatar={who?.avatar_key ?? 'leaf'} accessory={who?.accessory_key} scale={2.4} /></View>
       <View style={{ flex: 1 }}>
-        <Txt size="sm" bold>{story(a, who?.display_name ?? '', tr)}</Txt>
+        <Txt size="sm" bold>{story(a, who?.display_name ?? '', tr, say)}</Txt>
         <Txt size="xs" color={t.c.muted}>{ago(a.created_at, tr, locale)}{a.type === 'memory' && a.detail ? `  "${a.detail}"` : ''}</Txt>
       </View>
       {a.warmth ? <Chip icon="heart" accent="#F0507F" text={`+${a.warmth}`} fill="transparent" /> : null}

@@ -3,17 +3,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { api, rows } from './api';
+import { isLang, type Lang } from './languages';
 import { supabase } from './supabase';
 import type { Activity, Family, Memory, Notice, Profile, Progress, Quest, Relationship, RewardRule, Ritual, RitualAnswer, Unlockable, VoiceMessage, WarmthEvent } from './types';
 
-type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: 'en' | 'hi'; setLang: (l: 'en' | 'hi') => void; error: boolean; reload: () => void };
+type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void };
 const Ctx = createContext<Me>(null!);
 export const useMe = () => useContext(Ctx);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [session, setSession] = useState<Session | null>();
-  const [guestLang, setLang] = useState<'en' | 'hi'>(() => (Intl.DateTimeFormat().resolvedOptions().locale.startsWith('hi') ? 'hi' : 'en'));
+  const [guestLang, setLang] = useState<Lang>(() => { const l = Intl.DateTimeFormat().resolvedOptions().locale.slice(0, 2); return isLang(l) ? l : 'en'; });
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session)).catch(() => setSession(null));
     const { data } = supabase.auth.onAuthStateChange((event, s) => { if (event === 'SIGNED_OUT') qc.clear(); setSession(s); });

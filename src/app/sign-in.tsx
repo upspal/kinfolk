@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { AppError } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { LANGUAGES } from '@/lib/languages';
 import { useMe } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
@@ -33,7 +34,7 @@ export default function SignIn() {
       <Field label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={isNew ? 'new-password' : 'current-password'} placeholder={isNew ? t('At least 8 characters') : undefined} onSubmitEditing={submit} />
       <Btn big label={t(isNew ? 'Create account' : 'Sign in')} onPress={submit} busy={busy === 'go'} />
       <Btn kind="quiet" label={t(isNew ? 'I already have an account' : 'I am new here')} onPress={() => setNew(!isNew)} />
-      <Choice options={[{ value: 'en', label: 'English' }, { value: 'hi', label: 'हिन्दी' }]} value={lang} onChange={setLang} />
+      <Choice options={[...LANGUAGES]} value={lang} onChange={setLang} />
     </Screen>
   );
 }

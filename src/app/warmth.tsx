@@ -9,17 +9,17 @@ import { warmthWord } from '@/world/scene';
 const NAMES: Record<string, [string, string]> = { welcome: ['home', 'You found each other'], decay: ['leaf', 'A quiet day'], call: ['phone', 'A phone call'], voice_message: ['mic', 'A voice message'], photo: ['camera', 'A shared photo'], memory_note: ['book', 'Write a memory'], ritual_daily: ['sun', 'Small rituals'], ritual_weekly: ['sun', 'A weekly ritual, both of you'] };
 const nameOf = (type: string) => NAMES[type] ?? ['scroll', 'A finished quest'];
 export default function Warmth() {
-  const t = useTheme(), { t: tr, lang, locale } = useT(), { rel, nameOf: who } = useFamily(), events = useWarmthEvents(rel?.id), rules = useRules().data, next = useCatalog().data?.find((u) => u.unlock_by === 'warmth' && u.threshold > (rel?.peak_warmth ?? 0));
+  const t = useTheme(), { t: tr, say, locale } = useT(), { rel, nameOf: who } = useFamily(), events = useWarmthEvents(rel?.id), rules = useRules().data, next = useCatalog().data?.find((u) => u.unlock_by === 'warmth' && u.threshold > (rel?.peak_warmth ?? 0));
   if (!rel) return <Screen title={tr('Warmth')}><Empty icon="heart" text={tr('Share this code. Your garden starts growing when they arrive.')} /></Screen>;
   const grow: [string, number | undefined][] = [['call', rules?.call.warmth], ['ritual_weekly', rules?.ritual_weekly.warmth], ['voice_message', rules?.voice_message.warmth], ['photo', rules?.photo.warmth]];
   return (
     <Screen title={tr('Warmth')}>
       <Panel>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 12 }}><Icon name="heart" size={66} accent="#F0507F" /><View><Txt display size="hero">{rel.warmth_score}</Txt><Txt>{warmthWord(rel.warmth_score)[lang === 'hi' ? 1 : 0]}</Txt></View></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 12 }}><Icon name="heart" size={66} accent="#F0507F" /><View><Txt display size="hero">{rel.warmth_score}</Txt><Txt>{say(warmthWord(rel.warmth_score)[0])}</Txt></View></View>
         <Bar value={rel.warmth_score} max={100} color="#F0507F" height={20} />
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}><Chip icon="flame" text={`${rel.current_streak} ${tr('days together')}`} /><Chip icon="star" text={`${tr('Longest')}: ${rel.longest_streak}`} /></View>
       </Panel>
-      {next ? <Panel fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={next.key} scale={4} /><View style={{ flex: 1 }}><Txt bold>{tr('Next: {name}', { name: lang === 'hi' ? next.name_hi : next.name })}</Txt><Txt size="sm" color={t.c.muted}>{tr('at {n} warmth', { n: next.threshold })}</Txt></View></View></Panel> : null}
+      {next ? <Panel fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={next.key} scale={4} /><View style={{ flex: 1 }}><Txt bold>{tr('Next: {name}', { name: say(next.name) })}</Txt><Txt size="sm" color={t.c.muted}>{tr('at {n} warmth', { n: next.threshold })}</Txt></View></View></Panel> : null}
       <Section title={tr('How warmth grows')} />
       <Panel>
         {grow.map(([k, w]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 }}><Icon name={nameOf(k)[0]} /><Txt style={{ flex: 1 }}>{tr(nameOf(k)[1])}</Txt><Txt bold>+{w ?? ''}</Txt></View>)}

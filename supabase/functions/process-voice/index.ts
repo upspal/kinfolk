@@ -1,5 +1,6 @@
 // Transcribes a voice message and translates it into the receiver's language.
-import { createSarvam, LANGUAGES, toBcp47 } from '../_shared/sarvam.ts';
+import { toBcp47 } from '../_shared/languages.ts';
+import { createSarvam, LANGUAGES } from '../_shared/sarvam.ts';
 import { admin, env, serve, spendQuota, uuid } from '../_shared/http.ts';
 
 serve(async (body, db) => {

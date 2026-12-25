@@ -26,6 +26,8 @@ async function register(p, name, comfort) {
   await p.goto(BASE);
   await p.getByLabel('Email').fill(`${name.toLowerCase()}-${run}@example.test`);
   await p.getByLabel('Password').fill('garden-gate-42');
+  // What people type must be on top of the panel's pixel layers, not hidden under them.
+  assert.ok(await p.getByLabel('Email').evaluate((el) => { const r = el.getBoundingClientRect(); return document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2)[0] === el && getComputedStyle(el).position !== 'static'; }), 'typed text is hidden');
   await p.btn('Create account').click();
   await p.getByLabel('Your name at home').fill(name);
   await p.getByRole('radio', { name: comfort ? 'dadi' : 'indigo' }).click();
@@ -109,6 +111,14 @@ try {
   await maa.goto(`${BASE}/memories`); await maa.see('Rain on the tin roof');
   await maa.btn('Hug').click(); await maa.btn('Hug, 1').waitFor();
   step('a memory is shared and answered with a reaction');
+
+  await kabir.goto(`${BASE}/settings`);
+  await kabir.getByRole('radio', { name: 'தமிழ்' }).click();
+  await kabir.btn('Save').click();
+  await kabir.waitForTimeout(800);
+  await kabir.goto(BASE); await kabir.see('நெருக்கம்'); await kabir.waitForTimeout(800); await kabir.shot('tamil');
+  await kabir.goto(`${BASE}/notifications`); await kabir.see('வேலை அனுப்பியுள்ளார்'); await kabir.shot('tamil-notices');
+  step('the whole app, notifications included, switches to Tamil');
 
   await maa.goto(`${BASE}/settings`); await maa.btn('Sign out').click(); await maa.btn('Create account').waitFor();
   assert.deepEqual(problems, []);

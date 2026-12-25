@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { api, upload } from '@/lib/api';
 import { useSound } from '@/lib/audio';
 import { useT, when } from '@/lib/i18n';
+import { speechLocale } from '@/lib/languages';
 import { useFamily, useQuests } from '@/lib/session';
 import type { Objective, Quest } from '@/lib/types';
 import { useTheme } from '@/theme';
@@ -67,7 +68,7 @@ function Detail({ q }: { q: Quest }) {
             {q.due_date ? <Chip icon="clock" text={when(q.due_date, tr, locale)} /> : null}{q.location ? <Chip icon="pin" text={q.location} /> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Btn kind="plain" icon={sound.state === 'playing' ? 'stop' : 'speaker'} busy={sound.state === 'loading'} label={tr(sound.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => sound.read('quest', q.id, spoken, /[\u0900-\u097F]/.test(spoken) ? 'hi-IN' : locale)} />
+            <Btn kind="plain" icon={sound.state === 'playing' ? 'stop' : 'speaker'} busy={sound.state === 'loading'} label={tr(sound.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => sound.read('quest', q.id, spoken, speechLocale(spoken, locale))} />
             {!translated && by && by.preferred_language !== lang ? <Btn kind="plain" label={tr('Translate')} busy={busy === 'tr'} onPress={() => run('tr', async () => setTranslated((await api.translate('quest', q.id)).text))} /> : null}
           </View>
         </View>

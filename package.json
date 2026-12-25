@@ -4,6 +4,13 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",
+    "@expo-google-fonts/baloo-bhai-2": "^0.4.2",
+    "@expo-google-fonts/baloo-chettan-2": "^0.4.2",
+    "@expo-google-fonts/baloo-da-2": "^0.4.2",
+    "@expo-google-fonts/baloo-paaji-2": "^0.4.2",
+    "@expo-google-fonts/baloo-tamma-2": "^0.4.2",
+    "@expo-google-fonts/baloo-tammudu-2": "^0.4.2",
+    "@expo-google-fonts/baloo-thambi-2": "^0.4.2",
     "@expo-google-fonts/jersey-15": "^0.4.1",
     "@expo-google-fonts/mukta": "^0.4.1",
     "@expo/metro-runtime": "~58.0.19",

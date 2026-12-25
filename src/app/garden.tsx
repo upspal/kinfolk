@@ -10,7 +10,7 @@ import { Icon, Thing } from '@/world/Pixel';
 import { WorldView } from '@/world/WorldView';
 
 export default function Garden() {
-  const t = useTheme(), { t: tr, lang } = useT(), { me, others, rel, family, progress } = useFamily(), catalog = useCatalog(), items = useItems(), qc = useQueryClient(), { busy, run } = useAction();
+  const t = useTheme(), { t: tr, say } = useT(), { me, others, rel, family, progress } = useFamily(), catalog = useCatalog(), items = useItems(), qc = useQueryClient(), { busy, run } = useAction();
   const width = Math.min(useWindowDimensions().width, 560), placed = items.data ?? [];
   const row = (u: Unlockable) => {
     const have = u.unlock_by === 'warmth' ? rel?.peak_warmth ?? 0 : progress?.total_xp ?? 0, open = have >= u.threshold, on = placed.includes(u.key);
@@ -18,7 +18,7 @@ export default function Garden() {
       <Panel key={u.key} fill={open ? t.c.card : t.c.sunk}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ width: 62, alignItems: 'center', opacity: open ? 1 : 0.35 }}>{u.key === 'fairy_lights' ? <Icon name="sun" size={44} /> : <Thing name={u.key} scale={3.4} />}</View>
-          <View style={{ flex: 1 }}><Txt bold>{lang === 'hi' ? u.name_hi : u.name}</Txt><Txt size="xs" color={t.c.muted}>{on ? tr('Placed') : tr(u.unlock_by === 'warmth' ? 'at {n} warmth' : 'at {n} XP', { n: u.threshold })}</Txt></View>
+          <View style={{ flex: 1 }}><Txt bold>{say(u.name)}</Txt><Txt size="xs" color={t.c.muted}>{on ? tr('Placed') : tr(u.unlock_by === 'warmth' ? 'at {n} warmth' : 'at {n} XP', { n: u.threshold })}</Txt></View>
           {open || on ? <Btn kind={on ? 'plain' : 'warm'} label={tr(on ? 'Put away' : 'Place it')} busy={busy === u.key} onPress={() => run(u.key, async () => { await api.toggleItem(family!.id, u.key); await qc.invalidateQueries({ queryKey: ['items'] }); })} /> : null}
         </View>
       </Panel>

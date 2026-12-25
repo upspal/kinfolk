@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useSound } from '@/lib/audio';
 import { useT } from '@/lib/i18n';
+import { speechLocale } from '@/lib/languages';
 import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices } from '@/lib/session';
 import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
@@ -34,13 +35,13 @@ export function Invite({ code }: { code: string }) {
 }
 
 function WarmthStrip({ rel }: { rel: Relationship }) {
-  const t = useTheme(), { t: tr, lang } = useT();
+  const t = useTheme(), { t: tr, say } = useT();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Warmth')} ${rel.warmth_score}, ${warmthWord(rel.warmth_score)[lang === 'hi' ? 1 : 0]}. ${rel.current_streak} ${tr('days together')}`} onPress={() => router.push('/warmth')}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${tr('Warmth')} ${rel.warmth_score}, ${say(warmthWord(rel.warmth_score)[0])}. ${rel.current_streak} ${tr('days together')}`} onPress={() => router.push('/warmth')}>
       <Panel>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 8 }}>
           <Icon name="heart" size={t.icon * 1.5} accent="#F0507F" />
-          <View style={{ flexGrow: 1, minWidth: t.mode === 'comfort' ? '75%' : undefined }}><Txt display size="lg">{warmthWord(rel.warmth_score)[lang === 'hi' ? 1 : 0]}</Txt><Txt size="xs" color={t.c.muted}>{tr('Warmth')} {rel.warmth_score}/100</Txt></View>
+          <View style={{ flexGrow: 1, minWidth: t.mode === 'comfort' ? '75%' : undefined }}><Txt display size="lg">{say(warmthWord(rel.warmth_score)[0])}</Txt><Txt size="xs" color={t.c.muted}>{tr('Warmth')} {rel.warmth_score}/100</Txt></View>
           <Icon name="flame" size={t.icon * 1.5} accent={t.c.marigold} />
           <View><Txt display size="lg">{rel.current_streak}</Txt><Txt size="xs" color={t.c.muted}>{tr('days together')}</Txt></View>
         </View>
@@ -51,7 +52,7 @@ function WarmthStrip({ rel }: { rel: Relationship }) {
 }
 
 export default function Home() {
-  const t = useTheme(), { t: tr } = useT(), f = useFamily(), inset = useSafeAreaInsets();
+  const t = useTheme(), { t: tr, say } = useT(), f = useFamily(), inset = useSafeAreaInsets();
   const quests = useQuests(), notices = useNotices(), activity = useActivity(), items = useItems(), voices = useVoices(), rituals = useRituals();
   const width = Math.min(useWindowDimensions().width, 560), comfort = t.mode === 'comfort';
   if (f.isError && !f.family) return <Screen><Failed retry={f.refetch} /></Screen>;
@@ -69,9 +70,9 @@ export default function Home() {
         <View style={{ flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
           {actions.map((a) => (
             <Pressable key={a.to} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => router.push(a.to as never)} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
-              <Panel pad={false} fill={a.tint}>
+              <Panel pad={false} fill={a.tint} style={{ flexGrow: 1 }}>
                 <View style={comfort ? { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 84, paddingHorizontal: 20 } : { alignItems: 'center', paddingVertical: 12, gap: 5 }}>
-                  <Icon name={a.icon} size={comfort ? 44 : 33} accent="#FFFEF8" /><Txt bold size={comfort ? 'lg' : 'xs'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={comfort ? 2 : 1}>{a.label}</Txt>
+                  <Icon name={a.icon} size={comfort ? 44 : 33} accent="#FFFEF8" /><Txt bold size={comfort ? 'lg' : 'xs'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
                 </View>
               </Panel>
             </Pressable>
@@ -95,7 +96,7 @@ export default function Home() {
       </View>
       {rel ? <WarmthStrip rel={rel} /> : <Invite code={f.family.invite_code} />}
       {comfort ? <>{waiting}{quick}</> : <>{quick}{waiting}</>}
-      {partner && ritual ? <RitualTeaser title={(me.preferred_language === 'hi' && ritual.title_hi) || ritual.title} freq={ritual.frequency} /> : null}
+      {partner && ritual ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
       {activity.data?.length ? <>
         <Section title={tr('Lately')} right={<Btn kind="quiet" label={tr('See all')} onPress={() => router.push('/history')} />} />
         <View style={{ gap: 12 }}>{activity.data.slice(0, 3).map((a) => <ActivityRow key={a.id} a={a} />)}</View>
@@ -110,7 +111,7 @@ function EasyQuest({ q }: { q: Quest }) {
     <View style={{ gap: 8 }}>
       <QuestCard q={q} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Btn style={{ flex: 1 }} kind="plain" icon={s.state === 'playing' ? 'stop' : 'speaker'} busy={s.state === 'loading'} label={t(s.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => s.read('quest', q.id, [q.title, q.description].filter(Boolean).join('. '), /[\u0900-\u097F]/.test(q.title) ? 'hi-IN' : locale)} />
+        <Btn style={{ flex: 1 }} kind="plain" icon={s.state === 'playing' ? 'stop' : 'speaker'} busy={s.state === 'loading'} label={t(s.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => s.read('quest', q.id, [q.title, q.description].filter(Boolean).join('. '), speechLocale(q.title, locale))} />
         <Btn style={{ flex: 1.4 }} icon="check" busy={busy === 'go'} label={t(isNew ? 'I will do it' : 'Mark as done')} onPress={() => run('go', async () => {
           if (isNew) { await api.accept(q.id); await qc.invalidateQueries({ queryKey: ['quests'] }); return; }
           const r = await api.complete(q.id); qc.invalidateQueries();

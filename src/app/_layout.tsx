@@ -54,8 +54,8 @@ function Routes() {
 }
 
 const Themed = () => {
-  const { profile } = useMe();
-  return <ThemeProvider mode={profile?.interface_mode ?? 'playful'}><ToastProvider><StatusBar style="dark" /><Routes /></ToastProvider></ThemeProvider>;
+  const { profile, lang } = useMe();
+  return <ThemeProvider lang={lang} mode={profile?.interface_mode ?? 'playful'}><ToastProvider><StatusBar style="dark" /><Routes /></ToastProvider></ThemeProvider>;
 };
 
 export default function Root() {

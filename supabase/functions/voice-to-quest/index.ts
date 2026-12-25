@@ -1,6 +1,7 @@
 // Voice (or a typed message) -> quest DRAFT. Never creates the quest: the person
 // confirms the draft in the app, which then calls the create_quest RPC.
-import { createSarvam, toBcp47 } from '../_shared/sarvam.ts';
+import { toBcp47 } from '../_shared/languages.ts';
+import { createSarvam } from '../_shared/sarvam.ts';
 import { basicDraft, localParts, questPrompt, questSchema, validateDraft } from '../_shared/quest-draft.ts';
 import { env, HttpError, me, serve, spendQuota, uuid } from '../_shared/http.ts';
 

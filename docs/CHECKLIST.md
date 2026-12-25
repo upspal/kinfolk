@@ -21,6 +21,7 @@ Foundation, warmth, XP, streaks, quests (including recurring), rituals, memory w
 
 - [ ] Push delivery to a physical phone (needs an EAS project)
 - [ ] Recording, calls and layout on physical iOS and Android devices (bundles compile; only the web build has been run)
+- [ ] Native speakers to read the eight newer translations (`src/locales`)
 
 ## Not built
 

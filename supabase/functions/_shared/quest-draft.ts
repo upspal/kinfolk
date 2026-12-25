@@ -1,6 +1,8 @@
 // Turning a spoken or typed request into a quest DRAFT. Pure functions only.
 // A draft never contains rewards, people or permissions; the database decides those.
 
+import { NAMES } from './languages.ts';
+
 export const CATEGORIES = ['errand', 'care', 'together', 'surprise', 'custom'] as const;
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -26,11 +28,11 @@ export const questSchema = {
   },
 };
 
-export function questPrompt(opts: { language: 'en' | 'hi'; localNow: string; weekday: string }) {
-  return `You turn a family member's casual request (Hindi, English or a mix) into one small household task.
+export function questPrompt(opts: { language: string; localNow: string; weekday: string }) {
+  return `You turn a family member's casual request (any Indian language, English or a mix) into one small household task.
 Local date and time now: ${opts.localNow} (${opts.weekday}).
 Rules:
-- Write title and description in ${opts.language === 'hi' ? 'simple Hindi in Devanagari' : 'simple English'}. Drop greetings and names such as "beta".
+- Write title and description in ${NAMES[opts.language] ?? NAMES.en}, whatever language the request is in. Drop greetings and names such as "beta".
 - Title and description must not be empty. Only use what was said. Never invent items, places or deadlines.
 - due_day: aaj/today = today, kal/tomorrow = tomorrow, parson = day_after_tomorrow, a named weekday = that weekday ("by Sunday" = sunday). A time of day with no day = today. If no day or time word was said (for example "bring milk"), due_day = none and due_time = null.
 - due_time: subah/morning = 09:00, dopahar/afternoon = 14:00, shaam/evening = 18:00, raat/night = 21:00. No time of day = null.

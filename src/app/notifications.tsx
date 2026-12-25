@@ -14,15 +14,15 @@ import { Icon } from '@/world/Pixel';
 const ICONS: Record<string, string> = { voice_message: 'mic', memory: 'camera', ritual: 'sun', family_joined: 'home', nudge: 'leaf' };
 const target = (n: Notice) => n.type.startsWith('quest') ? `/quest/${n.reference_id}` : n.type === 'memory' ? '/memories' : n.type === 'ritual' || n.type === 'voice_message' ? '/together' : '/';
 function Row({ n, fresh }: { n: Notice; fresh: boolean }) {
-  const t = useTheme(), { t: tr, locale } = useT(), s = useSound(`n-${n.id}`);
+  const t = useTheme(), { t: tr, locale, say } = useT(), s = useSound(`n-${n.id}`);
   return (
     <Panel fill={fresh ? t.c.soft : t.c.card} pad={false}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Pressable accessibilityRole="button" onPress={() => router.push(target(n) as never)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, padding: t.pad }}>
           <Icon name={ICONS[n.type] ?? 'scroll'} size={t.icon * 1.5} />
-          <View style={{ flex: 1 }}><Txt bold>{n.title}</Txt>{n.body ? <Txt size="sm">{n.body}</Txt> : null}<Txt size="xs" color={t.c.muted}>{ago(n.created_at, tr, locale)}</Txt></View>
+          <View style={{ flex: 1 }}><Txt bold>{say(n.title)}</Txt>{n.body ? <Txt size="sm">{say(n.body)}</Txt> : null}<Txt size="xs" color={t.c.muted}>{ago(n.created_at, tr, locale)}</Txt></View>
         </Pressable>
-        <IconBtn icon={s.state === 'playing' ? 'stop' : 'speaker'} label={tr(s.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => s.read('notification', n.id, `${n.title}. ${n.body}`, locale)} />
+        <IconBtn icon={s.state === 'playing' ? 'stop' : 'speaker'} label={tr(s.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => s.read('notification', n.id, `${say(n.title)}. ${say(n.body)}`, locale)} />
       </View>
     </Panel>
   );

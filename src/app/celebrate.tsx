@@ -21,7 +21,7 @@ function Petal({ i, h }: { i: number; h: number }) {
 }
 
 export default function Celebrate() {
-  const p = useLocalSearchParams<{ r: string; title: string; icon?: string; who?: string }>(), t = useTheme(), { t: tr, lang } = useT(), { members, rel } = useFamily(), { height } = useWindowDimensions(), still = useReducedMotion();
+  const p = useLocalSearchParams<{ r: string; title: string; icon?: string; who?: string }>(), t = useTheme(), { t: tr, say } = useT(), { members, rel } = useFamily(), { height } = useWindowDimensions(), still = useReducedMotion();
   const r = useMemo<Reward>(() => { try { return JSON.parse(p.r); } catch { return { xp: 0, warmth: 0 }; } }, [p.r]);
   useEffect(() => { if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, []);
   const waiting = r.awaiting_confirmation, score = r.warmth_score ?? rel?.warmth_score ?? 0;
@@ -41,7 +41,7 @@ export default function Celebrate() {
           </View>
           {r.warmth > 0 ? <Bar value={score} max={100} color="#F0507F" /> : null}
         </Panel> : null}
-        {r.unlocked?.map((u) => <Panel key={u.key} fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={u.key} scale={4} /><View style={{ flex: 1 }}><Txt size="xs" bold color={t.c.muted}>{tr('Unlocked')}</Txt><Txt display size="lg">{lang === 'hi' ? u.name_hi : u.name}</Txt></View><Btn kind="plain" label={tr('Place it')} onPress={() => router.replace('/garden')} /></View></Panel>)}
+        {r.unlocked?.map((u) => <Panel key={u.key} fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={u.key} scale={4} /><View style={{ flex: 1 }}><Txt size="xs" bold color={t.c.muted}>{tr('Unlocked')}</Txt><Txt display size="lg">{say(u.name)}</Txt></View><Btn kind="plain" label={tr('Place it')} onPress={() => router.replace('/garden')} /></View></Panel>)}
       </Screen>
       {!still && !waiting ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>{Array.from({ length: t.mode === 'comfort' ? 14 : 40 }, (_, i) => <Petal key={i} i={i} h={height} />)}</View> : null}
     </View>

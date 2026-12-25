@@ -1,4 +1,6 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import type { Lang } from '@/lib/languages';
+import { useScriptFont } from './scripts';
 
 export type Mode = 'playful' | 'comfort';
 
@@ -29,5 +31,9 @@ const comfort: typeof playful = {
 export type Theme = typeof playful;
 export const themes: Record<Mode, Theme> = { playful, comfort };
 const Ctx = createContext<Theme>(playful);
-export const ThemeProvider = ({ mode, children }: { mode: Mode; children: ReactNode }) => <Ctx.Provider value={themes[mode]}>{children}</Ctx.Provider>;
+export function ThemeProvider({ mode, lang, children }: { mode: Mode; lang: Lang; children: ReactNode }) {
+  const font = useScriptFont(lang), bold = font?.bold;
+  const theme = useMemo(() => (font ? { ...themes[mode], font } : themes[mode]), [mode, bold]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Ctx.Provider value={theme}>{children}</Ctx.Provider>;
+}
 export const useTheme = () => useContext(Ctx);

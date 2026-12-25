@@ -85,6 +85,16 @@ test('an English quest is read aloud in Hindi to a Hindi speaker', async () => {
   assert.match(tts.text, /^Kabir की तरफ़ से/);
 });
 
+test('a Hindi quest is read to a Tamil speaker in Tamil', async () => {
+  const { mum, kid, family } = await pair('Maa', 'Kabir', { preferred_language: 'ta' });
+  const q = await quest(mum, kid, family.id, { p_title: 'दवाइयाँ ले आना' });
+  assert.equal((await call(kid, 'read-aloud', { kind: 'quest', id: q.id })).status, 200);
+  const [t, s] = state.calls.map((c) => c.body);
+  assert.deepEqual([t.source_language_code, t.target_language_code], ['hi-IN', 'ta-IN']);
+  assert.deepEqual([s.language_code, s.speaker], ['ta-IN', 'nila_ta_customer']);
+  assert.match(s.text, /^Maa கிட்ட/);
+});
+
 test('the daily AI limit holds', async () => {
   const { mum, family } = await pair();
   await sql('insert into private.ai_usage values ($1, current_date, 60)', [mum.id]);

@@ -23,6 +23,12 @@ This speaks a Hindi request with Bulbul, transcribes it with Saaras, translates 
 
 A small live check on 25 December 2026 (8 requests, 3 runs each) decided them. DeepSeek read all 24 deadlines correctly and `sarvam-105b` 21, sometimes inventing a time. Mayura garbled mixed Hindi-English sentences that `sarvam-translate` handled. Both model choices can be changed with environment variables. The language model only names the day; code works out the date.
 
+## Languages
+
+Ten languages work end to end. For each of the eight added on 25 December 2026, a spoken request ("bring my medicines tomorrow evening", read by that language's Bulbul voice) was transcribed, dated and written correctly by the live models.
+
+The app's own text in those eight languages was drafted with `scripts/draft-translations.mts` and checked for completeness, script and placeholders. **It has not been read by native speakers yet.** Edit `src/locales/<code>.json` to correct it.
+
 ## Safeguards
 
 - Voice-to-quest returns a draft. A person confirms it before anything is created.

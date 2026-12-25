@@ -12,10 +12,10 @@ import { Avatar, Icon } from '@/world/Pixel';
 
 type Item = NonNullable<ReturnType<typeof useRituals>['data']>[number];
 export default function Together() {
-  const { t } = useT(), { partner, family, me } = useFamily(), rituals = useRituals(), voices = useVoices(), qc = useQueryClient(), { busy, run } = useAction();
+  const { t, say } = useT(), { partner, family, me } = useFamily(), rituals = useRituals(), voices = useVoices(), qc = useQueryClient(), { busy, run } = useAction();
   const [writing, setWriting] = useState<Item | null>(null), [text, setText] = useState('');
   const finish = (r: Awaited<ReturnType<typeof api.completeRitual>>, title: string) => { qc.invalidateQueries(); setWriting(null); setText(''); router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title, who: partner?.display_name ?? '' } }); };
-  const title = (r: Item) => (me.preferred_language === 'hi' && r.title_hi) || r.title;
+  const title = (r: Item) => say(r.title);
   const answer = (r: Item) => {
     if (r.response_kind === 'text') return setWriting(r);
     if (r.response_kind === 'voice') return router.push({ pathname: '/voice', params: { ritual: r.id, title: title(r) } });
@@ -41,12 +41,12 @@ export default function Together() {
   );
 }
 function RitualCard({ r, title, busy, onAnswer }: { r: Item; title: string; busy: boolean; onAnswer?: () => void }) {
-  const t = useTheme(), { t: tr, lang } = useT(), { me, others, members } = useFamily(), mine = r.answers.some((a) => a.user_id === me.id);
+  const t = useTheme(), { t: tr, say } = useT(), { me, others, members } = useFamily(), mine = r.answers.some((a) => a.user_id === me.id);
   const theirs = others.filter((o) => r.answers.some((a) => a.user_id === o.id));
   return (
     <Panel fill={r.frequency === 'weekly' ? '#E9DEF8' : t.c.soft}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Txt size="xs" bold color={t.c.muted}>{tr(r.frequency === 'daily' ? 'Today' : 'This week')}</Txt>{mine ? <Chip icon="check" text={tr('Answered')} fill="#FFFFFFAA" /> : null}</View>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><View style={{ flex: 1 }}><Txt role="header" display size="lg">{title}</Txt><Txt size="sm">{(lang === 'hi' && r.description_hi) || r.description}</Txt></View><Icon name={{ photo: 'camera', voice: 'mic', text: 'letter' }[r.response_kind]} size={44} /></View>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><View style={{ flex: 1 }}><Txt role="header" display size="lg">{title}</Txt><Txt size="sm">{say(r.description)}</Txt></View><Icon name={{ photo: 'camera', voice: 'mic', text: 'letter' }[r.response_kind]} size={44} /></View>
       {/* Written answers open once you have answered too, so both stay spontaneous. */}
       {mine ? r.answers.filter((a) => a.response_text).map((a) => { const m = members.find((x) => x.id === a.user_id); return <View key={a.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 10 }}><Avatar avatar={m?.avatar_key ?? 'leaf'} accessory={m?.accessory_key} scale={2} /><View style={{ flex: 1, backgroundColor: '#FFFFFFB0', padding: 10 }}><Txt size="sm">{a.response_text}</Txt></View></View>; }) : null}
       {others.map((o) => <Txt key={o.id} size="sm" color={t.c.muted} style={{ marginTop: 8 }}>{theirs.includes(o) ? tr('{name} has answered', { name: o.display_name }) : tr('Waiting for {name}, no rush', { name: o.display_name })}</Txt>)}

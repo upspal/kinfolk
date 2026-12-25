@@ -9,7 +9,7 @@ export default function Welcome() {
   const { profile, setLang } = useMe(), qc = useQueryClient(), { t } = useT(), { busy, run } = useAction();
   const [draft, set] = useProfileDraft(profile!);
   return (
-    <ThemeProvider mode={draft.mode}>
+    <ThemeProvider lang={draft.lang} mode={draft.mode}>
       <Screen title={t('Who is moving in?')} back={false} footer={<Btn big label={t('Continue')} disabled={!draft.name.trim()} busy={busy === 'save'} onPress={() => run('save', async () => {
         await saveProfile(profile!, draft);
         await qc.invalidateQueries({ queryKey: ['me'] });

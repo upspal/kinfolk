@@ -14,7 +14,7 @@ export default function Layout() {
     <Tabs screenOptions={{
       headerShown: false, tabBarActiveTintColor: t.c.ink, tabBarInactiveTintColor: t.c.muted, tabBarHideOnKeyboard: true,
       tabBarLabelPosition: 'below-icon',
-      tabBarLabelStyle: { fontFamily: t.font.bold, fontSize: comfort ? 15 : lang === 'hi' ? 12 : 13, lineHeight: comfort ? 22 : 18 },
+      tabBarLabelStyle: { fontFamily: t.font.bold, fontSize: (comfort ? 15 : 13) - (lang === 'en' ? 0 : lang === 'hi' ? 1 : 2), lineHeight: comfort ? 22 : 18 },
       tabBarStyle: { height: (comfort ? 86 : 66) + inset.bottom, paddingTop: 6, backgroundColor: t.c.card, borderTopWidth: t.border, borderTopColor: t.c.line, elevation: 0 },
       sceneStyle: { backgroundColor: t.c.bg },
     }}>
