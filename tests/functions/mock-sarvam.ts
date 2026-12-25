@@ -37,7 +37,7 @@ export function start() {
     }
     if (path === '/text-to-speech') {
       if (!body.text || body.text.length > 2500 || !body.language_code || body.target_language_code) return bad('text');
-      if (body.model === 'bulbul:v3' && !['priya', 'shubh', 'ritu'].includes(body.speaker)) return bad('speaker');
+      if (body.model !== 'bulbul:v4-flash' || !/^[a-z]+_[a-z]+_[a-z_]+$/.test(body.speaker)) return bad('speaker'); // speakers are model-specific
       return send(200, { audios: [Buffer.from('mp3').toString('base64')] });
     }
     if (path === '/v1/chat/completions' || path === '/v2/chat/completions') {

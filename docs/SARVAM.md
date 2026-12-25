@@ -1,6 +1,6 @@
 # Sarvam AI integration
 
-Contracts were taken from the official `sarvamai` Python SDK, version 0.1.52. All calls are in `supabase/functions/_shared/sarvam.ts`, server side only, using the `api-subscription-key` header.
+Contracts were checked on 25 December 2026 against Sarvam's OpenAPI spec (https://docs.sarvam.ai/openapi/apis.json) and the official `sarvamai` SDK. All calls are in `supabase/functions/_shared/sarvam.ts`, server side only, using the `api-subscription-key` header.
 
 | Product | Endpoint | Default model | Used for |
 |---|---|---|---|
@@ -8,7 +8,15 @@ Contracts were taken from the official `sarvamai` Python SDK, version 0.1.52. Al
 | Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b`, JSON schema output | Turning a request into a quest draft |
 | Token Factory | `POST /v2/chat/completions` | `deepseekv4.1-flash-1017` | Fallback if the primary model fails |
 | Mayura | `POST /translate` | `mayura:v1` | Voice messages and quests across languages |
-| Bulbul | `POST /text-to-speech` | `bulbul:v3`, speaker `priya` | Reading quests and notifications aloud |
+| Bulbul | `POST /text-to-speech` | `bulbul:v4-flash`, speaker `simran_enhi_companion` | Reading quests and notifications aloud |
+
+## Check it with a real key
+
+```bash
+npm run check:sarvam     # reads SARVAM_API_KEY from supabase/functions/.env
+```
+
+This speaks a Hindi request with Bulbul, transcribes it with Saaras, translates it with Mayura and turns it into a quest draft with each language model. It uses a small amount of credit.
 
 ## Safeguards
 

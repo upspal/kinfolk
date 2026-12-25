@@ -19,7 +19,7 @@ Foundation, warmth, XP, streaks, quests (including recurring), rituals, memory w
 
 ## Still to verify
 
-- [ ] Real Sarvam responses with a live key
+- [ ] Real Sarvam responses with a live key (`npm run check:sarvam`); endpoints, fields and the error format are confirmed against the live API
 - [ ] Push delivery to a physical phone (needs an EAS project)
 - [ ] Recording, calls and layout on physical iOS and Android devices (bundles compile; only the web build has been run)
 
