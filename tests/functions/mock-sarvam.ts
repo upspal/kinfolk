@@ -20,8 +20,8 @@ export function start() {
 
     let body: any;
     if (path === '/speech-to-text') {
-      const form = await new Response(raw, { headers: { 'Content-Type': req.headers['content-type']! } }).formData();
-      body = Object.fromEntries(form);
+      const form: any = await new Response(raw, { headers: { "Content-Type": req.headers["content-type"]! } }).formData();
+      body = Object.fromEntries(form.entries());
       if (!(form.get('file') instanceof File) || !(form.get('file') as File).size) return bad('file');
       if (!['saaras:v3', 'saaras:v4'].includes(body.model)) return bad('model');
       if (!['transcribe', 'translate', 'verbatim', 'translit', 'codemix'].includes(body.mode)) return bad('mode');

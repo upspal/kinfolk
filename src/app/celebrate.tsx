@@ -1,0 +1,49 @@
+import * as Haptics from 'expo-haptics';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo } from 'react';
+import { Platform, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useT } from '@/lib/i18n';
+import { useFamily } from '@/lib/session';
+import type { Reward } from '@/lib/types';
+import { useTheme } from '@/theme';
+import { Bar, Btn, Panel, Screen, Txt } from '@/ui';
+import { Avatar, Icon, Thing } from '@/world/Pixel';
+import { useReducedMotion } from '@/world/WorldView';
+
+const COLORS = ['#FFB52E', '#C92F62', '#2F8F5B', '#8FD3E8', '#B388E8', '#F0507F'];
+function Petal({ i, h }: { i: number; h: number }) {
+  const y = useSharedValue(0);
+  useEffect(() => { y.value = withDelay((i * 67) % 900, withTiming(1, { duration: 1900 + ((i * 131) % 1300), easing: Easing.linear })); }, [i, y]);
+  const size = 6 + (i % 3) * 4;
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: Math.round((y.value * (h + 40) - 40) / 6) * 6 }, { translateX: Math.round((Math.sin(y.value * 9 + i) * 18) / 6) * 6 }], opacity: y.value > 0.92 ? 0 : 1 }));
+  return <Animated.View style={[{ position: 'absolute', left: `${(i * 41) % 100}%`, width: size, height: size, backgroundColor: COLORS[i % COLORS.length] }, st]} />;
+}
+
+export default function Celebrate() {
+  const p = useLocalSearchParams<{ r: string; title: string; icon?: string; who?: string }>(), t = useTheme(), { t: tr, lang } = useT(), { members, rel } = useFamily(), { height } = useWindowDimensions(), still = useReducedMotion();
+  const r = useMemo<Reward>(() => { try { return JSON.parse(p.r); } catch { return { xp: 0, warmth: 0 }; } }, [p.r]);
+  useEffect(() => { if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, []);
+  const waiting = r.awaiting_confirmation, score = r.warmth_score ?? rel?.warmth_score ?? 0;
+  return (
+    <View style={{ flex: 1, backgroundColor: t.c.bg }}>
+      <Screen footer={<Btn big icon="home" label={tr('Back to the garden')} onPress={() => router.dismissTo('/')} />}>
+        <View style={{ alignItems: 'center', gap: 10, paddingTop: 36 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>{members.slice(0, 4).map((m) => <Avatar key={m.id} avatar={m.avatar_key} accessory={m.accessory_key} scale={7} />)}</View>
+          <Txt role="header" display size="hero" center>{tr(waiting ? 'Sent for a yes' : 'Lovely!')}</Txt>
+          <Txt center bold>{p.title}</Txt>
+          <Txt center color={t.c.muted}>{waiting ? tr('{name} will confirm it, then your rewards arrive.', { name: p.who ?? '' }) : r.limited ? tr("You have already collected today's rewards for this. It still counts to them.") : r.waiting_for ? tr('When {name} answers too, the garden warms up.', { name: p.who ?? '' }) : r.warmth ? tr('Your garden feels it.') : ''}</Txt>
+        </View>
+        {!waiting && (r.xp > 0 || r.warmth > 0) ? <Panel>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', marginBottom: r.warmth ? 14 : 0 }}>
+            {r.warmth > 0 ? <View style={{ alignItems: 'center' }}><Icon name="heart" size={44} accent="#F0507F" /><Txt display size="xl">+{r.warmth}</Txt><Txt size="xs" color={t.c.muted}>{tr('Warmth')}</Txt></View> : null}
+            {r.xp > 0 ? <View style={{ alignItems: 'center' }}><Icon name="star" size={44} /><Txt display size="xl">+{r.xp}</Txt><Txt size="xs" color={t.c.muted}>XP</Txt></View> : null}
+          </View>
+          {r.warmth > 0 ? <Bar value={score} max={100} color="#F0507F" /> : null}
+        </Panel> : null}
+        {r.unlocked?.map((u) => <Panel key={u.key} fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={u.key} scale={4} /><View style={{ flex: 1 }}><Txt size="xs" bold color={t.c.muted}>{tr('Unlocked')}</Txt><Txt display size="lg">{lang === 'hi' ? u.name_hi : u.name}</Txt></View><Btn kind="plain" label={tr('Place it')} onPress={() => router.replace('/garden')} /></View></Panel>)}
+      </Screen>
+      {!still && !waiting ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>{Array.from({ length: t.mode === 'comfort' ? 14 : 40 }, (_, i) => <Petal key={i} i={i} h={height} />)}</View> : null}
+    </View>
+  );
+}

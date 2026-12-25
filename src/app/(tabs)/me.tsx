@@ -1,0 +1,31 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
+import { useT } from '@/lib/i18n';
+import { levelOf, useFamily } from '@/lib/session';
+import { useTheme } from '@/theme';
+import { Bar, Btn, IconBtn, Loading, Panel, Screen, Section, Txt } from '@/ui';
+import { Avatar, Icon } from '@/world/Pixel';
+import { Invite } from './index';
+
+export default function Me() {
+  const { t } = useT(), { c } = useTheme(), { me, family, members, progress, partner } = useFamily();
+  if (!family || !me) return <Loading />;
+  const xp = progress?.total_xp ?? 0, lv = levelOf(xp), streak = progress?.current_streak ?? 0;
+  return (
+    <Screen title={me.display_name} back={false} right={<IconBtn icon="gear" label={t('Settings')} onPress={() => router.push('/settings')} />}>
+      <Panel>
+        <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-end' }}>
+          <Avatar avatar={me.avatar_key} accessory={me.accessory_key} scale={6} />
+          <View style={{ flex: 1, gap: 8 }}><Txt display size="xl">{t('Level')} {lv.level}</Txt><Bar value={lv.into} max={lv.need} /><Txt size="xs" color={c.muted}>{xp} XP ({lv.into}/{lv.need})</Txt></View>
+        </View>
+      </Panel>
+      <Panel><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="flame" size={44} /><View style={{ flex: 1 }}><Txt display size="lg">{streak} {t(streak === 1 ? 'day' : 'days')}</Txt><Txt size="sm" color={c.muted}>{t('My streak')}. {t('Longest')}: {progress?.longest_streak ?? 0}</Txt></View></View></Panel>
+      <Btn kind="warm" icon="leaf" label={t('Your garden')} onPress={() => router.push('/garden')} />
+      <Btn kind="plain" icon="heart" label={t('Warmth')} onPress={() => router.push('/warmth')} />
+      <Btn kind="plain" icon="book" label={t('Family story')} onPress={() => router.push('/history')} />
+      <Section title={family.name} />
+      <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>{members.map((m) => <View key={m.id} style={{ alignItems: 'center' }}><Avatar avatar={m.avatar_key} accessory={m.accessory_key} scale={4} /><Txt size="sm" bold>{m.display_name}</Txt></View>)}</View>
+      {!partner ? <Invite code={family.invite_code} /> : null}
+    </Screen>
+  );
+}

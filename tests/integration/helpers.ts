@@ -24,7 +24,7 @@ export async function person(name: string, props: Record<string, unknown> = {}):
   if (Object.keys(props).length) await ok(c.from('users').update(props).eq('id', data.user!.id));
   return { id: data.user!.id, name, email, c };
 }
-export async function ok<T>(p: PromiseLike<{ data: T; error: any }>): Promise<NonNullable<T>> {
+export async function ok<T>(p: PromiseLike<{ data: any; error: any }>): Promise<NonNullable<T>> {
   const { data, error } = await p;
   if (error) throw new Error(`${error.code ?? ''} ${error.message}`);
   return data as NonNullable<T>;

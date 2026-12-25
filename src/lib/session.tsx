@@ -1,0 +1,107 @@
+import type { Session } from '@supabase/supabase-js';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { api, rows } from './api';
+import { supabase } from './supabase';
+import type { Activity, Family, Memory, Notice, Profile, Progress, Quest, Relationship, RewardRule, Ritual, RitualAnswer, Unlockable, VoiceMessage, WarmthEvent } from './types';
+
+type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: 'en' | 'hi'; setLang: (l: 'en' | 'hi') => void; error: boolean; reload: () => void };
+const Ctx = createContext<Me>(null!);
+export const useMe = () => useContext(Ctx);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
+  const [session, setSession] = useState<Session | null>();
+  const [guestLang, setLang] = useState<'en' | 'hi'>(() => (Intl.DateTimeFormat().resolvedOptions().locale.startsWith('hi') ? 'hi' : 'en'));
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session)).catch(() => setSession(null));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => { if (event === 'SIGNED_OUT') qc.clear(); setSession(s); });
+    return () => data.subscription.unsubscribe();
+  }, [qc]);
+  const uid = session?.user.id;
+  const profile = useQuery({ queryKey: ['me', uid], enabled: Boolean(uid), queryFn: () => rows<Profile>(supabase.from('users').select('*').eq('id', uid!).single()) });
+  const value = useMemo<Me>(() => ({
+    ready: session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
+    lang: (profile.data?.onboarded ? profile.data.preferred_language : undefined) ?? guestLang, setLang, error: Boolean(uid) && profile.isError, reload: () => profile.refetch(),
+  }), [session, uid, profile, guestLang]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Everything about the current family that most screens need. */
+export function useFamily() {
+  const { profile } = useMe();
+  const id = profile?.active_family_id ?? null;
+  const q = useQuery({
+    queryKey: ['family', id], enabled: Boolean(id),
+    queryFn: async () => {
+      await api.refresh(id!).catch(() => {}); // housekeeping; the read below still works without it
+      const [family, members, relationships, progress] = await Promise.all([
+        rows<Family>(supabase.from('families').select('*').eq('id', id!).single()),
+        rows<{ role: string; users: Profile }[]>(supabase.from('family_members').select('role, users(*)').eq('family_id', id!).order('joined_at')),
+        rows<Relationship[]>(supabase.from('relationships').select('*').eq('family_id', id!)),
+        rows<Progress[]>(supabase.from('user_progress').select('*')),
+      ]);
+      return { family, members: members.map((m) => m.users), owner: members.find((m) => m.role === 'owner')?.users.id, relationships, progress };
+    },
+  });
+  const me = profile!, d = q.data;
+  const others = d?.members.filter((m) => m.id !== me?.id) ?? [];
+  const mine = d?.relationships.filter((r) => r.user_a === me?.id || r.user_b === me?.id) ?? [];
+  // With several relatives, show the pair that has shared the most.
+  const rel = mine.slice().sort((a, b) => b.warmth_score - a.warmth_score)[0];
+  const partner = others.find((o) => rel && (o.id === rel.user_a || o.id === rel.user_b)) ?? others[0];
+  return {
+    ...q, id, me, family: d?.family, members: d?.members ?? [], others, partner, rel, relationships: mine, isOwner: d?.owner === me?.id,
+    progress: d?.progress.find((p) => p.user_id === me?.id), nameOf: (u: string) => d?.members.find((m) => m.id === u)?.display_name ?? '',
+  };
+}
+
+function useFamilyQuery<T>(key: string, run: (family: string) => Promise<T>) {
+  const { profile } = useMe();
+  const id = profile?.active_family_id;
+  return useQuery({ queryKey: [key, id], enabled: Boolean(id), queryFn: () => run(id!) });
+}
+export const useQuests = () => useFamilyQuery('quests', (f) => rows<Quest[]>(supabase.from('quests').select('*, quest_objectives(*), quest_completions(completion_note, proof_url)').eq('family_id', f).order('created_at', { ascending: false }).limit(150)));
+export const useNotices = () => useFamilyQuery('notices', (f) => rows<Notice[]>(supabase.from('notifications').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(60)));
+export const useActivity = () => useFamilyQuery('activity', (f) => rows<Activity[]>(supabase.from('activity_events').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(100)));
+export const useVoices = () => useFamilyQuery('voices', (f) => rows<VoiceMessage[]>(supabase.from('voice_messages').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(40)));
+export const useMemories = () => useFamilyQuery('memories', (f) => rows<Memory[]>(supabase.from('memories').select('*, memory_reactions(user_id, emoji)').eq('family_id', f).order('created_at', { ascending: false }).limit(80)));
+export const useItems = () => useFamilyQuery('items', async (f) => (await rows<{ item_key: string }[]>(supabase.from('family_world_items').select('item_key').eq('family_id', f))).map((x) => x.item_key));
+export const useRituals = () => useFamilyQuery('rituals', async (f) => {
+  const rituals = await rows<Ritual[]>(supabase.rpc('current_rituals', { p_family: f }));
+  const since = new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10);
+  const answers = rituals.length ? await rows<RitualAnswer[]>(supabase.from('ritual_completions').select('*').in('ritual_id', rituals.map((r) => r.id)).gte('period_start', since)) : [];
+  // Prompts rotate, so only each one's newest period can belong to the current turn.
+  const dayAgo = Date.now() - 36 * 3600e3;
+  return rituals.map((r) => ({ ...r, answers: answers.filter((a) => a.ritual_id === r.id && (r.frequency === 'weekly' ? a.period_start >= monday() : Date.parse(a.completed_at) > dayAgo)) }));
+});
+const monday = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 1); return d.toISOString().slice(0, 10); };
+export const useWarmthEvents = (rel?: string) => useQuery({ queryKey: ['warmth', rel], enabled: Boolean(rel), queryFn: () => rows<WarmthEvent[]>(supabase.from('warmth_events').select('*').eq('relationship_id', rel!).order('created_at', { ascending: false }).limit(30)) });
+export const useCatalog = () => useQuery({ queryKey: ['catalog'], staleTime: Infinity, queryFn: () => rows<Unlockable[]>(supabase.from('unlockables').select('*').order('threshold')) });
+export const useRules = () => useQuery({ queryKey: ['rules'], staleTime: Infinity, queryFn: async () => Object.fromEntries((await rows<RewardRule[]>(supabase.from('reward_rules').select('*'))).map((r) => [r.key, r])) });
+
+const TOUCHES: Record<string, string[]> = {
+  quests: ['quests'], quest_objectives: ['quests'], relationships: ['family', 'warmth'], activity_events: ['activity', 'family'], voice_messages: ['voices'],
+  memories: ['memories'], memory_reactions: ['memories'], ritual_completions: ['rituals'], family_world_items: ['items'], family_members: ['family'], notifications: ['notices'],
+};
+/** Live updates: any change in the family refreshes just the affected lists. */
+export function useLive() {
+  const { profile, session } = useMe();
+  const qc = useQueryClient(), id = profile?.active_family_id;
+  useEffect(() => {
+    if (!id || !session) return;
+    let ch = supabase.channel(`family-${id}`);
+    for (const [table, keys] of Object.entries(TOUCHES)) {
+      ch = ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => keys.forEach((k) => qc.invalidateQueries({ queryKey: [k] })));
+    }
+    ch.subscribe();
+    const app = AppState.addEventListener('change', (s) => { if (s === 'active') qc.invalidateQueries(); });
+    return () => { supabase.removeChannel(ch); app.remove(); };
+  }, [id, session?.user.id, qc]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+export const levelOf = (xp: number) => {
+  let level = 1, need = 30, floor = 0;
+  while (xp >= floor + need) { floor += need; level++; need = 30 + (level - 1) * 20; }
+  return { level, into: xp - floor, need };
+};

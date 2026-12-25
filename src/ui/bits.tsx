@@ -1,0 +1,107 @@
+import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
+import { api, AppError, signedUrl } from '@/lib/api';
+import { useSound } from '@/lib/audio';
+import { ago, useT, when, type T } from '@/lib/i18n';
+import { useFamily } from '@/lib/session';
+import type { Activity, Quest, Reward, VoiceMessage } from '@/lib/types';
+import { useTheme } from '@/theme';
+import { Avatar, Icon } from '@/world/Pixel';
+import { Bar, Btn, Chip, Panel, Txt, useAction } from '.';
+
+export const CATEGORY = {
+  errand: { icon: 'basket', label: 'Errand', tint: '#FFE3AE' }, care: { icon: 'heart', label: 'Family care', tint: '#FFD3DC' }, together: { icon: 'together', label: 'Together', tint: '#CDEBC9' },
+  surprise: { icon: 'gift', label: 'Surprise', tint: '#E2D5F7' }, custom: { icon: 'star', label: 'Custom', tint: '#CBE8F2' },
+} as const;
+export const DIFFICULTY = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const;
+export const questState = (q: Quest): string =>
+  q.status === 'completed' && q.requires_confirmation ? 'Waiting for a yes' : q.status === 'pending' && q.postponed_until && Date.parse(q.postponed_until) > Date.now() ? 'Later'
+    : { pending: 'New', accepted: 'Accepted', in_progress: 'In progress', completed: 'Finished', verified: 'Confirmed', cancelled: 'Cancelled', expired: 'Still welcome' }[q.status];
+export const isOpen = (q: Quest) => ['pending', 'accepted', 'in_progress', 'expired'].includes(q.status) || (q.status === 'completed' && q.requires_confirmation);
+
+export function celebrate(r: Reward, title: string, extra: { icon?: string; who?: string } = {}) {
+  router.replace({ pathname: '/celebrate', params: { r: JSON.stringify(r), title, ...extra } });
+}
+
+export function QuestCard({ q }: { q: Quest }) {
+  const t = useTheme(), { t: tr, locale } = useT(), { me, nameOf } = useFamily(), c = CATEGORY[q.category];
+  const steps = q.quest_objectives ?? [], done = steps.filter((s) => s.is_completed).length, mine = q.assigned_to === me.id;
+  const due = q.due_date && isOpen(q) && q.status !== 'expired' ? when(q.due_date, tr, locale) : null;
+  const soon = due && Date.parse(q.due_date!) - Date.now() < 6 * 3600e3;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${q.title}. ${tr(questState(q))}. ${mine ? tr('From {name}', { name: nameOf(q.created_by) }) : tr('For {name}', { name: nameOf(q.assigned_to) })}`} onPress={() => router.push(`/quest/${q.id}`)}
+      style={({ pressed }) => ({ transform: [{ translateY: pressed ? 2 : 0 }] })}>
+      <Panel pad={false}>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={{ width: t.mode === 'comfort' ? 76 : 62, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center', borderRightWidth: t.border, borderColor: t.c.line }}><Icon name={c.icon} size={t.mode === 'comfort' ? 44 : 33} accent="#FFFEF8" /></View>
+          <View style={{ flex: 1, padding: t.mode === 'comfort' ? 16 : 11, gap: 5 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+              <Txt size="xs" bold color={t.c.muted}>{mine ? tr('From {name}', { name: nameOf(q.created_by) }) : tr('For {name}', { name: nameOf(q.assigned_to) })}</Txt>
+              <Txt size="xs" bold color={q.status === 'pending' && mine ? t.c.hibiscus : t.c.primary}>{tr(questState(q))}</Txt>
+            </View>
+            <Txt bold size="md" lines={2}>{q.title}</Txt>
+            {steps.length > 0 && isOpen(q) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ flex: 1 }}><Bar value={done} max={steps.length} color={t.c.primary} height={10} /></View><Txt size="xs" bold>{done}/{steps.length}</Txt></View> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Chip icon="star" text={`${q.xp_reward} XP`} /><Chip icon="heart" accent="#F0507F" text={`+${q.warmth_reward}`} />
+              {due ? <Chip icon="clock" text={due} fill={soon ? '#FFD9A0' : undefined} /> : null}
+              {q.recurrence !== 'none' ? <Chip icon="repeat" text={tr(q.recurrence === 'weekly' ? 'Every week' : 'Every month')} /> : null}
+            </View>
+          </View>
+        </View>
+      </Panel>
+    </Pressable>
+  );
+}
+
+const STORY: Record<string, [string, string]> = {
+  quest_completed: ['scroll', '{name} finished "{x}"'], call: ['phone', '{name} called {x}'], voice_message: ['mic', '{name} left {x} a voice message'],
+  memory: ['camera', '{name} shared a memory'], ritual: ['sun', '{name} answered "{x}"'], family_joined: ['home', '{name} moved in'],
+};
+export const story = (a: Activity, name: string, t: T) => t(STORY[a.type]?.[1] ?? '{name}', { name, x: a.detail });
+export function ActivityRow({ a }: { a: Activity }) {
+  const t = useTheme(), { t: tr, locale } = useT(), { members } = useFamily(), who = members.find((m) => m.id === a.actor_id);
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <View style={{ width: 44, alignItems: 'center' }}><Avatar avatar={who?.avatar_key ?? 'leaf'} accessory={who?.accessory_key} scale={2.4} /></View>
+      <View style={{ flex: 1 }}>
+        <Txt size="sm" bold>{story(a, who?.display_name ?? '', tr)}</Txt>
+        <Txt size="xs" color={t.c.muted}>{ago(a.created_at, tr, locale)}{a.type === 'memory' && a.detail ? `  "${a.detail}"` : ''}</Txt>
+      </View>
+      {a.warmth ? <Chip icon="heart" accent="#F0507F" text={`+${a.warmth}`} fill="transparent" /> : null}
+    </View>
+  );
+}
+
+export function VoiceRow({ v }: { v: VoiceMessage }) {
+  const t = useTheme(), { t: tr, locale } = useT(), { me, nameOf } = useFamily(), s = useSound(v.id), { run } = useAction();
+  const mine = v.sender_id === me.id, fresh = !mine && !v.heard_at;
+  return (
+    <Panel fill={fresh ? t.c.soft : t.c.card}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Txt bold>{mine ? tr('For {name}', { name: nameOf(v.receiver_id) }) : nameOf(v.sender_id)}</Txt>
+          <Txt size="xs" color={t.c.muted}>{Math.max(1, Math.round(v.duration_seconds))}s, {ago(v.created_at, tr, locale)}{mine && v.heard_at ? `, ${tr('Heard')}` : ''}</Txt>
+        </View>
+        <Btn kind={fresh ? 'primary' : 'plain'} icon={s.state === 'playing' ? 'stop' : 'play'} busy={s.state === 'loading'} label={tr(s.state === 'playing' ? 'Stop' : 'Listen')}
+          onPress={() => run('play', async () => { await s.playFile(v.audio_url); if (fresh) await api.heard(v.id); })} />
+      </View>
+      {v.translated_text && !mine ? <Txt size="sm" style={{ marginTop: 8 }}>{v.translated_text}</Txt> : null}
+      {v.transcription ? <Txt size="sm" color={v.translated_text && !mine ? t.c.muted : t.c.ink} style={{ marginTop: 4 }}>{v.transcription}</Txt> : null}
+    </Panel>
+  );
+}
+
+export function Photo({ path, height = 260, label }: { path: string; height?: number; label?: string }) {
+  const t = useTheme();
+  const { data } = useQuery({ queryKey: ['file', path], staleTime: 50 * 60e3, queryFn: () => signedUrl(path) });
+  return <View style={{ height, backgroundColor: t.c.sunk }}>{data ? <Image source={{ uri: data, cacheKey: path }} accessibilityLabel={label} style={{ flex: 1 }} contentFit="cover" transition={150} /> : null}</View>;
+}
+export async function pickPhoto(from: 'library' | 'camera'): Promise<string | null> {
+  if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new AppError('generic');
+  const o: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, exif: false };
+  const r = from === 'camera' ? await ImagePicker.launchCameraAsync(o) : await ImagePicker.launchImageLibraryAsync(o);
+  return r.canceled ? null : r.assets[0].uri;
+}

@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Kinfolk",
+    "slug": "kinfolk",
+    "version": "1.0.0",
+    "scheme": "kinfolk",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "app.kinfolk.family",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.kinfolk.family",
+      "adaptiveIcon": { "backgroundColor": "#8FD3E8", "foregroundImage": "./assets/adaptive-icon.png" }
+    },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-asset",
+      ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 180, "backgroundColor": "#8FD3E8" }],
+      ["expo-audio", { "microphonePermission": "Kinfolk uses the microphone for voice messages and spoken quests." }],
+      ["expo-image-picker", { "photosPermission": "Kinfolk shares only the photos you choose with your family.", "cameraPermission": "Kinfolk uses the camera to share moments with your family." }],
+      "expo-notifications"
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

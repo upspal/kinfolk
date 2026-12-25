@@ -1,0 +1,115 @@
+// Two real browsers, two new accounts, one family: the acceptance criteria end to end.
+// Needs: local stack, `npm run build:web`, `npm run serve:web`, and functions served
+// with tests/functions/test.env. Run: npm run test:e2e
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { start, state } from '../functions/mock-sarvam.ts';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const BASE = process.env.KINFOLK_WEB ?? 'http://localhost:8099', OUT = '.artifacts/e2e';
+mkdirSync(OUT, { recursive: true });
+state.llm = { title: 'मेरी दवाइयाँ ले आना', description: 'घर आते समय थोड़ी सी देखभाल।', category: 'care', difficulty: 'easy', due_local: null, location: 'Gupta Medical', objectives: [], xp_reward: 500 };
+const stopMock = await start();
+const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+const problems = [], step = (m) => console.log('ok -', m), run = Date.now().toString(36);
+async function phone(name) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'], timezoneId: 'Asia/Kolkata', locale: 'en-IN' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(12000);
+  p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
+  p.shot = (n) => p.screenshot({ path: `${OUT}/${name}-${n}.png` });
+  p.btn = (n, exact = true) => p.getByRole('button', { name: n, exact }).filter({ visible: true }).first();
+  p.see = (t, exact = false) => p.getByText(t, { exact }).filter({ visible: true }).first().waitFor();
+  return p;
+}
+async function register(p, name, comfort) {
+  await p.goto(BASE);
+  await p.getByLabel('Email').fill(`${name.toLowerCase()}-${run}@example.test`);
+  await p.getByLabel('Password').fill('garden-gate-42');
+  await p.btn('Create account').click();
+  await p.getByLabel('Your name at home').fill(name);
+  await p.getByRole('radio', { name: comfort ? 'dadi' : 'indigo' }).click();
+  if (comfort) await p.getByRole('radio', { name: 'Comfort Mode' }).click();
+  await p.btn('Continue').click();
+  await p.see('Find your family');
+}
+try {
+  const [maa, kabir] = await Promise.all([phone('maa'), phone('kabir')]);
+  await Promise.all([register(maa, 'Maa', true), register(kabir, 'Kabir', false)]);
+  step('two people register independently');
+
+  await maa.getByLabel('Family name').fill('Sharma nest');
+  await maa.btn('Start a new home').click();
+  const code = (await maa.getByText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/).textContent()).trim();
+  await maa.shot('invite');
+  await kabir.getByLabel('Invitation code').fill(code);
+  await kabir.btn('Join family').click();
+  await kabir.see('Warmth 30/100');
+  await maa.see('Warmth 30/100'); // arrives live, no reload
+  step('they join one family and see the same world');
+
+  await maa.btn('Ask for something').click();
+  await maa.btn('Tap to speak').click();
+  await maa.btn('Tap to finish').waitFor();
+  await maa.waitForTimeout(1800);
+  await maa.btn('Tap to finish').click();
+  await maa.see('Is this right?');
+  await maa.see('medicines ले आना');
+  assert.equal(await maa.getByLabel('Quest title').inputValue(), 'मेरी दवाइयाँ ले आना');
+  await maa.shot('voice-draft');
+  await maa.btn('Send quest').click();
+  await maa.see('Quest sent to Kabir');
+  step('a spoken request becomes a confirmed quest (Saaras + LLM contract, mocked models)');
+
+  await kabir.see('मेरी दवाइयाँ ले आना'); // live
+  await kabir.btn(/^Notifications, 1$/).click();
+  await kabir.see('Maa sent you a quest'); await kabir.shot('notification');
+  await kabir.getByText('Maa sent you a quest').click();
+  await kabir.btn('I will do it').click();
+  await kabir.see('Accepted');
+  await maa.see('Accepted').catch(async () => { await maa.goto(`${BASE}/quests`); await maa.getByRole('radio', { name: 'I asked' }).click(); await maa.see('Accepted'); });
+  step('the recipient is notified and accepts');
+
+  await kabir.btn('Mark as done').click();
+  await kabir.getByLabel('Add a note (optional)').fill('On the kitchen shelf');
+  await kabir.btn('Finish quest').click();
+  await kabir.see('Lovely!'); await kabir.see('+5', true); await kabir.see('+2', true);
+  await kabir.waitForTimeout(500); await kabir.shot('celebrate');
+  await kabir.btn('Back to the garden').click();
+  await kabir.see('Warmth 32/100');
+  await maa.goto(BASE); await maa.see('Warmth 32/100');
+  await maa.see('Kabir finished "मेरी दवाइयाँ ले आना"');
+  step('rewards arrive once and both see warmth and history change');
+
+  await maa.btn('Talk to Kabir').click(); // recording starts by itself
+  await maa.btn('Tap to finish').waitFor(); await maa.waitForTimeout(2600);
+  await maa.btn('Tap to finish').click();
+  await maa.btn('Send').click();
+  await maa.see('Lovely!');
+  await kabir.see('Warmth 36/100');
+  await kabir.see('[en-IN]'); // translated for the English reader
+  await kabir.shot('home');
+  await kabir.btn('Listen').click(); await kabir.btn('Stop').waitFor();
+  step('an asynchronous voice message is sent, transcribed, translated and played');
+
+  await maa.goto(BASE); await maa.see('Heard').catch(() => {}); await maa.waitForTimeout(800); await maa.shot('home');
+  await maa.goto(`${BASE}/settings`);
+  await maa.getByRole('radio', { name: 'Playful Mode' }).click(); await maa.btn('Save').click();
+  await maa.goto(BASE); await maa.see('Warmth 36/100'); await maa.shot('playful');
+  step('switching between Comfort and Playful keeps the same data');
+
+  await kabir.goto(`${BASE}/memories`);
+  await kabir.btn('Share a memory').click();
+  await kabir.getByLabel('Write a memory').fill('Rain on the tin roof');
+  await kabir.btn('Add to the wall').click(); await kabir.see('Lovely!');
+  await maa.goto(`${BASE}/memories`); await maa.see('Rain on the tin roof');
+  await maa.btn('Hug').click(); await maa.btn('Hug, 1').waitFor();
+  step('a memory is shared and answered with a reaction');
+
+  await maa.goto(`${BASE}/settings`); await maa.btn('Sign out').click(); await maa.btn('Create account').waitFor();
+  assert.deepEqual(problems, []);
+  step('signing out works and no page errors were raised');
+} catch (e) {
+  await Promise.all(browser.contexts().flatMap((c) => c.pages()).map((p, i) => p.screenshot({ path: `${OUT}/FAILED-${i}.png` })));
+  console.error('FAILED', e.message, problems); process.exitCode = 1;
+} finally { await browser.close(); stopMock(); }
