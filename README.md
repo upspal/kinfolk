@@ -2,9 +2,24 @@
 
 *A little world that grows with your family.*
 
+**[Open Kinfolk](https://kinfolk-snowy.vercel.app)**: make an account, share the code with one family member, and watch the garden change.
+
+![A pixel garden home screen, the quest journal, and the same home in Comfort Mode with large Hindi text](docs/images/screens.png)
+
 Kinfolk is a private, shared pixel world for families who live apart. Phone calls, voice messages, photos and small favours make a shared garden bloom. Everyday errands become friendly quests, and a parent can create one simply by speaking in Hindi or English.
 
 Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
+
+## How Sarvam AI is used
+
+| When | Product |
+|---|---|
+| A parent speaks a request in Hindi, English or a mix | Saaras (speech to text) |
+| The words become a quest with a day, time and checklist | DeepSeek on Sarvam's Token Factory, with Sarvam 105B as backup |
+| A voice message is read in the other person's language | Sarvam Translate, with Mayura as backup |
+| "Listen" on any quest or message | Bulbul (text to speech) |
+
+The person always confirms a quest before it is sent, and AI never decides rewards. Details: [docs/SARVAM.md](docs/SARVAM.md).
 
 ## Run it locally
 
