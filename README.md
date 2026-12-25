@@ -16,6 +16,7 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 
 | When | Product |
 |---|---|
+| Someone photographs a handwritten shopping list or a prescription, and it becomes a checklist | Document AI (Sarvam Vision) |
 | A parent speaks a request in any of the ten languages, or a mix | Saaras (speech to text) |
 | The words become a quest with a day, time and checklist | DeepSeek on Sarvam's Token Factory, with Sarvam 105B as backup |
 | A voice message is read in the other person's language | Sarvam Translate, with Mayura as backup |

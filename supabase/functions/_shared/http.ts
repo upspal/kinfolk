@@ -80,6 +80,10 @@ export function rest(token: string, apikey = env('SUPABASE_ANON_KEY')!) {
       return await r.blob();
     },
     async remove(path: string) { await call(`/storage/v1/object/family-media/${encodeURI(path)}`, { method: 'DELETE', body: '{}' }); },
+    async removeAll(paths: string[]) {
+      const r = await call('/storage/v1/object/family-media', { method: 'DELETE', body: JSON.stringify({ prefixes: paths }) });
+      if (!r.ok) throw new Error(`erase failed: ${r.status}`);
+    },
   };
 }
 export const admin = () => rest(SERVICE(), SERVICE());

@@ -2,18 +2,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { api, rows } from '@/lib/api';
+import { api, AppError, rows } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { disablePush, enablePush, pushEnabled, pushSupported } from '@/lib/push';
 import { useCatalog, useFamily } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Family } from '@/lib/types';
-import { Btn, Choice, Field, Screen, Section, useAction } from '@/ui';
+import { Btn, Choice, Field, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
 import { ProfileForm, saveProfile, useProfileDraft } from '@/ui/ProfileForm';
 
 export default function Settings() {
   const { me, progress, family } = useFamily(), { t, say } = useT(), qc = useQueryClient(), { busy, run } = useAction(), [draft, set] = useProfileDraft(me);
-  const [push, setPush] = useState(false), [code, setCode] = useState('');
+  const [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast();
+  const [sheet, setSheet] = useState<'password' | 'leave' | 'delete' | null>(null), [old, setOld] = useState(''), [fresh, setFresh] = useState('');
+  const open = (s: typeof sheet) => { setOld(''); setFresh(''); setSheet(s); };
+  // Phones get passed around at home, so both of these ask for the password again.
+  const prove = async () => { if ((await supabase.auth.signInWithPassword({ email: me.email, password: old })).error) throw new AppError('bad_password'); };
   useEffect(() => { pushEnabled().then(setPush); }, []);
   const owned = useCatalog().data?.filter((u) => u.kind === 'accessory' && u.threshold <= (progress?.total_xp ?? 0)) ?? [];
   const families = useQuery({ queryKey: ['families'], queryFn: () => rows<Family[]>(supabase.from('families').select('*')) }).data ?? [];
@@ -28,7 +32,33 @@ export default function Settings() {
       <Field label={t('Join a second family')} value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="ABCD-2345" maxLength={12} />
       {code.replace(/[^a-z0-9]/gi, '').length >= 8 ? <Btn kind="plain" label={t('Join family')} busy={busy === 'join'} onPress={() => run('join', async () => { await api.joinFamily(code); await reload(); router.dismissTo('/'); })} /> : null}
       <View style={{ height: 8 }} />
+      {family ? <Btn kind="plain" label={t('Leave this family')} onPress={() => open('leave')} /> : null}
+      <Section title={t('Account')} />
+      <Btn kind="plain" label={t('Change password')} onPress={() => open('password')} />
       <Btn kind="danger" label={t('Sign out')} onPress={() => run('out', async () => { await disablePush(); await supabase.auth.signOut(); })} />
+      <Btn kind="quiet" label={t('Delete my account')} onPress={() => open('delete')} />
+      <Sheet open={sheet === 'password'} onClose={() => open(null)} title={t('Change password')}>
+        <Field label={t('Current password')} value={old} onChangeText={setOld} secureTextEntry autoComplete="current-password" />
+        <Field label={t('New password')} value={fresh} onChangeText={setFresh} secureTextEntry autoComplete="new-password" placeholder={t('At least 8 characters')} />
+        <Btn big label={t('Change password')} disabled={!old || !fresh} busy={busy === 'password'} onPress={() => run('password', async () => {
+          if (fresh.length < 8) throw new AppError('weak_password');
+          await prove();
+          const { error } = await supabase.auth.updateUser({ password: fresh });
+          if (error && !/different/i.test(error.message)) throw new AppError('generic');
+          open(null); toast(t('Your password is changed.'));
+        })} />
+      </Sheet>
+      <Sheet open={sheet === 'leave'} onClose={() => open(null)} title={t('Leave this family')}>
+        <Txt>{t('What you shared stays with the family. Your warmth with them and your open quests end.')}</Txt>
+        <Btn big kind="danger" label={t('Leave this family')} busy={busy === 'leave'} onPress={() => run('leave', async () => { await api.leaveFamily(family!.id); open(null); await reload(); if (families.length > 1) router.dismissTo('/'); })} />
+        <Btn kind="plain" label={t('Stay')} onPress={() => open(null)} />
+      </Sheet>
+      <Sheet open={sheet === 'delete'} onClose={() => open(null)} title={t('Delete my account')}>
+        <Txt>{t('This deletes your profile, photos, voice messages and quests for everyone. It cannot be undone.')}</Txt>
+        <Field label={t('Current password')} value={old} onChangeText={setOld} secureTextEntry autoComplete="current-password" />
+        <Btn big kind="danger" label={t('Delete my account')} disabled={!old} busy={busy === 'delete'} onPress={() => run('delete', async () => { await prove(); await disablePush(); await api.deleteAccount(); await supabase.auth.signOut({ scope: 'local' }); })} />
+        <Btn kind="plain" label={t('Stay')} onPress={() => open(null)} />
+      </Sheet>
     </Screen>
   );
 }

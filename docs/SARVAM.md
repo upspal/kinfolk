@@ -9,7 +9,8 @@ Contracts were checked on 25 December 2026 against Sarvam's OpenAPI spec (https:
 | Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b` | Fallback if DeepSeek fails |
 | Sarvam Translate | `POST /translate` | `sarvam-translate:v1` | Voice messages and quests across languages |
 | Mayura | `POST /translate` | `mayura:v1` | Romanised Hindi (automatic language detection) and fallback |
-| Bulbul | `POST /text-to-speech` | `bulbul:v4-flash`, speaker `simran_enhi_companion` | Reading quests and notifications aloud |
+| Document AI | `POST /doc-ai/v1/job/parse`, then status and results | Sarvam Vision, `mixed` content | Photographed lists and prescriptions |
+| Bulbul | `POST /text-to-speech` | `bulbul:v4-flash`, one voice for each language | Reading quests and notifications aloud |
 
 ## Check it with a real key
 
@@ -35,7 +36,7 @@ The app's own text in those eight languages was drafted with `scripts/draft-tran
 - Model output is cleaned and validated (`quest-draft.ts`). Unknown fields are dropped; the model never writes a date.
 - `read-aloud` takes a record id, not text, so it cannot be used as a free speech service.
 - Each user has a daily AI allowance (`game_config.ai_calls_per_day`).
-- Spoken quest requests are deleted after transcription. Recordings are limited to 30 seconds, the Saaras REST limit.
+- Spoken quest requests are deleted after transcription, and photographed lists after reading. A list photo is stored again only if the person sends the quest with it attached. Recordings are limited to 30 seconds, the Saaras REST limit.
 
 ## When something fails
 

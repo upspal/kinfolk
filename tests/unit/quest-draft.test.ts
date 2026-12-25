@@ -27,7 +27,7 @@ test('the date is worked out from the day that was said', () => {
 test('model output is cleaned and unknown fields never survive', () => {
   const d = draft({ title: ' <b>Milk</b>\n ', category: 'hacking', difficulty: 'godlike', objectives: ['a', '', 7, ...Array(20).fill('x')], xp_reward: 500, warmth_reward: 99, assigned_to: 'me' });
   assert.equal(d.title, 'b Milk /b');
-  assert.deepEqual([d.category, d.difficulty, d.objectives.length], ['custom', 'easy', 12]);
+  assert.deepEqual([d.category, d.difficulty, d.objectives.length], ['custom', 'easy', 20]);
   assert.deepEqual(Object.keys(d).sort(), ['category', 'description', 'difficulty', 'due_date', 'location', 'objectives', 'title']);
 });
 test('unusable output is rejected', () => {

@@ -7,7 +7,7 @@ let stop: () => void;
 before(async () => { stop = await start(); });
 after(async () => { stop(); await db.end(); });
 const good = { title: 'Pick up medicines', description: 'A little care on the way home.', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] };
-beforeEach(() => { state.fail.clear(); state.calls = []; state.llm = good; });
+beforeEach(async () => { state.fail.clear(); state.calls = []; state.llm = good; await sql('delete from private.ai_usage'); });
 
 async function call(p: Person, fn: string, body: object) {
   const token = (await p.c.auth.getSession()).data.session!.access_token;
@@ -113,4 +113,30 @@ test('a new notification travels from the database trigger to the push service',
     const r = await fetch(`${env.FUNCTIONS_URL}/send-push`, { method: 'POST', headers: { 'x-push-secret': 'wrong' }, body: '{}' });
     assert.equal(r.status, 403);
   } finally { await sql('delete from private.settings'); }
+});
+
+test('a photographed list becomes a checklist draft, and the photo is removed', async () => {
+  const { mum, kid, family } = await pair();
+  const image_path = await upload(mum, family.id);
+  state.llm = { ...good, title: 'Shopping', category: 'errand', objectives: ['Atta 5 kg', 'Milk 2 packets'] };
+  const r = await call(mum, 'voice-to-quest', { family_id: family.id, image_path });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.transcript, 'आटा 5 kg\nदूध 2 packet', 'read in page order');
+  assert.deepEqual(r.body.draft.objectives, ['Atta 5 kg', 'Milk 2 packets']);
+  assert.equal(state.calls[0].body.language, 'hi-IN');
+  assert.equal((await sql('select 1 from storage.objects where name=$1', [image_path])).length, 0);
+  const theirs = await upload(kid, family.id);
+  assert.equal((await call(mum, 'voice-to-quest', { family_id: family.id, image_path: theirs })).status, 400);
+});
+
+test('goodbye erases the files of someone who deletes their account, and nobody else\'s', async () => {
+  const { mum, kid, family } = await pair();
+  const [mine, theirs] = [await upload(mum, family.id), await upload(kid, family.id)];
+  assert.equal((await call(mum, 'goodbye', { account: true })).status, 200);
+  assert.deepEqual((await sql('select name from storage.objects where name = any($1)', [[mine, theirs]])).map((x) => x.name), [theirs]);
+  assert.equal((await sql('select 1 from auth.users where id=$1', [mum.id])).length, 0);
+  assert.equal((await sql('select 1 from private.media_to_erase where path=$1', [mine])).length, 0);
+  assert.equal((await call(kid, 'goodbye', { family_id: family.id })).status, 200);
+  assert.equal((await sql('select 1 from storage.objects where name=$1', [theirs])).length, 0, 'last one out');
+  assert.equal((await call(kid, 'goodbye', { family_id: family.id })).status, 403);
 });

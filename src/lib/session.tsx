@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { api, rows } from './api';
+import { translate } from './i18n';
 import { isLang, type Lang } from './languages';
 import { supabase } from './supabase';
 import type { Activity, Family, Memory, Notice, Profile, Progress, Quest, Relationship, RewardRule, Ritual, RitualAnswer, Unlockable, VoiceMessage, WarmthEvent } from './types';
@@ -31,7 +32,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 /** Everything about the current family that most screens need. */
 export function useFamily() {
-  const { profile } = useMe();
+  const { profile, lang } = useMe(), t = (k: string) => translate(lang, k);
   const id = profile?.active_family_id ?? null;
   const q = useQuery({
     queryKey: ['family', id], enabled: Boolean(id),
@@ -54,7 +55,7 @@ export function useFamily() {
   const partner = others.find((o) => rel && (o.id === rel.user_a || o.id === rel.user_b)) ?? others[0];
   return {
     ...q, id, me, family: d?.family, members: d?.members ?? [], others, partner, rel, relationships: mine, isOwner: d?.owner === me?.id,
-    progress: d?.progress.find((p) => p.user_id === me?.id), nameOf: (u: string) => d?.members.find((m) => m.id === u)?.display_name ?? '',
+    progress: d?.progress.find((p) => p.user_id === me?.id), nameOf: (u: string) => d?.members.find((m) => m.id === u)?.display_name ?? t('Someone'),
   };
 }
 

@@ -11,7 +11,7 @@ import { useTheme } from '@/theme';
 import { Empty, IconBtn, Load, Panel, Screen, Txt } from '@/ui';
 import { Icon } from '@/world/Pixel';
 
-const ICONS: Record<string, string> = { voice_message: 'mic', memory: 'camera', ritual: 'sun', family_joined: 'home', nudge: 'leaf' };
+const ICONS: Record<string, string> = { voice_message: 'mic', memory: 'camera', ritual: 'sun', family_joined: 'home', family_left: 'home', nudge: 'leaf' };
 const target = (n: Notice) => n.type.startsWith('quest') ? `/quest/${n.reference_id}` : n.type === 'memory' ? '/memories' : n.type === 'ritual' || n.type === 'voice_message' ? '/together' : '/';
 function Row({ n, fresh }: { n: Notice; fresh: boolean }) {
   const t = useTheme(), { t: tr, locale, say } = useT(), s = useSound(`n-${n.id}`);

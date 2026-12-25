@@ -27,7 +27,7 @@ async function fn<T>(name: string, body: object): Promise<T> {
   if (!error) return data as T;
   const res = (error as { context?: unknown }).context;
   const code = res instanceof Response ? (await res.json().catch(() => null))?.error : null;
-  throw new AppError(['ai_not_configured', 'ai_unavailable', 'ai_busy', 'nothing_heard', 'daily_ai_limit'].includes(code) ? code : 'ai_unavailable');
+  throw new AppError(['ai_not_configured', 'ai_unavailable', 'ai_busy', 'nothing_heard', 'nothing_read', 'daily_ai_limit'].includes(code) ? code : 'ai_unavailable');
 }
 
 const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', m4a: 'audio/mp4', mp4: 'audio/mp4', webm: 'audio/webm', wav: 'audio/wav', ogg: 'audio/ogg' };
@@ -54,6 +54,9 @@ export async function signedUrl(path: string) {
   if (error) throw new AppError('generic');
   return data.signedUrl;
 }
+
+/** The default message for functions is about voice; these two are not. */
+const plain = () => { throw new AppError('generic'); };
 
 export type NewQuest = {
   family: string; assignedTo: string; title: string; description?: string; category: string; difficulty: string; due?: string | null; location?: string;
@@ -86,8 +89,10 @@ export const api = {
   markRead: (ids?: string[]) => rpc('mark_notifications_read', { p_ids: ids ?? null }),
   registerPush: (token: string) => rpc('register_push_token', { p_token: token }),
   unregisterPush: (token: string) => rpc('unregister_push_token', { p_token: token }),
-  voiceToQuest: (family: string, input: { audio_path?: string; text?: string }) => fn<{ transcript: string; draft: Draft; understood: boolean }>('voice-to-quest', { family_id: family, ...input }),
+  voiceToQuest: (family: string, input: { audio_path?: string; image_path?: string; text?: string }) => fn<{ transcript: string; draft: Draft; understood: boolean }>('voice-to-quest', { family_id: family, ...input }),
   processVoice: (id: string) => fn('process-voice', { message_id: id }),
   readAloud: (kind: string, id: string) => fn<{ text: string; audio: string; mime: string }>('read-aloud', { kind, id }),
+  leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),
+  deleteAccount: () => fn('goodbye', { account: true }).catch(plain),
   translate: (kind: string, id: string) => fn<{ text: string }>('read-aloud', { kind, id, audio: false, translate: true }),
 };

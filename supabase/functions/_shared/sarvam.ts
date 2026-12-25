@@ -24,15 +24,15 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
   const key = env('SARVAM_API_KEY');
   const base = (env('SARVAM_BASE_URL') || 'https://api.sarvam.ai').replace(/\/$/, '');
 
-  async function post(path: string, body: FormData | object, timeoutMs: number): Promise<any> {
+  async function post(path: string, body: FormData | object | null, timeoutMs: number): Promise<any> {
     if (!key) throw new AiError('ai_not_configured');
     const isForm = body instanceof FormData;
     let res: Response;
     try {
       res = await fetcher(base + path, {
-        method: 'POST',
-        headers: { 'api-subscription-key': key, ...(isForm ? {} : { 'Content-Type': 'application/json' }) },
-        body: isForm ? body : JSON.stringify(body),
+        method: body ? 'POST' : 'GET',
+        headers: { 'api-subscription-key': key, ...(isForm || !body ? {} : { 'Content-Type': 'application/json' }) },
+        body: isForm ? body : body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (e) {
@@ -61,6 +61,28 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
       const r = await post('/speech-to-text', form, 25_000);
       if (typeof r?.transcript !== 'string') throw new AiError('ai_bad_response', 'transcript missing');
       return { text: r.transcript.trim(), language: r.language_code ?? null };
+    },
+
+    /** Document AI (Sarvam Vision). Reads a photographed page, printed or handwritten; about four seconds for one page. */
+    async readPage(image: Blob, filename: string, language: string): Promise<string> {
+      const form = new FormData();
+      form.append('file', image, filename);
+      form.append('language', language);
+      form.append('content_type', 'mixed');
+      form.append('output_format', 'md');
+      const job = (await post('/doc-ai/v1/job/parse', form, 20_000))?.job_id;
+      if (typeof job !== 'string' || !/^[\w-]+$/.test(job)) throw new AiError('ai_bad_response', 'job_id missing');
+      for (const stop = Date.now() + 40_000; ; ) {
+        const { status } = await post(`/doc-ai/v1/job/${job}/status`, null, 10_000);
+        if (status === 'completed' || status === 'partially_completed') break;
+        if (status === 'failed' || status === 'rejected' || Date.now() > stop) throw new AiError('ai_unavailable', `page ${status}`);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      const r = await post(`/doc-ai/v1/job/${job}/results`, null, 15_000);
+      if (!Array.isArray(r?.documents)) throw new AiError('ai_bad_response', 'documents missing');
+      return r.documents.flatMap((d: any) => d.pages ?? []).flatMap((p: any) => p.blocks ?? [])
+        .sort((a: any, b: any) => (a.reading_order ?? 0) - (b.reading_order ?? 0))
+        .map((b: any) => (typeof b.text === 'string' ? b.text : '')).join('\n').trim();
     },
 
     /**

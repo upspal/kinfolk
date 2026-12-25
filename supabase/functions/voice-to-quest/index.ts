@@ -1,4 +1,4 @@
-// Voice (or a typed message) -> quest DRAFT. Never creates the quest: the person
+// Voice, a photographed list, or a typed message -> quest DRAFT. Never creates the quest: the person
 // confirms the draft in the app, which then calls the create_quest RPC.
 import { toBcp47 } from '../_shared/languages.ts';
 import { createSarvam } from '../_shared/sarvam.ts';
@@ -12,11 +12,19 @@ serve(async (body, db, token) => {
   const audioPath = typeof body.audio_path === 'string' ? body.audio_path : null;
   if (audioPath && !new RegExp(`^${family.id}/${user.id}/[\\w.-]+$`).test(audioPath)) throw new HttpError(400, 'invalid_audio');
 
+  const imagePath = typeof body.image_path === 'string' ? body.image_path : null;
+  if (imagePath && !new RegExp(`^${family.id}/${user.id}/[\\w-]+\\.(jpe?g|png)$`).test(imagePath)) throw new HttpError(400, 'invalid_image');
+
   try {
     await spendQuota(db);
     let text = typeof body.text === 'string' ? body.text.trim().slice(0, 1000) : '';
     if (audioPath) text = (await sarvam.transcribe(await db.download(audioPath), audioPath.split('/').pop()!)).text;
-    if (text.length < 2) throw new HttpError(422, 'nothing_heard');
+    if (imagePath) {
+      // The Hindi reader also reads English, so a Hindi list photographed by an English speaker still works.
+      const language = user.preferred_language === 'en' ? 'hi-IN' : toBcp47(user.preferred_language);
+      text = (await sarvam.readPage(await db.download(imagePath), imagePath.split('/').pop()!, language)).slice(0, 2000);
+    }
+    if (text.length < 2) throw new HttpError(422, imagePath ? 'nothing_read' : 'nothing_heard');
 
     const now = new Date();
     const { local, weekday } = localParts(now, family.timezone);
@@ -30,5 +38,6 @@ serve(async (body, db, token) => {
     }
   } finally {
     if (audioPath) await db.remove(audioPath).catch(() => {}); // spoken requests are not kept
+    if (imagePath) await db.remove(imagePath).catch(() => {});
   }
 });

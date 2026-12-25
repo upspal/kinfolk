@@ -10,6 +10,7 @@ import { useTheme } from '@/theme';
 import { Btn, Chip, Choice, Field, IconBtn, Panel, Screen, Txt, useAction, useToast } from '@/ui';
 import { CATEGORY, DIFFICULTY, pickPhoto } from '@/ui/bits';
 import { Recorder } from '@/ui/Recorder';
+import { Icon } from '@/world/Pixel';
 
 const EMPTY: Draft = { title: '', description: '', category: 'errand', difficulty: 'easy', due_date: null, location: null, objectives: [] };
 const inDays = (n: number, h: number) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d; };
@@ -17,7 +18,7 @@ const evening = () => { const d = inDays(0, 18); return d.getTime() > Date.now()
 
 export default function NewQuest() {
   const t = useTheme(), { t: tr, locale } = useT(), { me, family, others, partner } = useFamily(), rules = useRules().data, qc = useQueryClient(), toast = useToast(), { busy, run } = useAction();
-  const [step, setStep] = useState<'say' | 'thinking' | 'form'>('say'), [d, setD] = useState<Draft>(EMPTY), [heard, setHeard] = useState<{ text: string; understood: boolean } | null>(null);
+  const [step, setStep] = useState<'say' | 'thinking' | 'reading' | 'form'>('say'), [d, setD] = useState<Draft>(EMPTY), [heard, setHeard] = useState<{ text: string; understood: boolean; read?: boolean } | null>(null);
   const [to, setTo] = useState(partner?.id ?? ''), [when_, setWhen] = useState('none'), [item, setItem] = useState('');
   const [confirm, setConfirm] = useState(false), [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>('none'), [photo, setPhoto] = useState<string | null>(null), [more, setMore] = useState(false);
   const up = (x: Partial<Draft>) => setD((v) => ({ ...v, ...x }));
@@ -29,29 +30,40 @@ export default function NewQuest() {
       setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood }); setStep('form');
     } catch (e) { setStep(e instanceof AppError && ['ai_not_configured', 'daily_ai_limit'].includes(e.code) ? 'form' : 'say'); throw e; }
   });
+  const snap = (from: 'camera' | 'library') => run(`snap-${from}`, async () => {
+    const uri = await pickPhoto(from);
+    if (!uri) return;
+    setStep('reading');
+    try {
+      const r = await api.voiceToQuest(family!.id, { image_path: await upload(uri, family!.id, me.id, 'jpg') });
+      setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood, read: true }); setPhoto(uri); setStep('form');
+    } catch (e) { setStep(e instanceof AppError && ['ai_not_configured', 'daily_ai_limit'].includes(e.code) ? 'form' : 'say'); throw e; }
+  });
   const dates: Record<string, Date | null> = { none: null, today: evening(), tomorrow: inDays(1, 18), d3: inDays(3, 18), week: inDays(7, 18), heard: d.due_date ? new Date(d.due_date) : null };
   const rule = rules?.[`quest_${d.difficulty}`];
   const send = () => run('send', async () => {
     const attachment = photo ? await upload(photo, family!.id, me.id, 'jpg') : null;
     const objectives = item.trim() ? [...d.objectives, item.trim()] : d.objectives;
-    await api.createQuest({ family: family!.id, assignedTo: to || partner!.id, title: d.title, description: d.description, category: d.category, difficulty: d.difficulty, due: dates[when_]?.toISOString() ?? null, location: d.location ?? undefined, objectives, confirm, recurrence, attachment, source: heard ? 'voice' : 'manual' });
+    await api.createQuest({ family: family!.id, assignedTo: to || partner!.id, title: d.title, description: d.description, category: d.category, difficulty: d.difficulty, due: dates[when_]?.toISOString() ?? null, location: d.location ?? undefined, objectives, confirm, recurrence, attachment, source: heard && !heard.read ? 'voice' : 'manual' });
     await qc.invalidateQueries({ queryKey: ['quests'] });
     toast(tr('Quest sent to {name}', { name: others.find((o) => o.id === to)?.display_name ?? partner!.display_name })); router.back();
   });
-  const add = () => { if (item.trim()) { up({ objectives: [...d.objectives, item.trim()].slice(0, 12) }); setItem(''); } };
+  const add = () => { if (item.trim()) { up({ objectives: [...d.objectives, item.trim()].slice(0, 20) }); setItem(''); } };
 
   if (step !== 'form') return (
     <Screen title={tr('What do you need?')}>
-      {step === 'thinking' ? <View style={{ paddingVertical: 60, gap: 16 }}><Txt center display size="lg">{tr('Making a quest from your words...')}</Txt></View> : <>
+      {step !== 'say' ? <View style={{ paddingVertical: 60, gap: 16 }}><Txt center display size="lg">{tr(step === 'reading' ? 'Reading your list...' : 'Making a quest from your words...')}</Txt></View> : <>
         <Recorder onDone={spoke} idleText={tr('Just talk, like you would on the phone.')} />
         <Panel fill={t.c.soft}><Txt center>{tr('"Beta, bring my medicines this evening."')}</Txt></Panel>
+        <Panel><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}><Icon name="scroll" size={34} /><View style={{ flex: 1 }}><Txt bold>{tr('Have a written list?')}</Txt><Txt size="sm" color={t.c.muted}>{tr('A shopping list or a prescription works, even by hand.')}</Txt></View></View>
+          <View style={{ flexDirection: 'row', gap: 8 }}><Btn style={{ flex: 1 }} kind="plain" icon="camera" label={tr('Take a photo')} onPress={() => snap('camera')} /><Btn style={{ flex: 1 }} kind="plain" icon="book" label={tr('Choose a photo')} onPress={() => snap('library')} /></View></Panel>
         <Btn kind="plain" label={tr('Type it')} onPress={() => setStep('form')} />
       </>}
     </Screen>
   );
   return (
     <Screen title={tr(heard ? 'Is this right?' : 'New quest')} footer={<Btn big icon="letter" label={tr('Send quest')} disabled={!d.title.trim()} busy={busy === 'send'} onPress={send} />}>
-      {heard ? <Panel fill={t.c.soft}><Txt size="xs" bold color={t.c.muted}>{tr('You said')}</Txt><Txt>{heard.text}</Txt>{heard.understood ? null : <Txt size="sm" bold style={{ marginTop: 6 }}>{tr('We kept your words as they are. Please check the details.')}</Txt>}</Panel>
+      {heard ? <Panel fill={t.c.soft}><Txt size="xs" bold color={t.c.muted}>{tr(heard.read ? 'On your list' : 'You said')}</Txt><Txt>{heard.text}</Txt>{heard.understood ? null : <Txt size="sm" bold style={{ marginTop: 6 }}>{tr('We kept your words as they are. Please check the details.')}</Txt>}</Panel>
         : <Btn kind="warm" icon="mic" label={tr('Say it')} onPress={() => setStep('say')} />}
       <Field label={tr('Quest title')} value={d.title} onChangeText={(title) => up({ title })} placeholder={tr('Buy vegetables')} maxLength={120} />
       {others.length > 1 ? <Choice label={tr('Who is it for?')} value={to} onChange={setTo} options={others.map((o) => ({ value: o.id, label: o.display_name }))} /> : null}

@@ -5,7 +5,7 @@
 import { createServer } from 'node:http';
 
 export const PORT = 9797;
-export const state = { fail: new Set<string>(), llm: null as unknown, calls: [] as { path: string; body: any }[], pushes: [] as any[] };
+export const state = { polls: 0, fail: new Set<string>(), llm: null as unknown, calls: [] as { path: string; body: any }[], pushes: [] as any[] };
 
 export function start() {
   const server = createServer(async (req, res) => {
@@ -18,7 +18,16 @@ export function start() {
     if (path === '/push') { const b = JSON.parse(raw.toString()); state.pushes.push(...b); return send(200, { data: b.map(() => ({ status: 'ok' })) }); }
     if (req.headers['api-subscription-key'] !== 'test-key') return send(403, { error: { code: 'invalid_api_key_error', message: 'bad key' } });
 
+    if (path === '/doc-ai/v1/job/job-1/status') return send(200, { job_id: 'job-1', status: state.polls++ ? 'completed' : 'running' });
+    if (path === '/doc-ai/v1/job/job-1/results') return send(200, { documents: [{ pages: [{ blocks: [{ text: 'दूध 2 packet', reading_order: 2 }, { text: 'आटा 5 kg', reading_order: 1 }] }] }] });
     let body: any;
+    if (path === '/doc-ai/v1/job/parse') {
+      const form: any = await new Response(raw, { headers: { 'Content-Type': req.headers['content-type']! } }).formData();
+      if (!(form.get('file') as File)?.size || !/\.(jpe?g|png)$/.test((form.get('file') as File).name)) return bad('file');
+      if (!/^[a-z]{2}-IN$/.test(form.get('language')) || !['printed', 'handwritten', 'mixed'].includes(form.get('content_type')) || form.get('output_format') !== 'md') return bad('options');
+      state.calls.push({ path, body: { language: form.get('language') } }); state.polls = 0;
+      return state.fail.has(path) ? send(500, {}) : send(200, { job_id: 'job-1', status: 'pending' });
+    }
     if (path === '/speech-to-text') {
       const form: any = await new Response(raw, { headers: { "Content-Type": req.headers["content-type"]! } }).formData();
       body = Object.fromEntries(form.entries());

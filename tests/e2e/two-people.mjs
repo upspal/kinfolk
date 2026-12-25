@@ -123,6 +123,22 @@ try {
   await kabir.goto(`${BASE}/notifications`); await kabir.see('வேலை அனுப்பியுள்ளார்'); await kabir.shot('tamil-notices');
   step('the whole app, notifications included, switches to Tamil');
 
+  await maa.goto(BASE); await maa.btn('New quest').or(maa.btn('Ask for something')).click();
+  const [files] = await Promise.all([maa.waitForEvent('filechooser'), maa.btn('Choose a photo').click()]);
+  await files.setFiles(new URL('../fixtures/shopping-list.jpg', import.meta.url).pathname);
+  await maa.see('Is this right?'); await maa.see('On your list'); await maa.see('आटा 5 kg'); await maa.shot('list');
+  await maa.btn('Send quest').click(); await maa.see(/Quest sent to/);
+  step('a photographed list becomes a quest (Document AI contract, mocked)');
+
+  await maa.goto(`${BASE}/settings`); await maa.btn('Change password').click();
+  await maa.getByLabel('Current password').fill('wrong-one'); await maa.getByLabel('New password').fill('garden-gate-43');
+  await maa.getByRole('button', { name: 'Change password' }).last().click(); await maa.see('That is not your current password.');
+  await maa.getByLabel('Current password').fill('garden-gate-42'); await maa.getByRole('button', { name: 'Change password' }).last().click(); await maa.see('Your password is changed.');
+  await kabir.goto(`${BASE}/settings`); await kabir.btn('இந்தக் குடும்பத்தை விட்டு விலகுங்கள்').click(); await kabir.waitForTimeout(500); await kabir.shot('leave');
+  await kabir.getByRole('button', { name: 'இந்தக் குடும்பத்தை விட்டு விலகுங்கள்' }).last().click(); await kabir.getByLabel(/./).first().waitFor();
+  await maa.goto(`${BASE}/notifications`); await maa.see('Kabir has left the family');
+  step('a password can be changed and a family can be left');
+
   await maa.goto(`${BASE}/settings`); await maa.btn('Sign out').click(); await maa.btn('Create account').waitFor();
   assert.deepEqual(problems, []);
   step('signing out works and no page errors were raised');
