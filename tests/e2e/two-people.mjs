@@ -42,7 +42,11 @@ try {
   await maa.btn('Start a new home').click();
   const code = (await maa.getByText(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/).textContent()).trim();
   await maa.shot('invite');
-  await kabir.getByLabel('Invitation code').fill(code);
+  const stranger = await phone('stranger'); // signed out: the link must lead to sign-in, not a blank page
+  await stranger.goto(`${BASE}/join/${code}`); await stranger.btn('Create account').waitFor(); await stranger.context().close();
+  await kabir.goto(`${BASE}/join/${code}`);
+  await kabir.btn('Join family').waitFor();
+  assert.equal((await kabir.getByLabel('Invitation code').inputValue()).replace(/\W/g, ''), code.replace(/\W/g, ''));
   await kabir.btn('Join family').click();
   await kabir.see('Warmth 30/100');
   await maa.see('Warmth 30/100'); // arrives live, no reload

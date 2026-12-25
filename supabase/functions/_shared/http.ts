@@ -43,11 +43,12 @@ export function serve(handler: (body: any, db: Db, token: string) => Promise<unk
 
 export type Db = ReturnType<typeof rest>;
 /** Runs as whoever owns `token`, so row-level security applies. */
-export function rest(token: string) {
-  const apikey = env('SUPABASE_ANON_KEY') ?? SERVICE();
+export function rest(token: string, apikey = env('SUPABASE_ANON_KEY')!) {
+  // New-style secret keys (sb_secret_...) are not JWTs and only work in the apikey header.
+  const auth: Record<string, string> = token.startsWith('sb_') ? {} : { Authorization: `Bearer ${token}` };
   const call = async (path: string, init: RequestInit = {}) => {
     const r = await fetch(URL_() + path, {
-      ...init, headers: { apikey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
+      ...init, headers: { apikey, ...auth, 'Content-Type': 'application/json', ...init.headers },
     });
     if (r.status === 401) throw new HttpError(401, 'not_authenticated');
     return r;
@@ -81,7 +82,7 @@ export function rest(token: string) {
     async remove(path: string) { await call(`/storage/v1/object/family-media/${encodeURI(path)}`, { method: 'DELETE', body: '{}' }); },
   };
 }
-export const admin = () => rest(SERVICE());
+export const admin = () => rest(SERVICE(), SERVICE());
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function uuid(v: unknown): string {

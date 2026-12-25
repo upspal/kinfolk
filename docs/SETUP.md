@@ -34,7 +34,9 @@ People turn notifications on in Settings; the app never asks at launch.
 
 ## 3. Web
 
-For GitHub Pages, build with the hosted project's public settings, then publish `dist/` to the `gh-pages` branch:
+**Vercel (recommended):** import the repository at vercel.com/new and add two environment variables, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the publishable key). `vercel.json` holds the rest. Then set the site address as the Site URL under Authentication in Supabase.
+
+**GitHub Pages** also works, but link previews of invitations may not. Build with the hosted project's public settings, then publish `dist/` to the `gh-pages` branch:
 
 ```bash
 EXPO_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co EXPO_PUBLIC_SUPABASE_KEY=<publishable key> \

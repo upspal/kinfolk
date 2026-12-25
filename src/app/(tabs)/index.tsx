@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { Pressable, Share, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useSound } from '@/lib/audio';
@@ -15,6 +15,9 @@ import { Icon } from '@/world/Pixel';
 import { warmthWord } from '@/world/scene';
 import { WorldView } from '@/world/WorldView';
 
+// On the web, invitations point at whatever address the app is running on.
+const webAddress = process.env.EXPO_PUBLIC_WEB_URL || (Platform.OS === 'web' && typeof location !== 'undefined' ? location.origin : 'kinfolk:/');
+
 export function Invite({ code }: { code: string }) {
   const { t } = useT(), { c, mode } = useTheme(), toast = useToast(), pretty = `${code.slice(0, 4)}-${code.slice(4)}`;
   return (
@@ -23,7 +26,7 @@ export function Invite({ code }: { code: string }) {
       <Txt size="sm">{t('Share this code. Your garden starts growing when they arrive.')}</Txt>
       <Txt display size="hero" center style={{ letterSpacing: 3, marginVertical: 8 }}>{pretty}</Txt>
       <View style={{ flexDirection: mode === 'comfort' ? 'column' : 'row', gap: 8 }}>
-        <Btn style={mode === 'comfort' ? null : { flex: 1 }} icon="letter" label={t('Share invitation')} onPress={() => Share.share({ message: `Join our little world on Kinfolk. Our code: ${pretty}\n${process.env.EXPO_PUBLIC_WEB_URL ?? 'kinfolk:/'}/join/${code}` }).catch(() => Clipboard.setStringAsync(pretty).then(() => toast(t('Copied'))))} />
+        <Btn style={mode === 'comfort' ? null : { flex: 1 }} icon="letter" label={t('Share invitation')} onPress={() => Share.share({ message: `Join our little world on Kinfolk. Our code: ${pretty}\n${webAddress}/join/${code}` }).catch(() => Clipboard.setStringAsync(pretty).then(() => toast(t('Copied'))))} />
         <Btn style={mode === 'comfort' ? null : { flex: 1 }} kind="plain" label={t('Copy code')} onPress={() => Clipboard.setStringAsync(pretty).then(() => toast(t('Copied')))} />
       </View>
     </Panel>
