@@ -5,9 +5,10 @@ Contracts were checked on 25 December 2026 against Sarvam's OpenAPI spec (https:
 | Product | Endpoint | Default model | Used for |
 |---|---|---|---|
 | Saaras | `POST /speech-to-text` | `saaras:v4`, `codemix` mode | Voice-to-quest, voice message transcripts |
-| Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b`, JSON schema output | Turning a request into a quest draft |
-| Token Factory | `POST /v2/chat/completions` | `deepseekv4.1-flash-1017` | Fallback if the primary model fails |
-| Mayura | `POST /translate` | `mayura:v1` | Voice messages and quests across languages |
+| Token Factory | `POST /v2/chat/completions` | `deepseekv4.1-flash-1017`, JSON schema output | Turning a request into a quest draft |
+| Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b` | Fallback if DeepSeek fails |
+| Sarvam Translate | `POST /translate` | `sarvam-translate:v1` | Voice messages and quests across languages |
+| Mayura | `POST /translate` | `mayura:v1` | Romanised Hindi (automatic language detection) and fallback |
 | Bulbul | `POST /text-to-speech` | `bulbul:v4-flash`, speaker `simran_enhi_companion` | Reading quests and notifications aloud |
 
 ## Check it with a real key
@@ -18,10 +19,14 @@ npm run check:sarvam     # reads SARVAM_API_KEY from supabase/functions/.env
 
 This speaks a Hindi request with Bulbul, transcribes it with Saaras, translates it with Mayura and turns it into a quest draft with each language model. It uses a small amount of credit.
 
+## Why these defaults
+
+A small live check on 25 December 2026 (8 requests, 3 runs each) decided them. DeepSeek read all 24 deadlines correctly and `sarvam-105b` 21, sometimes inventing a time. Mayura garbled mixed Hindi-English sentences that `sarvam-translate` handled. Both model choices can be changed with environment variables. The language model only names the day; code works out the date.
+
 ## Safeguards
 
 - Voice-to-quest returns a draft. A person confirms it before anything is created.
-- Model output is cleaned and validated (`quest-draft.ts`). Unknown fields are dropped; past or absurd deadlines become "no deadline".
+- Model output is cleaned and validated (`quest-draft.ts`). Unknown fields are dropped; the model never writes a date.
 - `read-aloud` takes a record id, not text, so it cannot be used as a free speech service.
 - Each user has a daily AI allowance (`game_config.ai_calls_per_day`).
 - Spoken quest requests are deleted after transcription. Recordings are limited to 30 seconds, the Saaras REST limit.

@@ -31,7 +31,7 @@ export function start() {
 
     if (path === '/speech-to-text') return send(200, { request_id: 'r', transcript: 'बेटा, शाम को आते वक्त मेरी medicines ले आना।', language_code: 'hi-IN' });
     if (path === '/translate') {
-      if (body.model !== 'mayura:v1' || !body.input || body.input.length > 1000) return bad('input');
+      if (!['mayura:v1', 'sarvam-translate:v1'].includes(body.model) || (body.model !== 'mayura:v1' && (body.mode !== 'formal' || body.source_language_code === 'auto')) || !body.input || body.input.length > 1000) return bad('input');
       if (!/^([a-z]{2}-IN|auto)$/.test(body.source_language_code) || !/^[a-z]{2}-IN$/.test(body.target_language_code)) return bad('language');
       return send(200, { translated_text: `[${body.target_language_code}] ${body.input}`, source_language_code: 'hi-IN' });
     }

@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.KINFOLK_WEB ?? 'http://localhost:8099', OUT = '.artifacts/e2e';
 mkdirSync(OUT, { recursive: true });
-state.llm = { title: 'मेरी दवाइयाँ ले आना', description: 'घर आते समय थोड़ी सी देखभाल।', category: 'care', difficulty: 'easy', due_local: null, location: 'Gupta Medical', objectives: [], xp_reward: 500 };
+state.llm = { title: 'मेरी दवाइयाँ ले आना', description: 'घर आते समय थोड़ी सी देखभाल।', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: 'Gupta Medical', objectives: [], xp_reward: 500 };
 const stopMock = await start();
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const problems = [], step = (m) => console.log('ok -', m), run = Date.now().toString(36);

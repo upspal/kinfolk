@@ -6,7 +6,7 @@ import { start, state } from './mock-sarvam.ts';
 let stop: () => void;
 before(async () => { stop = await start(); });
 after(async () => { stop(); await db.end(); });
-const good = { title: 'Pick up medicines', description: 'A little care on the way home.', category: 'care', difficulty: 'easy', due_local: null, location: null, objectives: [] };
+const good = { title: 'Pick up medicines', description: 'A little care on the way home.', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] };
 beforeEach(() => { state.fail.clear(); state.calls = []; state.llm = good; });
 
 async function call(p: Person, fn: string, body: object) {
@@ -29,13 +29,13 @@ test('voice request becomes a draft, creates nothing, and the recording is remov
   assert.equal((await sql('select 1 from storage.objects where name=$1', [audio_path])).length, 0);
 });
 
-test('if sarvam-105b fails, DeepSeek on Token Factory answers; if both fail, the words are kept', async () => {
+test('if DeepSeek on Token Factory fails, sarvam-105b answers; if both fail, the words are kept', async () => {
   const { mum, family } = await pair();
-  state.fail.add('/v1/chat/completions');
+  state.fail.add('/v2/chat/completions');
   let r = await call(mum, 'voice-to-quest', { family_id: family.id, text: 'please recharge my phone' });
   assert.equal(r.body.understood, true);
-  assert.deepEqual(state.calls.map((c) => c.path), ['/v1/chat/completions', '/v2/chat/completions']);
-  state.fail.add('/v2/chat/completions');
+  assert.deepEqual(state.calls.map((c) => c.path), ['/v2/chat/completions', '/v1/chat/completions']);
+  state.fail.add('/v1/chat/completions');
   r = await call(mum, 'voice-to-quest', { family_id: family.id, text: 'please recharge my phone' });
   assert.deepEqual([r.status, r.body.understood, r.body.draft.title, r.body.draft.category], [200, false, 'please recharge my phone', 'errand']);
 });

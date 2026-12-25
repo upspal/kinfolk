@@ -58,17 +58,28 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
       return { text: r.transcript.trim(), language: r.language_code ?? null };
     },
 
-    /** Mayura. 1000 characters per request; longer text is split on sentence ends. */
+    /**
+     * With a known source language, sarvam-translate is used first: in live checks it handled
+     * mixed Hindi-English far better. Mayura covers unknown sources (romanised Hindi) and failures.
+     */
     async translate(text: string, target: string, source = 'auto'): Promise<string> {
-      const out: string[] = [];
-      for (const input of splitText(text, 1000)) {
-        const r = await post('/translate', {
-          input, source_language_code: source, target_language_code: target, model: 'mayura:v1', mode: 'modern-colloquial',
-        }, 15_000);
-        if (typeof r?.translated_text !== 'string') throw new AiError('ai_bad_response', 'translated_text missing');
-        out.push(r.translated_text.trim());
+      const primary = env('SARVAM_TRANSLATE_MODEL') || 'sarvam-translate:v1';
+      const run = async (model: string) => {
+        const mayura = model.startsWith('mayura'), out: string[] = [];
+        for (const input of splitText(text, 1000)) {
+          const r = await post('/translate', {
+            input, source_language_code: source, target_language_code: target, model, mode: mayura ? 'modern-colloquial' : 'formal',
+          }, 15_000);
+          if (typeof r?.translated_text !== 'string' || !r.translated_text.trim()) throw new AiError('ai_bad_response', 'translated_text missing');
+          out.push(r.translated_text.trim());
+        }
+        return out.join(' ');
+      };
+      if (source === 'auto' || primary.startsWith('mayura')) return await run('mayura:v1');
+      try { return await run(primary); } catch (e) {
+        if (e instanceof AiError && e.code === 'ai_not_configured') throw e;
+        return await run('mayura:v1');
       }
-      return out.join(' ');
     },
 
     /** Bulbul. Returns base64 MP3. */
@@ -88,8 +99,8 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
      * The result is still untrusted: callers must validate it.
      */
     async structured(system: string, user: string, name: string, schema: object): Promise<unknown> {
-      const primary = env('SARVAM_LLM_MODEL') || 'sarvam-105b';
-      const fallback = env('SARVAM_LLM_FALLBACK_MODEL') ?? 'deepseekv4.1-flash-1017';
+      const primary = env('SARVAM_LLM_MODEL') || 'deepseekv4.1-flash-1017';
+      const fallback = env('SARVAM_LLM_FALLBACK_MODEL') ?? 'sarvam-105b';
       let last: unknown;
       for (const model of [...new Set([primary, fallback].filter(Boolean))]) {
         const own = model.startsWith('sarvam-');

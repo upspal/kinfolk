@@ -34,7 +34,7 @@ serve(async (body, db, token) => {
   const target = toBcp47(lang);
   // Latin text may be romanised Hindi, so Mayura detects the source itself.
   const needsTranslation = isHindi(content) !== (lang === 'hi') || body.translate === true;
-  const text = needsTranslation ? await sarvam.translate(content, target) : content;
+  const text = needsTranslation ? await sarvam.translate(content, target, isHindi(content) ? 'hi-IN' : 'auto') : content;
   if (body.audio === false) return { text };
   const spoken = `${lang === 'hi' ? intro[1] : intro[0]} ${text}`.trim();
   return { text, audio: await sarvam.speak(spoken, target), mime: 'audio/mpeg' };

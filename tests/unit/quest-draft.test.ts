@@ -11,9 +11,18 @@ test('local times convert through the family timezone, including DST zones', () 
   assert.equal(zonedToUtc('2026-07-01T18:00', 'America/New_York')!.toISOString(), '2026-07-01T22:00:00.000Z');
   assert.equal(localParts(ctx.now, 'Asia/Kolkata').local, '2026-12-25T11:30');
 });
-test('deadlines that are past, absurd or malformed are dropped, not guessed', () => {
-  assert.equal(draft({ due_local: '2026-12-25T18:00' }).due_date, '2026-12-25T12:30:00.000Z');
-  for (const due_local of ['2026-12-24T18:00', '2099-01-01T00:00', 'shaam', '2026-13-45T99:99', 5, null]) assert.equal(draft({ due_local }).due_date, null);
+test('the date is worked out from the day that was said', () => {
+  const due = (due_day: unknown, due_time: unknown = null, now = ctx.now) => validateDraft({ title: 'T', due_day, due_time }, { ...ctx, now }).due_date;
+  assert.equal(due('today', '18:00'), '2026-12-25T12:30:00.000Z');
+  assert.equal(due('tomorrow'), '2026-12-26T12:30:00.000Z');
+  assert.equal(due('sunday'), '2026-12-27T12:30:00.000Z');
+  assert.equal(due('monday', '09:00'), '2026-12-28T03:30:00.000Z');
+  const night = new Date('2026-12-25T15:30:00Z'); // Friday 21:00 in India
+  assert.equal(due('today', '18:00', night), '2026-12-26T12:30:00.000Z');
+  assert.equal(due('today', null, night), '2026-12-25T18:29:00.000Z');
+  assert.equal(due('friday', null, night), '2027-01-01T12:30:00.000Z');
+  for (const [d, t] of [['none', null], ['none', '18:00'], ['someday', '18:00'], [5, 5], [null, null]]) assert.equal(due(d, t), null);
+  assert.equal(due('tomorrow', '99:99'), '2026-12-26T12:30:00.000Z');
 });
 test('model output is cleaned and unknown fields never survive', () => {
   const d = draft({ title: ' <b>Milk</b>\n ', category: 'hacking', difficulty: 'godlike', objectives: ['a', '', 7, ...Array(20).fill('x')], xp_reward: 500, warmth_reward: 99, assigned_to: 'me' });
