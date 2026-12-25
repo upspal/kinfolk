@@ -46,3 +46,9 @@ test('old demos are swept away and nothing else is', async () => {
   assert.deepEqual((await sql('select id from families where id = any($1)', [[old.family, kept.family, home.id]])).map((f) => f.id), [home.id]);
   assert.deepEqual((await sql('select id from auth.users where id = any($1)', [[old.me, old.maa, kept.me, kept.maa, real.id]])).map((u) => u.id).sort(), [kept.me, real.id].sort());
 });
+
+test('a demo visitor gets 20 AI calls a day, and a real person still gets more', async () => {
+  const d = await demo(), real = await person('Asha');
+  const spend = async (c: typeof d.c) => { let n = 0; for (let i = 0; i < 21; i++) if (await ok<boolean>(c.rpc('consume_ai_quota'))) n++; return n; };
+  assert.deepEqual([await spend(d.c), await spend(real.c)], [20, 21]);
+});
