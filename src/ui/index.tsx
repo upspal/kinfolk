@@ -41,7 +41,7 @@ export function Btn({ label, icon, onPress, kind = 'primary', busy, disabled, bi
   const off = disabled || busy;
   const inner = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: (big ? t.touch * 1.25 : t.touch) - t.border * 2, paddingHorizontal: 14 }}>
-      {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} color={fg} accent={accent} size={big ? t.icon * 1.4 : t.icon} /> : null}
+      {busy ? <ActivityIndicator color={fg} /> : icon ? <View style={{ flexShrink: 0 }}><Icon name={icon} color={fg} accent={accent} size={big ? t.icon * 1.4 : t.icon} /></View> : null}
       <Txt bold size={big ? 'lg' : 'md'} color={fg} center style={{ flexShrink: 1 }}>{label}</Txt>
     </View>
   );

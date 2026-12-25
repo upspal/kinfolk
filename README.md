@@ -1,0 +1,73 @@
+# Kinfolk
+
+*A little world that grows with your family.*
+
+Kinfolk is a private, shared pixel world for families who live apart. Phone calls, voice messages, photos and small favours make a shared garden bloom. Everyday errands become friendly quests, and a parent can create one simply by speaking in Hindi or English.
+
+Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
+
+## Run it locally
+
+You need Node 22+, Docker, and optionally the Expo Go app or a simulator.
+
+```bash
+npm install
+npx supabase start                 # Postgres, Auth, Realtime, Storage; applies all migrations
+cp .env.example .env               # paste the publishable key from `npx supabase status`
+npm run seed                       # optional demo family
+npm run web                        # or: npm start, then open on a phone
+```
+
+Demo accounts (password `kinfolk-demo`): `maa@kinfolk.demo` (Hindi, Comfort Mode) and `kabir@kinfolk.demo` (English, Playful Mode). Open them in two browsers to watch changes arrive live.
+
+On a real phone, set `EXPO_PUBLIC_SUPABASE_URL` to your computer's LAN address.
+
+### Turn on the AI features
+
+```bash
+cp supabase/functions/.env.example supabase/functions/.env    # add SARVAM_API_KEY
+npm run functions
+```
+
+Without a key the app still works: quests are typed, voice messages play without a transcript, and "Listen" uses the device's own voice.
+
+Hosting, push notifications and production setup: [docs/SETUP.md](docs/SETUP.md).
+
+## Environment variables
+
+| Where | Name | Purpose |
+|---|---|---|
+| `.env` | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY` | Public client settings |
+| `supabase/functions/.env` | `SARVAM_API_KEY` | Sarvam AI, server only |
+| `supabase/functions/.env` | `PUSH_WEBHOOK_SECRET` | Lets the database call `send-push` |
+| `supabase/functions/.env` | `SARVAM_*_MODEL`, `EXPO_ACCESS_TOKEN` | Optional overrides |
+
+## Tests
+
+```bash
+npm run typecheck
+npm run test:unit           # AI output validation, time zones, fallbacks
+npm run test:integration    # against the local stack: pairing, RLS, rewards, decay
+# With `npx supabase functions serve --env-file tests/functions/test.env` running:
+npm run test:functions      # edge functions against a Sarvam contract mock
+npm run build:web && npm run serve:web &
+npm run test:e2e            # two browsers, two new accounts, the whole story
+```
+
+`test:e2e` needs Playwright available (`npm i -D playwright && npx playwright install chromium`). The Sarvam mock lives only in `tests/`; the app never uses it.
+
+## Structure
+
+```
+src/app         screens (Expo Router)
+src/ui          shared components, recorder, profile form
+src/world       pixel engine: sprites, icons, the garden scene
+src/lib         Supabase client, API calls, queries, audio, push, translations
+src/theme       Playful and Comfort design tokens
+supabase/migrations   schema, rewards config, engine, RPCs, security, push + cron
+supabase/functions    voice-to-quest, process-voice, read-aloud, send-push
+tests           unit, integration, functions, e2e
+docs            setup, architecture, Sarvam contracts, checklist
+```
+
+How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Status against the spec: [docs/CHECKLIST.md](docs/CHECKLIST.md).
