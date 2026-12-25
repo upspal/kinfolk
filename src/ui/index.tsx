@@ -12,7 +12,7 @@ export function Txt({ children, size = 'md', bold, display, color, center, style
   children: ReactNode; size?: Size; bold?: boolean; display?: boolean; color?: string; center?: boolean; style?: StyleProp<TextStyle>; lines?: number; role?: 'header';
 }) {
   const t = useTheme(), { lang } = useT();
-  const family = display ? (lang === 'hi' ? t.font.displayHi : t.font.display) : bold ? t.font.bold : t.font.body;
+  const family = display ? (lang !== 'en' ? t.font.displayHi : t.font.display) : bold ? t.font.bold : t.font.body;
   const pixel = Boolean(display) && lang === 'en' && t.mode === 'playful', px = Math.round(t.size[size] * (pixel ? 1.25 : 1)); // the pixel face runs small
   // The pixel face has no Devanagari; it is only used for English headings.
   return <Text accessibilityRole={role} numberOfLines={lines} style={[{ fontFamily: family, fontSize: px, lineHeight: Math.round(px * (pixel ? 1.05 : 1.45)), color: color ?? t.c.ink, textAlign: center ? 'center' : 'auto' }, style]}>{children}</Text>;
@@ -70,7 +70,8 @@ export function Field({ label, error, style, ...p }: TextInputProps & { label: s
       <Txt bold size="sm">{label}</Txt>
       <Panel pad={false} edge={error ? t.c.danger : focus ? t.c.primary : t.c.line}>
         <TextInput accessibilityLabel={label} placeholderTextColor={t.c.muted} {...p} onFocus={(e) => { setFocus(true); p.onFocus?.(e); }} onBlur={(e) => { setFocus(false); p.onBlur?.(e); }}
-          style={[{ minHeight: p.multiline ? t.touch * 1.8 : t.touch - 4, paddingHorizontal: 14, paddingVertical: 8, fontFamily: t.font.body, fontSize: t.size.md, color: t.c.ink, textAlignVertical: p.multiline ? 'top' : 'center' }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null, style]} />
+          // position: on the web an input is painted under the panel's pixel layers without it, hiding what people type
+          style={[{ position: 'relative', zIndex: 1, minHeight: p.multiline ? t.touch * 1.8 : t.touch - 4, paddingHorizontal: 14, paddingVertical: 8, fontFamily: t.font.body, fontSize: t.size.md, color: t.c.ink, textAlignVertical: p.multiline ? 'top' : 'center' }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null, style]} />
       </Panel>
       {error ? <Txt size="sm" color={t.c.danger}>{error}</Txt> : null}
     </View>
@@ -127,7 +128,7 @@ export function Header({ title, back = true, right }: { title: string; back?: bo
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: t.touch + 8, gap: 4 }}>
       {back ? <IconBtn icon="back" label={tr('Go back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
-      <Txt role="header" display size="xl" style={{ flex: 1 }} lines={2}>{title}</Txt>
+      <Txt role="header" display size="xl" style={{ flex: 1 }} lines={3}>{title}</Txt>
       {right}
     </View>
   );
