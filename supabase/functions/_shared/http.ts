@@ -1,0 +1,98 @@
+import { AiError } from './sarvam.ts';
+
+// Plain fetch against Supabase's own REST APIs keeps functions dependency-free.
+export const env = (k: string) => Deno.env.get(k) || undefined;
+const URL_ = () => env('SUPABASE_URL')!;
+const SERVICE = () => env('SUPABASE_SERVICE_ROLE_KEY')!;
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+export const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+export class HttpError extends Error {
+  status: number; code: string;
+  constructor(status: number, code: string) { super(code); this.status = status; this.code = code; }
+}
+
+const AI_STATUS = { ai_not_configured: 503, ai_unavailable: 502, ai_busy: 429, ai_bad_response: 502 } as const;
+
+export function serve(handler: (body: any, db: Db, token: string) => Promise<unknown>) {
+  Deno.serve(async (req) => {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    try {
+      if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
+      const token = req.headers.get('Authorization')?.replace(/^Bearer /i, '');
+      if (!token) throw new HttpError(401, 'not_authenticated');
+      const body = await req.json().catch(() => { throw new HttpError(400, 'invalid_json'); });
+      return json(await handler(body ?? {}, rest(token), token));
+    } catch (e) {
+      if (e instanceof AiError) {
+        console.error('sarvam', e.code, e.message); // details stay in server logs
+        return json({ error: e.code }, AI_STATUS[e.code]);
+      }
+      if (e instanceof HttpError) return json({ error: e.code }, e.status);
+      console.error(e);
+      return json({ error: 'server_error' }, 500);
+    }
+  });
+}
+
+export type Db = ReturnType<typeof rest>;
+/** Runs as whoever owns `token`, so row-level security applies. */
+export function rest(token: string) {
+  const apikey = env('SUPABASE_ANON_KEY') ?? SERVICE();
+  const call = async (path: string, init: RequestInit = {}) => {
+    const r = await fetch(URL_() + path, {
+      ...init, headers: { apikey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
+    });
+    if (r.status === 401) throw new HttpError(401, 'not_authenticated');
+    return r;
+  };
+  return {
+    async select<T = any>(query: string): Promise<T[]> {
+      const r = await call(`/rest/v1/${query}`);
+      if (!r.ok) throw new HttpError(r.status === 403 ? 403 : 400, 'read_failed');
+      return await r.json();
+    },
+    async one<T = any>(query: string): Promise<T> {
+      const rows = await this.select<T>(query);
+      if (!rows[0]) throw new HttpError(404, 'not_found');
+      return rows[0];
+    },
+    async rpc<T = any>(name: string, args: object = {}): Promise<T> {
+      const r = await call(`/rest/v1/rpc/${name}`, { method: 'POST', body: JSON.stringify(args) });
+      if (!r.ok) throw new HttpError(r.status === 403 ? 403 : 400, 'call_failed');
+      return await r.json();
+    },
+    async update(query: string, values: object) {
+      const r = await call(`/rest/v1/${query}`, { method: 'PATCH', body: JSON.stringify(values), headers: { Prefer: 'return=minimal' } });
+      if (!r.ok) throw new Error(`update failed: ${r.status}`);
+    },
+    async del(query: string) { await call(`/rest/v1/${query}`, { method: 'DELETE' }); },
+    async download(path: string): Promise<Blob> {
+      const r = await call(`/storage/v1/object/authenticated/family-media/${encodeURI(path)}`);
+      if (!r.ok) throw new HttpError(404, 'audio_not_found');
+      return await r.blob();
+    },
+    async remove(path: string) { await call(`/storage/v1/object/family-media/${encodeURI(path)}`, { method: 'DELETE', body: '{}' }); },
+  };
+}
+export const admin = () => rest(SERVICE());
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function uuid(v: unknown): string {
+  if (typeof v !== 'string' || !UUID.test(v)) throw new HttpError(400, 'invalid_id');
+  return v;
+}
+export async function spendQuota(db: Db) {
+  if (!(await db.rpc<boolean>('consume_ai_quota'))) throw new HttpError(429, 'daily_ai_limit');
+}
+/** The signed-in user's id. PostgREST has already verified this token by the time it is used. */
+export async function me(db: Db, token: string) {
+  const { sub } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  return await db.one(`users?id=eq.${uuid(sub)}&select=id,display_name,preferred_language`);
+}

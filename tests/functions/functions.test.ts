@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import { env, db, ok, pair, person, quest, sql, upload, type Person } from '../integration/helpers.ts';
+import { start, state } from './mock-sarvam.ts';
+
+let stop: () => void;
+before(async () => { stop = await start(); });
+after(async () => { stop(); await db.end(); });
+const good = { title: 'Pick up medicines', description: 'A little care on the way home.', category: 'care', difficulty: 'easy', due_local: null, location: null, objectives: [] };
+beforeEach(() => { state.fail.clear(); state.calls = []; state.llm = good; });
+
+async function call(p: Person, fn: string, body: object) {
+  const token = (await p.c.auth.getSession()).data.session!.access_token;
+  const r = await fetch(`${env.FUNCTIONS_URL}/${fn}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return { status: r.status, body: await r.json() };
+}
+const clip = (p: Person, f: string) => upload(p, f, 'm4a', 'audio/mp4', new Uint8Array(2000));
+
+test('voice request becomes a draft, creates nothing, and the recording is removed', async () => {
+  const { mum, kid, family } = await pair();
+  const audio_path = await clip(mum, family.id);
+  state.llm = { ...good, xp_reward: 999, assigned_to: kid.id };
+  const r = await call(mum, 'voice-to-quest', { family_id: family.id, audio_path });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.understood, true);
+  assert.match(r.body.transcript, /medicines/);
+  assert.deepEqual([r.body.draft.title, r.body.draft.xp_reward, r.body.draft.assigned_to], ['Pick up medicines', undefined, undefined]);
+  assert.equal((await sql('select 1 from quests where family_id=$1', [family.id])).length, 0);
+  assert.equal((await sql('select 1 from storage.objects where name=$1', [audio_path])).length, 0);
+});
+
+test('if sarvam-105b fails, DeepSeek on Token Factory answers; if both fail, the words are kept', async () => {
+  const { mum, family } = await pair();
+  state.fail.add('/v1/chat/completions');
+  let r = await call(mum, 'voice-to-quest', { family_id: family.id, text: 'please recharge my phone' });
+  assert.equal(r.body.understood, true);
+  assert.deepEqual(state.calls.map((c) => c.path), ['/v1/chat/completions', '/v2/chat/completions']);
+  state.fail.add('/v2/chat/completions');
+  r = await call(mum, 'voice-to-quest', { family_id: family.id, text: 'please recharge my phone' });
+  assert.deepEqual([r.status, r.body.understood, r.body.draft.title, r.body.draft.category], [200, false, 'please recharge my phone', 'errand']);
+});
+
+test('outsiders and other people\'s recordings are refused', async () => {
+  const { mum, kid, family } = await pair();
+  const zoya = await person('Zoya');
+  assert.equal((await call(zoya, 'voice-to-quest', { family_id: family.id, text: 'hello there' })).status, 404);
+  assert.equal((await call(kid, 'voice-to-quest', { family_id: family.id, audio_path: await clip(mum, family.id) })).status, 400);
+  const q = await quest(mum, kid, family.id);
+  assert.equal((await call(zoya, 'read-aloud', { kind: 'quest', id: q.id })).status, 404);
+  assert.equal(state.calls.length, 0, 'no paid call was made');
+  const r = await fetch(`${env.FUNCTIONS_URL}/read-aloud`, { method: 'POST', body: '{}' });
+  assert.equal(r.status, 401);
+});
+
+test('a Hindi voice message is transcribed and translated for an English reader', async () => {
+  const { mum, kid, family } = await pair();
+  const m = await ok<any>(mum.c.rpc('send_voice_message', { p_family: family.id, p_receiver: kid.id, p_audio: await clip(mum, family.id), p_duration: 5 }));
+  assert.equal((await call(mum, 'process-voice', { message_id: m.id })).status, 200);
+  const row = await ok<any>(kid.c.from('voice_messages').select('*').single());
+  assert.equal(row.ai_status, 'done');
+  assert.match(row.transcription, /बेटा/);
+  assert.match(row.translated_text, /^\[en-IN\]/);
+  state.calls = [];
+  await call(kid, 'process-voice', { message_id: m.id });
+  assert.equal(state.calls.length, 0, 'work is not repeated');
+});
+
+test('a failed transcription leaves the message playable', async () => {
+  const { mum, kid, family } = await pair();
+  const m = await ok<any>(mum.c.rpc('send_voice_message', { p_family: family.id, p_receiver: kid.id, p_audio: await clip(mum, family.id), p_duration: 5 }));
+  state.fail.add('/speech-to-text');
+  assert.deepEqual(await call(mum, 'process-voice', { message_id: m.id }), { status: 502, body: { error: 'ai_unavailable' } });
+  assert.equal((await ok<any>(kid.c.from('voice_messages').select('*').single())).ai_status, 'failed');
+});
+
+test('an English quest is read aloud in Hindi to a Hindi speaker', async () => {
+  const { mum, kid, family } = await pair('Kabir', 'Asha', { preferred_language: 'hi' });
+  const q = await quest(mum, kid, family.id, { p_objectives: ['Tomatoes'] });
+  const r = await call(kid, 'read-aloud', { kind: 'quest', id: q.id });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(r.body.audio);
+  assert.match(r.body.text, /^\[hi-IN\] Buy vegetables\. Tomatoes/);
+  const tts = state.calls.find((c) => c.path === '/text-to-speech')!.body;
+  assert.equal(tts.language_code, 'hi-IN');
+  assert.match(tts.text, /^Kabir की तरफ़ से/);
+});
+
+test('the daily AI limit holds', async () => {
+  const { mum, family } = await pair();
+  await sql('insert into private.ai_usage values ($1, current_date, 60)', [mum.id]);
+  assert.deepEqual(await call(mum, 'voice-to-quest', { family_id: family.id, text: 'buy milk' }), { status: 429, body: { error: 'daily_ai_limit' } });
+});
+
+test('a new notification travels from the database trigger to the push service', async () => {
+  const { mum, kid, family } = await pair();
+  await sql("insert into private.settings values ('push_url','http://kong:8000/functions/v1/send-push'),('push_secret','test-push-secret') on conflict (key) do update set value=excluded.value");
+  try {
+    await ok(kid.c.rpc('register_push_token', { p_token: `ExponentPushToken[${kid.id}]` }).then((r) => ({ data: true, error: r.error })));
+    await quest(mum, kid, family.id);
+    for (let i = 0; i < 80 && !state.pushes.length; i++) await new Promise((r) => setTimeout(r, 100));
+    const p = state.pushes.find((x) => x.to.includes(kid.id));
+    assert.deepEqual([p?.title, p?.body, p?.data.type], ['Kabir sent you a quest'.replace('Kabir', 'Asha'), 'Buy vegetables', 'quest_new']);
+    const r = await fetch(`${env.FUNCTIONS_URL}/send-push`, { method: 'POST', headers: { 'x-push-secret': 'wrong' }, body: '{}' });
+    assert.equal(r.status, 403);
+  } finally { await sql('delete from private.settings'); }
+});

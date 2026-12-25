@@ -456,6 +456,9 @@
     }
   },
 
+  // send-push is called by the database, not a signed-in user; it checks its own secret.
+  "functions": { "send-push": { "verify_jwt": false } },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

@@ -1,0 +1,132 @@
+// The ONLY place Kinfolk talks to Sarvam AI. Contracts verified against the
+// official `sarvamai` Python SDK v0.1.52 (see docs/SARVAM.md).
+// Auth header: `api-subscription-key`. The key never leaves the server.
+
+export type AiErrorCode = 'ai_not_configured' | 'ai_unavailable' | 'ai_busy' | 'ai_bad_response';
+export class AiError extends Error {
+  code: AiErrorCode;
+  constructor(code: AiErrorCode, detail = '') { super(detail || code); this.code = code; }
+}
+
+type Getter = (name: string) => string | undefined;
+type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Languages both Mayura and Bulbul accept. */
+export const LANGUAGES = ['bn-IN', 'en-IN', 'gu-IN', 'hi-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od-IN', 'pa-IN', 'ta-IN', 'te-IN'];
+export const toBcp47 = (lang: string) => (lang === 'hi' ? 'hi-IN' : 'en-IN');
+
+export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
+  const key = env('SARVAM_API_KEY');
+  const base = (env('SARVAM_BASE_URL') || 'https://api.sarvam.ai').replace(/\/$/, '');
+
+  async function post(path: string, body: FormData | object, timeoutMs: number): Promise<any> {
+    if (!key) throw new AiError('ai_not_configured');
+    const isForm = body instanceof FormData;
+    let res: Response;
+    try {
+      res = await fetcher(base + path, {
+        method: 'POST',
+        headers: { 'api-subscription-key': key, ...(isForm ? {} : { 'Content-Type': 'application/json' }) },
+        body: isForm ? body : JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) {
+      throw new AiError('ai_unavailable', `${path}: ${(e as Error).name}`);
+    }
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      const detail = `${path} ${res.status} ${err?.error?.code ?? ''} ${err?.error?.message ?? ''}`.trim();
+      if (res.status === 429) throw new AiError('ai_busy', detail);
+      if (res.status === 401 || res.status === 403) throw new AiError('ai_not_configured', detail);
+      throw new AiError('ai_unavailable', detail);
+    }
+    return await res.json().catch(() => { throw new AiError('ai_bad_response', path); });
+  }
+
+  return {
+    configured: Boolean(key),
+
+    /** Saaras. REST accepts clips up to 30 seconds. */
+    async transcribe(audio: Blob, filename: string, language = 'unknown'): Promise<{ text: string; language: string | null }> {
+      const form = new FormData();
+      form.append('file', audio, filename);
+      form.append('model', env('SARVAM_STT_MODEL') || 'saaras:v4');
+      form.append('mode', 'codemix'); // keeps "medicines" in Latin and Hindi in Devanagari
+      form.append('language_code', language);
+      const r = await post('/speech-to-text', form, 25_000);
+      if (typeof r?.transcript !== 'string') throw new AiError('ai_bad_response', 'transcript missing');
+      return { text: r.transcript.trim(), language: r.language_code ?? null };
+    },
+
+    /** Mayura. 1000 characters per request; longer text is split on sentence ends. */
+    async translate(text: string, target: string, source = 'auto'): Promise<string> {
+      const out: string[] = [];
+      for (const input of splitText(text, 1000)) {
+        const r = await post('/translate', {
+          input, source_language_code: source, target_language_code: target, model: 'mayura:v1', mode: 'modern-colloquial',
+        }, 15_000);
+        if (typeof r?.translated_text !== 'string') throw new AiError('ai_bad_response', 'translated_text missing');
+        out.push(r.translated_text.trim());
+      }
+      return out.join(' ');
+    },
+
+    /** Bulbul. Returns base64 MP3. */
+    async speak(text: string, language: string): Promise<string> {
+      const r = await post('/text-to-speech', {
+        text: text.slice(0, 2500), language_code: language,
+        model: env('SARVAM_TTS_MODEL') || 'bulbul:v3', speaker: env('SARVAM_TTS_SPEAKER') || 'priya',
+        pace: 0.9, output_audio_codec: 'mp3', speech_sample_rate: 24000,
+      }, 25_000);
+      if (typeof r?.audios?.[0] !== 'string') throw new AiError('ai_bad_response', 'audio missing');
+      return r.audios.join('');
+    },
+
+    /**
+     * Structured output. Tries the primary model, then the fallback.
+     * `sarvam-105b` is served on /v1; Token Factory models (DeepSeek and others) on /v2.
+     * The result is still untrusted: callers must validate it.
+     */
+    async structured(system: string, user: string, name: string, schema: object): Promise<unknown> {
+      const primary = env('SARVAM_LLM_MODEL') || 'sarvam-105b';
+      const fallback = env('SARVAM_LLM_FALLBACK_MODEL') ?? 'deepseekv4.1-flash-1017';
+      let last: unknown;
+      for (const model of [...new Set([primary, fallback].filter(Boolean))]) {
+        const own = model.startsWith('sarvam-');
+        try {
+          const r = await post(own ? '/v1/chat/completions' : '/v2/chat/completions', {
+            model, temperature: 0.1, max_tokens: 900,
+            reasoning_effort: own ? null : 'none', // extraction does not need a reasoning trace
+            messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+            response_format: { type: 'json_schema', json_schema: { name, schema, strict: true } },
+          }, 20_000);
+          return parseJson(r?.choices?.[0]?.message?.content);
+        } catch (e) {
+          last = e;
+          if (e instanceof AiError && e.code === 'ai_not_configured') throw e;
+        }
+      }
+      throw last;
+    },
+  };
+}
+
+export function parseJson(content: unknown): unknown {
+  if (typeof content !== 'string') throw new AiError('ai_bad_response', 'no content');
+  const a = content.indexOf('{'), b = content.lastIndexOf('}');
+  try { return JSON.parse(content.slice(a, b + 1)); } catch { throw new AiError('ai_bad_response', 'invalid JSON'); }
+}
+
+export function splitText(text: string, max: number): string[] {
+  const parts: string[] = [];
+  let rest = text.trim();
+  while (rest.length > max) {
+    const slice = rest.slice(0, max);
+    const end = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('। '), slice.lastIndexOf('? '), slice.lastIndexOf('\n'));
+    const cut = end > max * 0.4 ? end + 1 : Math.max(slice.lastIndexOf(' '), 1) || max;
+    parts.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}

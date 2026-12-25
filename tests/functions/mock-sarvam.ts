@@ -1,0 +1,51 @@
+// TEST DOUBLE, never used by the app. Enforces the request contract from the
+// official sarvamai SDK and returns fixed answers, so the functions' wiring,
+// validation and fallbacks can be tested without a key. It says nothing about
+// how good the real models are. Also stands in for Expo's push endpoint.
+import { createServer } from 'node:http';
+
+export const PORT = 9797;
+export const state = { fail: new Set<string>(), llm: null as unknown, calls: [] as { path: string; body: any }[], pushes: [] as any[] };
+
+export function start() {
+  const server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    const raw = Buffer.concat(chunks);
+    const path = req.url!;
+    const send = (code: number, body: unknown) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+    const bad = (message: string) => send(400, { error: { code: 'invalid_request_error', message } });
+    if (path === '/push') { const b = JSON.parse(raw.toString()); state.pushes.push(...b); return send(200, { data: b.map(() => ({ status: 'ok' })) }); }
+    if (req.headers['api-subscription-key'] !== 'test-key') return send(403, { error: { code: 'invalid_api_key_error', message: 'bad key' } });
+
+    let body: any;
+    if (path === '/speech-to-text') {
+      const form = await new Response(raw, { headers: { 'Content-Type': req.headers['content-type']! } }).formData();
+      body = Object.fromEntries(form);
+      if (!(form.get('file') instanceof File) || !(form.get('file') as File).size) return bad('file');
+      if (!['saaras:v3', 'saaras:v4'].includes(body.model)) return bad('model');
+      if (!['transcribe', 'translate', 'verbatim', 'translit', 'codemix'].includes(body.mode)) return bad('mode');
+    } else body = JSON.parse(raw.toString());
+    state.calls.push({ path, body });
+    if (state.fail.has(path)) return send(500, { error: { code: 'internal_server_error', message: 'boom' } });
+
+    if (path === '/speech-to-text') return send(200, { request_id: 'r', transcript: 'बेटा, शाम को आते वक्त मेरी medicines ले आना।', language_code: 'hi-IN' });
+    if (path === '/translate') {
+      if (body.model !== 'mayura:v1' || !body.input || body.input.length > 1000) return bad('input');
+      if (!/^([a-z]{2}-IN|auto)$/.test(body.source_language_code) || !/^[a-z]{2}-IN$/.test(body.target_language_code)) return bad('language');
+      return send(200, { translated_text: `[${body.target_language_code}] ${body.input}`, source_language_code: 'hi-IN' });
+    }
+    if (path === '/text-to-speech') {
+      if (!body.text || body.text.length > 2500 || !body.language_code || body.target_language_code) return bad('text');
+      if (body.model === 'bulbul:v3' && !['priya', 'shubh', 'ritu'].includes(body.speaker)) return bad('speaker');
+      return send(200, { audios: [Buffer.from('mp3').toString('base64')] });
+    }
+    if (path === '/v1/chat/completions' || path === '/v2/chat/completions') {
+      if (path[2] === '1' && !body.model.startsWith('sarvam-105b')) return bad('model');
+      if (body.response_format?.type !== 'json_schema' || !body.response_format.json_schema?.schema) return bad('response_format');
+      return send(200, { choices: [{ message: { role: 'assistant', content: JSON.stringify(state.llm) } }] });
+    }
+    send(404, { error: { code: 'not_found_error', message: path } });
+  });
+  return new Promise<() => void>((r) => server.listen(PORT, '0.0.0.0', () => r(() => { server.closeAllConnections(); server.close(); })));
+}
