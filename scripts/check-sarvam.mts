@@ -14,7 +14,7 @@ async function check<R>(name: string, task: () => Promise<R>, show: (r: R) => un
 }
 const audio = await check('Bulbul', () => s.speak(said, 'hi-IN'), (a) => `${Math.round(a.length * 0.75 / 1024)} KB of MP3`);
 if (audio) await check('Saaras', () => s.transcribe(new Blob([Buffer.from(audio, 'base64')], { type: 'audio/mpeg' }), 'check.mp3'), (r) => r);
-await check('Mayura', () => s.translate(said, 'en-IN'), (r) => r);
+await check('Sarvam Translate', () => s.translate(said, 'en-IN', 'hi-IN'), (r) => r);
 const { local, weekday } = localParts(now, timezone);
 for (const model of ['sarvam-105b', 'deepseekv4.1-flash-1017']) {
   await check(model, async () => validateDraft(await using({ SARVAM_LLM_MODEL: model, SARVAM_LLM_FALLBACK_MODEL: '' }).structured(questPrompt({ language: 'en', localNow: local, weekday }), said, 'family_quest', questSchema), { now, timezone }), (d) => d);
