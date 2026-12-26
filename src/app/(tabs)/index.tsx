@@ -58,8 +58,8 @@ export default function Home() {
   const quests = useQuests(), notices = useNotices(), activity = useActivity(), items = useItems(), voices = useVoices(), rituals = useRituals();
   const width = Math.min(useWindowDimensions().width, 560), comfort = t.mode === 'comfort';
   // A message stays here while you listen to it, and moves on once you leave Home.
-  const [opened] = useState(() => new Set<string>());
-  useFocusEffect(useCallback(() => () => opened.clear(), [opened]));
+  const [opened, setOpened] = useState(() => new Set<string>());
+  useFocusEffect(useCallback(() => () => setOpened(new Set()), []));
   if (f.isError && !f.family) return <Screen><Failed retry={f.refetch} /></Screen>;
   if (!f.family) return <Loading />;
   const { me, partner, rel } = f, name = partner?.display_name ?? '';
