@@ -15,7 +15,7 @@
 
 ## Built
 
-Foundation, warmth, XP, streaks, quests (including recurring), rituals, memory wall, voice messages, translation, read-aloud, unlockable garden, English and Hindi interface, push pipeline.
+Foundation, warmth, XP, streaks, quests (including recurring), rituals, memory wall, voice messages, translation, calls in two languages with things to ask, read-aloud, unlockable garden, English and Hindi interface, push pipeline.
 
 ## Still to verify
 

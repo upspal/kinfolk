@@ -8,7 +8,7 @@ import { isLang, type Lang } from './languages';
 import { supabase } from './supabase';
 import type { Activity, Family, Memory, Notice, Profile, Progress, Quest, Relationship, RewardRule, Ritual, RitualAnswer, Unlockable, VoiceMessage, WarmthEvent } from './types';
 
-type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void; startDemo: () => Promise<void>; swapDemo: () => Promise<void> };
+type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void; startDemo: () => Promise<void>; swapDemo: () => Promise<void>; enterDemo: (key: string) => Promise<void> };
 const Ctx = createContext<Me>(null!);
 export const useMe = () => useContext(Ctx);
 
@@ -41,17 +41,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally { setStarting(false); }
   }, [qc, refetch]);
   /** Signs in as the other character of this demo, for real: their quests, their language, their screens. */
-  const swapDemo = useCallback(async () => {
+  const enterDemo = useCallback(async (key: string) => {
     setStarting(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({ token_hash: (await api.swapDemo()).key, type: 'magiclink' });
+      const { error } = await supabase.auth.verifyOtp({ token_hash: key, type: 'magiclink' });
       if (error) throw new AppError('generic');
     } finally { setStarting(false); }
   }, []);
+  const swapDemo = useCallback(async () => {
+    setStarting(true);
+    try { await enterDemo((await api.swapDemo()).key); } finally { setStarting(false); }
+  }, [enterDemo]);
   const value = useMemo<Me>(() => ({
-    startDemo, swapDemo, ready: !starting && session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
+    startDemo, swapDemo, enterDemo, ready: !starting && session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
     lang: (profile.data?.onboarded ? profile.data.preferred_language : undefined) ?? guestLang, setLang, error: Boolean(uid) && profile.isError, reload: () => profile.refetch(),
-  }), [session, uid, profile, guestLang, starting, startDemo, swapDemo]);
+  }), [session, uid, profile, guestLang, starting, startDemo, swapDemo, enterDemo]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -110,7 +114,7 @@ export const useRules = () => useQuery({ queryKey: ['rules'], staleTime: Infinit
 
 const TOUCHES: Record<string, string[]> = {
   quests: ['quests'], quest_objectives: ['quests'], relationships: ['family', 'warmth'], activity_events: ['activity', 'family'], voice_messages: ['voices'],
-  memories: ['memories'], memory_reactions: ['memories'], ritual_completions: ['rituals'], family_world_items: ['items'], family_members: ['family'], notifications: ['notices'],
+  memories: ['memories'], memory_reactions: ['memories'], ritual_completions: ['rituals'], family_world_items: ['items'], family_members: ['family'], notifications: ['notices'], live_calls: ['ringing', 'live-call'],
 };
 /** Live updates: any change in the family refreshes just the affected lists. */
 export function useLive() {

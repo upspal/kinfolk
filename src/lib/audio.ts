@@ -61,6 +61,9 @@ async function play(uri: string, id: string, done: () => void) {
   player.play();
 }
 
+/** Plays something to the end. */
+export const playThrough = (uri: string) => new Promise<void>((done, fail) => { play(uri, 'call', done).catch(fail); });
+
 /** Plays a recording, or reads something aloud with Bulbul (device voice if unavailable). */
 export function useSound(id: string) {
   const [state, setState] = useState<'idle' | 'loading' | 'playing'>('idle');

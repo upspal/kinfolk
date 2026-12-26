@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
-import type { Draft, Family, Quest, Reward } from './types';
+import type { ChatPrompt, Draft, Family, LiveCall, Quest, Reward } from './types';
 
 /** `code` is a key in the translations, so every failure has a human sentence. */
 export class AppError extends Error { code: string; constructor(code: string) { super(code); this.code = code; } }
@@ -27,7 +27,7 @@ async function fn<T>(name: string, body: object): Promise<T> {
   if (!error) return data as T;
   const res = (error as { context?: unknown }).context;
   const code = res instanceof Response ? (await res.json().catch(() => null))?.error : null;
-  throw new AppError(['ai_not_configured', 'ai_unavailable', 'ai_busy', 'nothing_heard', 'nothing_read', 'daily_ai_limit'].includes(code) ? code : 'ai_unavailable');
+  throw new AppError(['ai_not_configured', 'ai_unavailable', 'ai_busy', 'nothing_heard', 'nothing_read', 'daily_ai_limit', 'call_limit', 'call_ended'].includes(code) ? code : 'ai_unavailable');
 }
 
 const MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', m4a: 'audio/mp4', mp4: 'audio/mp4', webm: 'audio/webm', wav: 'audio/wav', ogg: 'audio/ogg' };
@@ -48,6 +48,13 @@ export async function upload(uri: string, family: string, user: string, fallback
   const { error } = await supabase.storage.from('family-media').upload(path, body, { contentType: MIME[ext] });
   if (error) throw new AppError(/fetch|network/i.test(error.message) ? 'offline' : 'upload_failed');
   return path;
+}
+/** A recording as text, to send straight to a function without storing it. */
+export async function toDataUrl(uri: string): Promise<string> {
+  if (Platform.OS !== 'web') return `data:audio/mp4;base64,${await new File(uri).base64()}`;
+  const blob = await (await fetch(uri)).blob();
+  const url = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => no(new AppError('generic')); r.readAsDataURL(blob); });
+  return url.replace(/^data:([^;,]+)[^,]*,/, 'data:$1;base64,');
 }
 export async function signedUrl(path: string) {
   const { data, error } = await supabase.storage.from('family-media').createSignedUrl(path, 3600);
@@ -98,6 +105,12 @@ export const api = {
   searchMemories: async (family: string, query: string) => (await fn<{ ids: string[] }>('search-memories', { family_id: family, query }).catch(instead('search'))).ids,
   processVoice: (id: string) => fn('process-voice', { message_id: id }),
   readAloud: (kind: string, id: string) => fn<{ text: string; audio: string; mime: string }>('read-aloud', { kind, id }),
+  startCall: (family: string, withId: string) => rpc<string>('start_live_call', { p_family: family, p_with: withId }),
+  ringing: async () => (await rpc<LiveCall[]>('ringing_call'))[0] ?? null,
+  answerCall: (id: string) => rpc<boolean>('answer_live_call', { p_call: id }),
+  endCall: (id: string) => rpc<Reward>('end_live_call', { p_call: id }),
+  sayOnCall: (id: string, sound: string) => fn<{ heard: boolean }>('live-call', { call_id: id, sound }),
+  callPrompts: async (id: string) => (await fn<{ prompts: ChatPrompt[] }>('live-call', { call_id: id, prompts: true })).prompts,
   leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),
   deleteAccount: () => fn('goodbye', { account: true }).catch(plain),
   swapDemo: () => fn<{ key: string }>('demo', { swap: true }).catch(plain),

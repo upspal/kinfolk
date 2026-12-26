@@ -71,7 +71,7 @@
     "db:reset": "supabase db reset",
     "functions": "supabase functions serve",
     "serve:web": "node scripts/serve-web.mjs",
-    "test:e2e": "node tests/e2e/two-people.mjs",
+    "test:e2e": "node tests/e2e/two-people.mjs && node tests/e2e/live-call.mjs",
     "check:sarvam": "tsx scripts/check-sarvam.mts"
   },
   "private": true

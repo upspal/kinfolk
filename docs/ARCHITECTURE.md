@@ -26,7 +26,9 @@ Expo app  --(RLS reads, RPC writes, realtime)-->  Supabase Postgres
 
 ## Phone calls
 
-Calls use the phone's own dialler. The app cannot see whether a call connected, so it asks afterwards. One call per pair per hour is recorded and one per person per day is rewarded.
+There are two kinds. A call in two languages happens inside Kinfolk (see [SARVAM.md](SARVAM.md)) and counts once both people have spoken. It is sent sentence by sentence through an Edge Function and Realtime, not as a live audio stream.
+
+Ordinary calls use the phone's own dialler. The app cannot see whether a call connected, so it asks afterwards. One call per pair per hour is recorded and one per person per day is rewarded.
 
 ## The pixel world
 

@@ -41,9 +41,20 @@ The app's own text in those eight languages was drafted with `scripts/draft-tran
 - Each person has a daily AI allowance (`game_config.ai_calls_per_day`), smaller for demo visitors, and the whole app has one too. The app's total is counted separately, so deleting an account gives nothing back.
 - Spoken quest requests are deleted after transcription, and photographed lists after reading. A list photo is stored again only if the person sends the quest with it attached. Recordings are limited to 30 seconds, the Saaras REST limit.
 
+## Calls in two languages
+
+`live-call` handles one spoken sentence at a time: Saaras writes it down, Sarvam Translate translates it, the caption appears on the other phone, and then the voice follows. In checks on 26 December 2026 the caption took about 2 seconds and the voice about 3 after someone stopped speaking. It feels like talking through an interpreter, not like an ordinary phone call, so the app suggests an ordinary call to people who share a language.
+
+- On the web, the microphone stays open and `src/lib/ear.ts` finds the sentences. It does not listen while the other person's words are playing, so nothing echoes back. On phones with the native app, each sentence is recorded with a tap.
+- The other person's words are spoken in a voice like theirs only if they allowed it, and otherwise by Bulbul.
+- What was said can be read by the two people on the call and nobody else. The sounds are erased when the call ends and the words within a day. A line someone chooses to keep becomes a memory the whole family can see.
+- Questions to ask come from quests, memories and voice messages between the two of them. Surprises are left out. If the model fails, everyday questions take their place.
+- Each sentence costs three requests, so calls have their own daily allowance: `call_lines_per_day` (200 a person), `call_lines_per_day_demo` (40 a demo visitor) and `call_lines_per_day_total` (600 for everyone).
+
 ## Voice cloning and permission
 
 - Off until the person whose voice it is turns it on in Settings. Turning it off stops it at once.
+- The same setting covers calls.
 - `own-voice` takes a message id. It only speaks the stored translation of that message, only to its sender or receiver, and the app labels it as AI.
 - The recording is sent as `ref_audio` with each request. No voice is created on Sarvam's side with `/voices/create`, and Kinfolk does not store the result.
 - Samples can be 15 seconds at most. A longer message borrows a recent shorter one from the same sender to the same receiver.

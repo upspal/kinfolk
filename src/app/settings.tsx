@@ -30,7 +30,7 @@ export default function Settings() {
       <Section title={t('Light or dark')} />
       <Choice<Look> value={look} onChange={setLook} options={[{ value: 'auto', label: t('Same as this device') }, { value: 'light', label: t('Light'), icon: 'sun' }, { value: 'dark', label: t('Dark'), icon: 'moon' }]} />
       <Section title={t('Your voice in other languages')} />
-      <Txt size="sm">{t('When your voice message is translated, your family can hear the translation in a voice like yours, made by AI.')} {t('Kinfolk saves no copy of your voice, and your own recording is always there too.')}</Txt>
+      <Txt size="sm">{t('When your voice message is translated, your family can hear the translation in a voice like yours, made by AI.')} {t('It is also used when you talk in two languages on a call.')} {t('Kinfolk saves no copy of your voice, and your own recording is always there too.')}</Txt>
       <Btn kind={me.voice_clone ? 'plain' : 'warm'} icon="mic" label={t(me.voice_clone ? 'Turn off' : 'Turn on')} busy={busy === 'voice'} onPress={() => run('voice', async () => { await rows(supabase.from('users').update({ voice_clone: !me.voice_clone }).eq('id', me.id)); await reload(); })} />
       {pushSupported ? <><Section title={t('Reminders on this phone')} /><Btn kind={push ? 'plain' : 'warm'} icon="bell" label={t(push ? 'On' : 'Turn on')} busy={busy === 'push'} onPress={() => run('push', async () => { if (push) { await disablePush(); setPush(false); } else setPush(await enablePush()); })} /></> : null}
       <Section title={t('Family')} />

@@ -49,7 +49,7 @@ For any other host:
 
 ## AI spending
 
-`game_config.ai_calls_per_day` limits each person and `ai_calls_per_day_total` limits everyone together (500 a day). When the total is reached, people can still type.
+`game_config.ai_calls_per_day` limits each person and `ai_calls_per_day_total` limits everyone together (500 a day). When the total is reached, people can still type. Calls in two languages are counted separately, by sentence, with `call_lines_per_day`, `call_lines_per_day_demo` and `call_lines_per_day_total`.
 
 ## Tuning rewards
 

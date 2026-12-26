@@ -12,6 +12,7 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useLive, useMe } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
+import { Ringing } from '@/ui/Ringing';
 import { ThemeProvider, useTheme } from '@/theme';
 import { Empty, Failed, Loading, Screen, ToastProvider } from '@/ui';
 
@@ -37,20 +38,21 @@ function Routes() {
   if (!isConfigured) return <Screen><Empty icon="gear" text="Kinfolk needs its Supabase address. Copy .env.example to .env, fill in both values, and restart the app." /></Screen>;
   if (!ready) return <Loading />;
   if (error) return <Screen><Failed retry={reload} /></Screen>;
-  return (
+  return (<>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.bg } }}>
       <Stack.Protected guard={!session}><Stack.Screen name="sign-in" /></Stack.Protected>
       <Stack.Protected guard={Boolean(session && profile && !profile.onboarded)}><Stack.Screen name="welcome" /></Stack.Protected>
       <Stack.Protected guard={Boolean(session && profile?.onboarded && !profile.active_family_id)}><Stack.Screen name="find-family" /></Stack.Protected>
       <Stack.Protected guard={inside}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="quest/new" /><Stack.Screen name="quest/[id]" /><Stack.Screen name="voice" /><Stack.Screen name="call" />
+        <Stack.Screen name="quest/new" /><Stack.Screen name="quest/[id]" /><Stack.Screen name="voice" /><Stack.Screen name="call" /><Stack.Screen name="live/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="warmth" /><Stack.Screen name="garden" /><Stack.Screen name="history" /><Stack.Screen name="notifications" /><Stack.Screen name="settings" />
         <Stack.Screen name="celebrate" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Screen name="join/[code]" />
     </Stack>
-  );
+    {inside ? <Ringing /> : null}
+  </>);
 }
 
 const Bar = () => <StatusBar style={useTheme().dark ? 'light' : 'dark'} />;

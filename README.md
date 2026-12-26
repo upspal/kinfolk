@@ -18,6 +18,8 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 
 | When | Product |
 |---|---|
+| **A family call where each person speaks, and hears, their own language**, with live captions | Saaras, Sarvam Translate, then Voice Cloning or Bulbul, sentence by sentence |
+| During that call, questions worth asking appear, taken from the two people's own quests, memories and messages | DeepSeek on Token Factory |
 | Someone photographs a handwritten shopping list or a prescription, and it becomes a checklist | Document AI (Sarvam Vision) |
 | A parent speaks a request in any of the ten languages, or a mix, and changes their mind halfway ("tomorrow, no, Saturday") | Dictate, with Saaras as backup |
 | A voice message is written down exactly as it was said | Saaras (speech to text) |
@@ -26,6 +28,8 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 | "Listen" on any quest or message | Bulbul (text to speech), with a native voice for each language |
 | Maa speaks Hindi and Kabir hears it in English, in a voice like hers, if she allows it | Instant Voice Cloning |
 | Searching memories for "flower" finds "गुड़हल खिला" | EmbeddingGemma 2 on Token Factory |
+
+**To try the call alone:** open the demo, tap *Call*, then *Talk in your own languages*, then *Open Maa's phone*. She answers in a second tab. Speak from either one.
 
 The person always confirms a quest before it is sent, and AI never decides rewards. Details: [docs/SARVAM.md](docs/SARVAM.md).
 
@@ -74,7 +78,7 @@ npm run test:integration    # against the local stack: pairing, RLS, rewards, de
 # With `npx supabase functions serve --env-file tests/functions/test.env` running:
 npm run test:functions      # edge functions against a Sarvam contract mock
 npm run build:web && npm run serve:web &
-npm run test:e2e            # two browsers, two new accounts, the whole story
+npm run test:e2e            # two browsers: the whole story, then a call in two languages
 ```
 
 `test:e2e` needs Playwright available (`npm i -D playwright && npx playwright install chromium`). The Sarvam mock lives only in `tests/`; the app never uses it.
@@ -88,7 +92,7 @@ src/world       pixel engine: sprites, icons, the garden scene
 src/lib         Supabase client, API calls, queries, audio, push, translations
 src/theme       Playful and Comfort design tokens
 supabase/migrations   schema, rewards config, engine, RPCs, security, push + cron
-supabase/functions    voice-to-quest, process-voice, read-aloud, send-push
+supabase/functions    live-call, voice-to-quest, process-voice, read-aloud, send-push
 tests           unit, integration, functions, e2e
 docs            setup, architecture, Sarvam contracts, checklist
 ```

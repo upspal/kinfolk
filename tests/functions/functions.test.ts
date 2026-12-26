@@ -196,3 +196,59 @@ test('memories are found by meaning in any language, and each is indexed once', 
   await ok(mum.c.from('memories').delete().eq('id', hibiscus).select());
   assert.equal((await sql('select 1 from memory_vectors where memory_id=$1', [hibiscus])).length, 0);
 });
+
+const wav = (n: number) => `data:audio/wav;base64,${Buffer.alloc(n, 1).toString('base64')}`;
+async function onCall() {
+  const x = await pair();
+  const id = await ok<string>(x.kid.c.rpc('start_live_call', { p_family: x.family.id, p_with: x.mum.id }));
+  await ok(x.mum.c.rpc('answer_live_call', { p_call: id }));
+  await sql('delete from private.call_usage'); await sql('delete from private.call_daily');
+  return { ...x, id };
+}
+
+test('on a call, a Hindi sentence reaches the other person in English, in her voice only if she allows it', async () => {
+  const { mum, kid, id } = await onCall();
+  assert.equal((await call(mum, 'live-call', { call_id: id, sound: wav(60_000) })).body.heard, true);
+  assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/translate', '/text-to-speech']);
+  const [line] = await ok<any[]>(kid.c.from('call_lines').select('*, call_sounds(sound)'));
+  assert.deepEqual([line.speaker_id, line.ready], [mum.id, true]);
+  assert.match(line.said, /medicines/); assert.match(line.heard, /^\[en-IN\]/); assert.match(line.call_sounds.sound, /^data:audio\/mpeg;base64,/);
+  await ok(mum.c.from('users').update({ voice_clone: true }).eq('id', mum.id).select()); state.calls = [];
+  await call(mum, 'live-call', { call_id: id, sound: wav(60_000) });
+  assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/translate', '/voices/clone']);
+  state.fail.add('/voices/clone'); state.calls = [];
+  await call(mum, 'live-call', { call_id: id, sound: wav(60_000) });
+  assert.equal(state.calls.at(-1)!.path, '/text-to-speech', 'a plain voice steps in');
+  // Two people who share a language simply hear each other.
+  await ok(kid.c.from('users').update({ preferred_language: 'hi' }).eq('id', kid.id).select()); state.calls = [];
+  const same = await call(mum, 'live-call', { call_id: id, sound: wav(3_000) });
+  assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text']);
+  assert.equal((await ok<any>(kid.c.from('call_sounds').select('sound').eq('line_id', same.body.id).single())).sound, wav(3_000));
+});
+
+test('a call refuses strangers, bad sounds and more than the daily allowance', async () => {
+  const { mum, kid, id } = await onCall(), zoya = await person('Zoya');
+  assert.equal((await call(zoya, 'live-call', { call_id: id, sound: wav(3_000) })).status, 404);
+  assert.equal((await call(zoya, 'live-call', { call_id: id, prompts: true })).status, 404);
+  for (const sound of ['data:text/html;base64,AAAA', wav(800_000), 'https://example.com/a.wav', null]) assert.equal((await call(kid, 'live-call', { call_id: id, sound })).status, 400);
+  await sql('insert into private.call_usage values ($1, current_date, 200)', [kid.id]);
+  assert.deepEqual(await call(kid, 'live-call', { call_id: id, sound: wav(3_000) }), { status: 429, body: { error: 'call_limit' } });
+  await ok(mum.c.rpc('end_live_call', { p_call: id }));
+  assert.equal((await call(mum, 'live-call', { call_id: id, sound: wav(3_000) })).status, 409);
+  assert.equal(state.calls.length, 0, 'none of it was paid for');
+});
+
+test('call prompts come from what the two share, never from a surprise or another relative', async () => {
+  const { mum, kid, family, id } = await onCall();
+  assert.deepEqual((await call(kid, 'live-call', { call_id: id, prompts: true })).body, { prompts: [] });
+  const dadi = await person('Dadi'); await sql('update families set max_members=3 where id=$1', [family.id]); await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
+  await ok(dadi.c.rpc('share_memory', { p_family: family.id, p_media: null, p_caption: 'Dadi secret' }));
+  await ok(mum.c.rpc('share_memory', { p_family: family.id, p_media: null, p_caption: 'The hibiscus bloomed' }));
+  await quest(kid, mum, family.id, { p_title: 'Birthday surprise', p_category: 'surprise' });
+  await quest(kid, mum, family.id, { p_title: 'Water the tulsi' });
+  state.llm = { prompts: [{ note: 2, question: 'Maa, what colour is the hibiscus?' }, { note: 9, question: 'Made up' }, { note: 1, question: 'See https://evil.example' }, { note: 1, question: 'How is the tulsi?' }] };
+  const r = await call(kid, 'live-call', { call_id: id, prompts: true });
+  assert.deepEqual(r.body.prompts, [{ text: 'Maa, what colour is the hibiscus?', kind: 'memory' }, { text: 'How is the tulsi?', kind: 'quest' }]);
+  const notes = state.calls.at(-1)!.body.messages[1].content;
+  assert.match(notes, /tulsi/); assert.match(notes, /hibiscus/); assert.doesNotMatch(notes, /secret|surprise/i);
+});
