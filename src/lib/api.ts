@@ -109,7 +109,8 @@ export const api = {
   ringing: async () => (await rpc<LiveCall[]>('ringing_call'))[0] ?? null,
   answerCall: (id: string) => rpc<boolean>('answer_live_call', { p_call: id }),
   endCall: (id: string) => rpc<Reward>('end_live_call', { p_call: id }),
-  sayOnCall: (id: string, sound: string) => fn<{ heard: boolean }>('live-call', { call_id: id, sound }),
+  // Next to the database (Ireland). Each sentence visits it several times, and by default this runs near the caller: in live checks that took twice as long.
+  sayOnCall: (id: string, sound: string) => fn<{ heard: boolean }>('live-call?forceFunctionRegion=eu-west-1', { call_id: id, sound }),
   callPrompts: async (id: string) => (await fn<{ prompts: ChatPrompt[] }>('live-call', { call_id: id, prompts: true })).prompts,
   leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),
   deleteAccount: () => fn('goodbye', { account: true }).catch(plain),

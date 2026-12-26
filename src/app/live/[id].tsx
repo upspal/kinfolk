@@ -20,6 +20,14 @@ const KIND = { quest: ['scroll', 'From your quests'], memory: ['book', 'From you
 /** In a demo both people can be on one screen, so only the window in use listens and speaks. */
 const inUse = (demo: boolean) => Platform.OS !== 'web' || (document.visibilityState === 'visible' && (!demo || document.hasFocus()));
 
+/** What a line sounds like, fetched as soon as it exists and used once. */
+const coming = new Map<string, Promise<string>>();
+const sound = (line: string) => {
+  const p = coming.get(line) ?? rows<{ sound: string }>(supabase.from('call_sounds').select('sound').eq('line_id', line).single()).then((r) => r.sound);
+  coming.set(line, p); p.finally(() => setTimeout(() => coming.delete(line), 60_000)).catch(() => {});
+  return p;
+};
+
 /** A call where each person speaks, and hears, their own language. */
 export default function Live() {
   const { id } = useLocalSearchParams<{ id: string }>(), { me, others } = useFamily(), qc = useQueryClient();
@@ -27,10 +35,16 @@ export default function Live() {
   const lines = useQuery({ queryKey: ['call-lines', id], enabled: call.data?.status === 'live', staleTime: 0, refetchInterval: 4_000, queryFn: () => rows<CallLine[]>(supabase.from('call_lines').select('*').eq('call_id', id).order('created_at')) });
   useEffect(() => {
     const ch = supabase.channel(`call-${id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_lines', filter: `call_id=eq.${id}` }, () => qc.invalidateQueries({ queryKey: ['call-lines', id] }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'call_lines', filter: `call_id=eq.${id}` }, ({ new: l }) => {
+        // The change itself carries the line, so nobody waits for another trip to the server.
+        if (!('id' in l)) return;
+        const line = l as CallLine;
+        if (line.ready && line.speaker_id !== me.id) sound(line.id).catch(() => {});
+        qc.setQueryData<CallLine[]>(['call-lines', id], (old) => (old ? [...old.filter((x) => x.id !== line.id), line].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)) : old));
+      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_calls', filter: `id=eq.${id}` }, () => qc.invalidateQueries({ queryKey: ['live-call', id] })).subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [id, qc]);
+  }, [id, qc, me.id]);
   const [reward, setReward] = useState<Reward>(), over = useRef(false);
   const hangUp = useCallback(async () => {
     if (over.current) return;
@@ -120,8 +134,8 @@ function Talking({ id, them, lines, hangUp }: { id: string; them: Them; lines?: 
       if (!l.ready) { if (seen === undefined) played.current.set(l.id, Date.now()); if (Date.now() - (seen ?? Date.now()) < 9_000) return; played.current.set(l.id, 0); continue; }
       played.current.set(l.id, 0); playing.current = true; setHearing(l.id);
       try {
-        const { sound } = await rows<{ sound: string }>(supabase.from('call_sounds').select('sound').eq('line_id', l.id).single());
-        await (ear.current ? ear.current.play(sound) : playThrough(sound));
+        const words = await sound(l.id);
+        await (ear.current ? ear.current.play(words) : playThrough(words));
       } catch { /* the caption is still there */ } finally { playing.current = false; last.current = Date.now(); setHearing(undefined); }
       return;
     }
