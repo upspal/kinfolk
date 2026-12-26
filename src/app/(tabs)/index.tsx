@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,11 +57,15 @@ export default function Home() {
   const t = useTheme(), { t: tr, say } = useT(), f = useFamily(), inset = useSafeAreaInsets();
   const quests = useQuests(), notices = useNotices(), activity = useActivity(), items = useItems(), voices = useVoices(), rituals = useRituals();
   const width = Math.min(useWindowDimensions().width, 560), comfort = t.mode === 'comfort';
+  // A message stays here while you listen to it, and moves on once you leave Home.
+  const [opened] = useState(() => new Set<string>());
+  useFocusEffect(useCallback(() => () => opened.clear(), [opened]));
   if (f.isError && !f.family) return <Screen><Failed retry={f.refetch} /></Screen>;
   if (!f.family) return <Loading />;
   const { me, partner, rel } = f, name = partner?.display_name ?? '';
   const mine = (quests.data ?? []).filter((q) => (q.assigned_to === me.id && ['pending', 'accepted', 'in_progress'].includes(q.status) && !(q.postponed_until && Date.parse(q.postponed_until) > Date.now())) || (q.created_by === me.id && q.status === 'completed' && q.requires_confirmation));
-  const fresh = (voices.data ?? []).filter((v) => v.receiver_id === me.id && !v.heard_at);
+  const fresh = (voices.data ?? []).filter((v) => v.receiver_id === me.id && (!v.heard_at || opened.has(v.id)));
+  for (const v of fresh.slice(0, 2)) opened.add(v.id);
   const ritual = (rituals.data ?? []).find((r) => !r.answers.some((a) => a.user_id === me.id));
   const unread = (notices.data ?? []).filter((n) => !n.is_read).length;
   const actions = [
