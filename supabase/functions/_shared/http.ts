@@ -88,6 +88,13 @@ export function rest(token: string, apikey = env('SUPABASE_ANON_KEY')!) {
       const r = await call(`/storage/v1/object/family-media/${path}`, { method: 'POST', body: body as BodyInit, headers: { 'Content-Type': type } });
       if (!r.ok) throw new Error(`upload failed: ${r.status}`);
     },
+    /** A single-use key that signs in the account with this email. Service role only; nothing is emailed. */
+    async signInKey(email: string): Promise<string> {
+      const r = await call('/auth/v1/admin/generate_link', { method: 'POST', body: JSON.stringify({ type: 'magiclink', email }) });
+      const key = r.ok ? (await r.json()).hashed_token : null;
+      if (typeof key !== 'string') throw new Error(`sign-in key failed: ${r.status}`);
+      return key;
+    },
     /** Erases files left by people and families that are gone. Whatever fails stays on the list. */
     async eraseQueued() {
       try {

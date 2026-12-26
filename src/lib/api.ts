@@ -100,6 +100,7 @@ export const api = {
   readAloud: (kind: string, id: string) => fn<{ text: string; audio: string; mime: string }>('read-aloud', { kind, id }),
   leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),
   deleteAccount: () => fn('goodbye', { account: true }).catch(plain),
+  swapDemo: () => fn<{ key: string }>('demo', { swap: true }).catch(plain),
   startDemo: (lang: string) => fn('demo', { lang }).catch(plain),
   translate: (kind: string, id: string) => fn<{ text: string }>('read-aloud', { kind, id, audio: false, translate: true }),
 };

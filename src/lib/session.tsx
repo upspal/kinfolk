@@ -8,7 +8,7 @@ import { isLang, type Lang } from './languages';
 import { supabase } from './supabase';
 import type { Activity, Family, Memory, Notice, Profile, Progress, Quest, Relationship, RewardRule, Ritual, RitualAnswer, Unlockable, VoiceMessage, WarmthEvent } from './types';
 
-type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void; startDemo: () => Promise<void> };
+type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void; startDemo: () => Promise<void>; swapDemo: () => Promise<void> };
 const Ctx = createContext<Me>(null!);
 export const useMe = () => useContext(Ctx);
 
@@ -18,7 +18,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [guestLang, setLang] = useState<Lang>(() => { const l = Intl.DateTimeFormat().resolvedOptions().locale.slice(0, 2); return isLang(l) ? l : 'en'; });
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session)).catch(() => setSession(null));
-    const { data } = supabase.auth.onAuthStateChange((event, s) => { if (event === 'SIGNED_OUT') qc.clear(); setSession(s); });
+    let who: string | undefined;
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_OUT' || (who && s && s.user.id !== who)) qc.clear(); // never show one person's things to another
+      who = s?.user.id; setSession(s);
+    });
     return () => data.subscription.unsubscribe();
   }, [qc]);
   const uid = session?.user.id;
@@ -36,10 +40,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await qc.invalidateQueries({ queryKey: ['me'] }); await refetch();
     } finally { setStarting(false); }
   }, [qc, refetch]);
+  /** Signs in as the other character of this demo, for real: their quests, their language, their screens. */
+  const swapDemo = useCallback(async () => {
+    setStarting(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ token_hash: (await api.swapDemo()).key, type: 'magiclink' });
+      if (error) throw new AppError('generic');
+    } finally { setStarting(false); }
+  }, []);
   const value = useMemo<Me>(() => ({
-    startDemo, ready: !starting && session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
+    startDemo, swapDemo, ready: !starting && session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
     lang: (profile.data?.onboarded ? profile.data.preferred_language : undefined) ?? guestLang, setLang, error: Boolean(uid) && profile.isError, reload: () => profile.refetch(),
-  }), [session, uid, profile, guestLang, starting, startDemo]);
+  }), [session, uid, profile, guestLang, starting, startDemo, swapDemo]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

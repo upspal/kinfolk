@@ -4,11 +4,11 @@ import { useCallback, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, rows } from '@/lib/api';
+import { api } from '@/lib/api';
 import { useSound } from '@/lib/audio';
 import { useT } from '@/lib/i18n';
 import { speechLocale } from '@/lib/languages';
-import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices } from '@/lib/session';
+import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices, useMe } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
@@ -129,15 +129,14 @@ function EasyQuest({ q }: { q: Quest }) {
   );
 }
 function DemoNote() {
-  const t = useTheme(), { t: tr } = useT(), { me } = useFamily(), qc = useQueryClient(), { busy, run } = useAction(), comfort = t.mode === 'comfort';
+  const t = useTheme(), { t: tr } = useT(), { me, family } = useFamily(), { lang, swapDemo } = useMe(), { busy, run } = useAction(), kabir = family?.created_by === me.id;
+  // A visitor may not read Maa's language, so the way back is in English too.
+  const both = (s: string) => lang === 'en' ? s : `${tr(s)} (${s})`;
   return (
     <Panel fill={t.c.soft}>
-      <Txt size="sm">{tr('You are Kabir, in a demo garden. Maa is a character, so she will not reply.')}</Txt>
-      <Btn kind="plain" style={{ marginTop: 10 }} label={tr(comfort ? "Back to Kabir's view" : 'See it the way Maa does')} busy={busy === 'view'} onPress={() => run('view', async () => {
-        await rows(supabase.from('users').update(comfort ? { interface_mode: 'playful', preferred_language: 'en' } : { interface_mode: 'comfort', preferred_language: 'hi' }).eq('id', me.id));
-        await qc.invalidateQueries();
-      })} />
-      <Btn kind="quiet" label={tr('Leave the demo and sign in')} busy={busy === 'exit'} onPress={() => run('exit', async () => { await supabase.auth.signOut(); })} />
+      <Txt size="sm">{tr(kabir ? 'You are Kabir, in a demo garden. Send Maa something, then switch to see it on her side.' : 'You are Maa now. Whatever you do here, Kabir will see.')}</Txt>
+      <Btn kind="plain" style={{ marginTop: 10 }} label={both(kabir ? 'Switch to Maa' : 'Switch to Kabir')} busy={busy === 'view'} onPress={() => run('view', swapDemo)} />
+      <Btn kind="quiet" label={both('Leave the demo and sign in')} busy={busy === 'exit'} onPress={() => run('exit', async () => { await supabase.auth.signOut(); })} />
     </Panel>
   );
 }

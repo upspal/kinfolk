@@ -1,9 +1,15 @@
-// Gives a new demo account its own private, already lived-in family.
-import { admin, serve } from '../_shared/http.ts';
+// Gives a new demo account its own private, already lived-in family, and lets the visitor switch between its two characters.
+import { admin, HttpError, serve } from '../_shared/http.ts';
 import { HELLO, POSTCARD } from './files.ts';
 
 const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 serve(async (body, db) => {
+  if (body.swap === true) {
+    // The database decides who the caller may become; nothing the browser sends has a say.
+    const email = await db.rpc<string | null>('demo_partner');
+    if (!email) throw new HttpError(403, 'not_allowed');
+    return { key: await admin().signInKey(email) };
+  }
   const d = await db.rpc<{ family: string; me: string; maa: string }>('start_demo', { p_lang: typeof body.lang === 'string' ? body.lang : 'en' });
   const server = admin();
   await Promise.all([
