@@ -43,8 +43,9 @@ The app's own text in those eight languages was drafted with `scripts/draft-tran
 
 ## Calls in two languages
 
-`live-call` handles one spoken sentence at a time: Saaras writes it down, Sarvam Translate translates it, the caption appears on the other phone, and then the voice follows. In checks on 26 December 2026 the caption took about 2 seconds and the voice about 3 after someone stopped speaking. It feels like talking through an interpreter, not like an ordinary phone call, so the app suggests an ordinary call to people who share a language.
+`live-call` handles one spoken sentence at a time: Saaras writes it down, Sarvam Translate translates it, the caption appears on the other phone, and then the voice follows. In a filmed call on the live site on 26 December 2026, the other person began to hear a sentence 5 to 6 seconds after it was said, and saw its caption about 2 to 3 seconds before that. It feels like talking through an interpreter, not like an ordinary phone call, so the app suggests an ordinary call to people who share a language.
 
+- The app asks for this function to run beside the database in Ireland. Run near the caller, it took 4.7 to 6 seconds a sentence instead of 2.5 to 3.
 - On the web, the microphone stays open and `src/lib/ear.ts` finds the sentences. It does not listen while the other person's words are playing, so nothing echoes back. On phones with the native app, each sentence is recorded with a tap.
 - The other person's words are spoken in a voice like theirs only if they allowed it, and otherwise by Bulbul.
 - What was said can be read by the two people on the call and nobody else. The sounds are erased when the call ends and the words within a day. A line someone chooses to keep becomes a memory the whole family can see.
