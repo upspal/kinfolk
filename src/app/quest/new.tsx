@@ -62,7 +62,7 @@ export default function NewQuest() {
     </Screen>
   );
   return (
-    <Screen title={tr(heard ? 'Is this right?' : 'New quest')} footer={<Btn big icon="letter" label={tr('Send quest')} disabled={!d.title.trim()} busy={busy === 'send'} onPress={send} />}>
+    <Screen title={tr(heard ? 'Is this right?' : 'New quest')} footer={<Btn big icon="letter" label={tr('Send quest')} disabled={!d.title.trim() || !partner} busy={busy === 'send'} onPress={send} />}>
       {heard ? <Panel fill={t.c.soft}><Txt size="xs" bold color={t.c.muted}>{tr(heard.read ? 'On your list' : 'You said')}</Txt><Txt>{heard.text}</Txt>{heard.understood ? null : <Txt size="sm" bold style={{ marginTop: 6 }}>{tr('We kept your words as they are. Please check the details.')}</Txt>}</Panel>
         : <Btn kind="warm" icon="mic" label={tr('Say it')} onPress={() => setStep('say')} />}
       <Field label={tr('Quest title')} value={d.title} onChangeText={(title) => up({ title })} placeholder={tr('Buy vegetables')} maxLength={120} />
