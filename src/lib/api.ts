@@ -57,6 +57,8 @@ export async function signedUrl(path: string) {
 
 /** The default message for functions is about voice; these two are not. */
 const plain = () => { throw new AppError('generic'); };
+/** A clearer sentence than the default one, unless the reason is something everyone should hear. */
+const instead = (code: string) => (e: unknown) => { throw e instanceof AppError && ['daily_ai_limit', 'nothing_heard'].includes(e.code) ? e : new AppError(code); };
 
 export type NewQuest = {
   family: string; assignedTo: string; title: string; description?: string; category: string; difficulty: string; due?: string | null; location?: string;
@@ -90,6 +92,10 @@ export const api = {
   registerPush: (token: string) => rpc('register_push_token', { p_token: token }),
   unregisterPush: (token: string) => rpc('unregister_push_token', { p_token: token }),
   voiceToQuest: (family: string, input: { audio_path?: string; image_path?: string; text?: string }) => fn<{ transcript: string; draft: Draft; understood: boolean }>('voice-to-quest', { family_id: family, ...input }),
+  /** What someone just said, tidied up. The recording is not kept. */
+  dictate: async (family: string, path: string) => (await fn<{ transcript: string }>('voice-to-quest', { family_id: family, audio_path: path, words_only: true })).transcript,
+  ownVoice: (id: string) => fn<{ audio: string; mime: string }>('own-voice', { message_id: id }).catch(instead('own_voice')),
+  searchMemories: async (family: string, query: string) => (await fn<{ ids: string[] }>('search-memories', { family_id: family, query }).catch(instead('search'))).ids,
   processVoice: (id: string) => fn('process-voice', { message_id: id }),
   readAloud: (kind: string, id: string) => fn<{ text: string; audio: string; mime: string }>('read-aloud', { kind, id }),
   leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),

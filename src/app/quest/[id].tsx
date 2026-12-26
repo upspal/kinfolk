@@ -55,7 +55,7 @@ function Detail({ q }: { q: Quest }) {
     <Screen title={tr(c.label)} footer={footer}>
       <Panel pad={false}>
         <View style={{ backgroundColor: c.tint, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 14 }}>
-          <View style={{ paddingBottom: 14 }}><Icon name={c.icon} size={66} accent="#FFFEF8" /></View>
+          <View style={{ paddingBottom: 14 }}><Icon name={c.icon} size={66} accent={t.c.paper} /></View>
           {by ? <Avatar avatar={by.avatar_key} accessory={by.accessory_key} scale={4.4} /> : null}
         </View>
         <View style={{ padding: t.pad, gap: 10, borderTopWidth: t.border, borderColor: t.c.line }}>

@@ -13,8 +13,8 @@ import { Avatar, Icon } from '@/world/Pixel';
 import { Bar, Btn, Chip, Panel, Txt, useAction } from '.';
 
 export const CATEGORY = {
-  errand: { icon: 'basket', label: 'Errand', tint: '#FFE3AE' }, care: { icon: 'heart', label: 'Family care', tint: '#FFD3DC' }, together: { icon: 'together', label: 'Together', tint: '#CDEBC9' },
-  surprise: { icon: 'gift', label: 'Surprise', tint: '#E2D5F7' }, custom: { icon: 'star', label: 'Custom', tint: '#CBE8F2' },
+  errand: { icon: 'basket', label: 'Errand', tint: 'apricot' as const }, care: { icon: 'heart', label: 'Family care', tint: 'pink' as const }, together: { icon: 'together', label: 'Together', tint: 'mint' as const },
+  surprise: { icon: 'gift', label: 'Surprise', tint: 'lilac' as const }, custom: { icon: 'star', label: 'Custom', tint: 'blue' as const },
 } as const;
 export const DIFFICULTY = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const;
 export const questState = (q: Quest): string =>
@@ -36,17 +36,17 @@ export function QuestCard({ q }: { q: Quest }) {
       style={({ pressed }) => ({ transform: [{ translateY: pressed ? 2 : 0 }] })}>
       <Panel pad={false}>
         <View style={{ flexDirection: 'row' }}>
-          <View style={{ width: t.mode === 'comfort' ? 76 : 62, backgroundColor: c.tint, alignItems: 'center', justifyContent: 'center', borderRightWidth: t.border, borderColor: t.c.line }}><Icon name={c.icon} size={t.mode === 'comfort' ? 44 : 33} accent="#FFFEF8" /></View>
+          <View style={{ width: t.mode === 'comfort' ? 76 : 62, backgroundColor: t.c[c.tint], alignItems: 'center', justifyContent: 'center', borderRightWidth: t.border, borderColor: t.c.line }}><Icon name={c.icon} size={t.mode === 'comfort' ? 44 : 33} accent={t.c.paper} /></View>
           <View style={{ flex: 1, padding: t.mode === 'comfort' ? 16 : 11, gap: 5 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
               <Txt size="xs" bold color={t.c.muted}>{mine ? tr('From {name}', { name: nameOf(q.created_by) }) : tr('For {name}', { name: nameOf(q.assigned_to) })}</Txt>
-              <Txt size="xs" bold color={q.status === 'pending' && mine ? t.c.hibiscus : t.c.primary}>{tr(questState(q))}</Txt>
+              <Txt size="xs" bold color={q.status === 'pending' && mine ? t.c.fresh : t.c.primary}>{tr(questState(q))}</Txt>
             </View>
             <Txt bold size="md" lines={2}>{q.title}</Txt>
             {steps.length > 0 && isOpen(q) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ flex: 1 }}><Bar value={done} max={steps.length} color={t.c.primary} height={10} /></View><Txt size="xs" bold>{done}/{steps.length}</Txt></View> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Chip icon="star" text={`${q.xp_reward} XP`} /><Chip icon="heart" accent="#F0507F" text={`+${q.warmth_reward}`} />
-              {due ? <Chip icon="clock" text={due} fill={soon ? '#FFD9A0' : undefined} /> : null}
+              {due ? <Chip icon="clock" text={due} fill={soon ? t.c.soon : undefined} /> : null}
               {q.recurrence !== 'none' ? <Chip icon="repeat" text={tr(q.recurrence === 'weekly' ? 'Every week' : 'Every month')} /> : null}
             </View>
           </View>
@@ -75,8 +75,18 @@ export function ActivityRow({ a }: { a: Activity }) {
   );
 }
 
+// Made once per visit, so listening again is instant and free.
+const made = new Map<string, string>();
+async function ownVoice(id: string) {
+  const had = made.get(id);
+  if (had) return had;
+  const r = await api.ownVoice(id), sound = `data:${r.mime};base64,${r.audio}`;
+  if (made.size >= 20) made.clear();
+  made.set(id, sound);
+  return sound;
+}
 export function VoiceRow({ v }: { v: VoiceMessage }) {
-  const t = useTheme(), { t: tr, locale } = useT(), { me, nameOf } = useFamily(), s = useSound(v.id), { run } = useAction();
+  const t = useTheme(), { t: tr, locale } = useT(), { me, nameOf, members } = useFamily(), s = useSound(v.id), own = useSound(`own-${v.id}`), { run } = useAction();
   const mine = v.sender_id === me.id, fresh = !mine && !v.heard_at;
   return (
     <Panel fill={fresh ? t.c.soft : t.c.card}>
@@ -90,6 +100,11 @@ export function VoiceRow({ v }: { v: VoiceMessage }) {
       </View>
       {v.translated_text && !mine ? <Txt size="sm" style={{ marginTop: 8 }}>{v.translated_text}</Txt> : null}
       {v.transcription ? <Txt size="sm" color={v.translated_text && !mine ? t.c.muted : t.c.ink} style={{ marginTop: 4 }}>{v.transcription}</Txt> : null}
+      {v.translated_text && !mine && members.find((m) => m.id === v.sender_id)?.voice_clone ? <View style={{ marginTop: 10, gap: 4 }}>
+        <Btn kind="plain" icon={own.state === 'playing' ? 'stop' : 'speaker'} busy={own.state === 'loading'} label={own.state === 'playing' ? tr('Stop') : tr("Hear it in {name}'s voice", { name: nameOf(v.sender_id) })}
+          onPress={() => run('own', async () => { await own.playMade(() => ownVoice(v.id)); if (fresh) await api.heard(v.id); })} />
+        <Txt size="xs" color={t.c.muted}>{tr('A translation spoken by AI. {name} allowed it.', { name: nameOf(v.sender_id) })}</Txt>
+      </View> : null}
     </Panel>
   );
 }

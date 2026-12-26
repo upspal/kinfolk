@@ -33,7 +33,7 @@ export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: Prof
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {AVATARS.map((a) => (
           <Pressable key={a} accessibilityRole="radio" accessibilityLabel={a} accessibilityState={{ checked: draft.avatar === a }} onPress={() => up({ avatar: a })}>
-            <Panel pad={false} fill={draft.avatar === a ? theme.c.soft : theme.c.card} edge={draft.avatar === a ? theme.c.ink : theme.mode === 'playful' ? '#9FB3AE' : theme.c.line}>
+            <Panel pad={false} fill={draft.avatar === a ? theme.c.soft : theme.c.card} edge={draft.avatar === a ? theme.c.ink : theme.c.idle}>
               <View style={{ width: 70, height: 84, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 }}><Avatar avatar={a} accessory={draft.avatar === a ? draft.accessory : null} scale={3.4} /></View>
             </Panel>
           </Pressable>
@@ -43,7 +43,7 @@ export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: Prof
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {([['playful', 'Playful Mode', 'A pixel garden, characters and quest cards'], ['comfort', 'Comfort Mode', 'Large text, big buttons, voice first']] as const).map(([mode, title, about]) => (
           <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={t(title)} accessibilityState={{ checked: draft.mode === mode }} onPress={() => up({ mode })}>
-            <Panel fill={draft.mode === mode ? theme.c.soft : theme.c.card} edge={draft.mode === mode ? theme.c.ink : theme.mode === 'playful' ? '#9FB3AE' : theme.c.line}>
+            <Panel fill={draft.mode === mode ? theme.c.soft : theme.c.card} edge={draft.mode === mode ? theme.c.ink : theme.c.idle}>
               <Txt style={{ fontFamily: draft.lang !== 'en' ? theme.font.displayHi : themes[mode].font.display, fontSize: mode === 'comfort' ? 26 : draft.lang !== 'en' ? 21 : 27, lineHeight: 34 }}>{t(title)}</Txt>
               <Txt size="sm" color={theme.c.muted}>{t(about)}</Txt>
             </Panel>

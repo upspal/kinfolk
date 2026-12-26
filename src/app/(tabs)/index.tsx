@@ -64,8 +64,8 @@ export default function Home() {
   const ritual = (rituals.data ?? []).find((r) => !r.answers.some((a) => a.user_id === me.id));
   const unread = (notices.data ?? []).filter((n) => !n.is_read).length;
   const actions = [
-    { icon: 'phone', label: comfort ? tr('Call {name}', { name }) : tr('Call'), to: '/call', tint: '#CDEBC9' }, { icon: 'mic', label: comfort ? tr('Talk to {name}', { name }) : tr('Voice'), to: '/voice?auto=1', tint: '#FFD3DC' },
-    { icon: 'scroll', label: comfort ? tr('Ask for something') : tr('New quest'), to: '/quest/new', tint: '#FFE3AE' }, { icon: 'camera', label: comfort ? tr('Share a memory') : tr('Memory'), to: '/memories?add=1', tint: '#CBE8F2' },
+    { icon: 'phone', label: comfort ? tr('Call {name}', { name }) : tr('Call'), to: '/call', tint: t.c.mint }, { icon: 'mic', label: comfort ? tr('Talk to {name}', { name }) : tr('Voice'), to: '/voice?auto=1', tint: t.c.pink },
+    { icon: 'scroll', label: comfort ? tr('Ask for something') : tr('New quest'), to: '/quest/new', tint: t.c.apricot }, { icon: 'camera', label: comfort ? tr('Share a memory') : tr('Memory'), to: '/memories?add=1', tint: t.c.blue },
   ];
   const quick = partner ? (
         <View style={{ flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
@@ -73,7 +73,7 @@ export default function Home() {
             <Pressable key={a.to} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => router.push(a.to as never)} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
               <Panel pad={false} fill={a.tint} style={{ flexGrow: 1 }}>
                 <View style={comfort ? { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 84, paddingHorizontal: 20 } : { alignItems: 'center', paddingVertical: 12, gap: 5 }}>
-                  <Icon name={a.icon} size={comfort ? 44 : 33} accent="#FFFEF8" /><Txt bold size={comfort ? 'lg' : 'xs'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
+                  <Icon name={a.icon} size={comfort ? 44 : 33} accent={t.c.paper} /><Txt bold size={comfort ? 'lg' : 'xs'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
                 </View>
               </Panel>
             </Pressable>
@@ -91,8 +91,8 @@ export default function Home() {
       <View style={{ marginHorizontal: -t.pad, marginTop: -t.pad }}>
         <WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 22 : 0} />
         <View style={{ position: 'absolute', top: inset.top + 8, left: 12, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View style={{ backgroundColor: '#FFFEF8E8', paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1, borderRadius: t.radius / 2 }}><Txt role="header" display size="md" lines={1}>{f.family.name}</Txt></View>
-          <View style={{ backgroundColor: '#FFFEF8E8', borderRadius: t.radius }}><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
+          <View style={{ backgroundColor: t.c.glass, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1, borderRadius: t.radius / 2 }}><Txt role="header" display size="md" lines={1}>{f.family.name}</Txt></View>
+          <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius }}><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
         </View>
       </View>
       {f.family.is_demo ? <DemoNote /> : null}

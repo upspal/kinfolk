@@ -12,6 +12,7 @@ mkdirSync(OUT, { recursive: true });
 state.llm = { title: 'मेरी दवाइयाँ ले आना', description: 'घर आते समय थोड़ी सी देखभाल।', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: 'Gupta Medical', objectives: [], xp_reward: 500 };
 const stopMock = await start();
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+const calls = () => state.calls.map((c) => c.path);
 const problems = [], step = (m) => console.log('ok -', m), run = Date.now().toString(36);
 async function phone(name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'], timezoneId: 'Asia/Kolkata', locale: 'en-IN' });
@@ -99,7 +100,14 @@ try {
   await kabir.see('[en-IN]'); // translated for the English reader
   await kabir.shot('home');
   await kabir.btn('Listen').click(); await kabir.btn('Stop').waitFor();
+  assert.equal(await kabir.getByRole('button', { name: "Hear it in Maa's voice" }).count(), 0, 'off until she allows it');
   step('an asynchronous voice message is sent, transcribed, translated and played');
+
+  await maa.goto(`${BASE}/settings`); await maa.btn('Turn on').click(); await maa.btn('Turn off').waitFor();
+  await kabir.goto(`${BASE}/together`); await kabir.see('A translation spoken by AI. Maa allowed it.');
+  await kabir.btn("Hear it in Maa's voice").click(); await kabir.waitForTimeout(1500);
+  assert.ok(calls().includes('/voices/clone')); await kabir.shot('own-voice');
+  step('a translation is spoken in her voice once she allows it');
 
   await maa.goto(BASE); await maa.see('Heard').catch(() => {}); await maa.waitForTimeout(800); await maa.shot('home');
   await maa.goto(`${BASE}/settings`);
@@ -109,11 +117,17 @@ try {
 
   await kabir.goto(`${BASE}/memories`);
   await kabir.btn('Share a memory').click();
+  await kabir.btn('Say it instead').click(); await kabir.btn('Tap to finish').waitFor(); await kabir.waitForTimeout(1500); await kabir.btn('Tap to finish').click();
+  await kabir.waitForFunction(() => [...document.querySelectorAll('textarea')].some((x) => x.value.includes('medicines'))); await kabir.shot('caption');
   await kabir.getByLabel('Write a memory').fill('Rain on the tin roof');
   await kabir.btn('Add to the wall').click(); await kabir.see('Lovely!');
   await maa.goto(`${BASE}/memories`); await maa.see('Rain on the tin roof');
   await maa.btn('Hug').click(); await maa.btn('Hug, 1').waitFor();
-  step('a memory is shared and answered with a reaction');
+  await maa.goto(BASE); await maa.goto(`${BASE}/memories?add=1`); await maa.getByLabel('Write a memory').fill('आज आँगन में गुड़हल खिला'); await maa.btn('Add to the wall').click(); await maa.see('Lovely!');
+  await kabir.goto(`${BASE}/memories`); await kabir.see('गुड़हल'); await kabir.getByLabel('Find a memory').fill('flower'); await kabir.btn('Search').click();
+  await kabir.see('Closest first'); await kabir.getByText('Rain on the tin roof').waitFor({ state: 'detached' }); await kabir.see('गुड़हल'); await kabir.waitForTimeout(700); await kabir.shot('search');
+  await kabir.btn('Show all').click(); await kabir.see('Rain on the tin roof');
+  step('a caption is spoken, a memory is shared and answered, and found by meaning in another language');
 
   await kabir.goto(`${BASE}/settings`);
   await kabir.getByRole('radio', { name: 'தமிழ்' }).click();
@@ -153,6 +167,14 @@ try {
   await judge.goto(BASE); await judge.btn('Create account').waitFor(); // and it stays that way
   const visitor = await phone('visitor'); await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
   await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
+  const bg = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await visitor.goto(`${BASE}/settings`); await visitor.getByRole('radio', { name: 'Dark' }).click(); assert.equal(await bg(visitor), 'rgb(19, 26, 46)');
+  await visitor.waitForTimeout(500); await visitor.shot('dark-settings');
+  for (const [path, words] of [['', 'Warmth 62/100'], ['/quests', 'Weekend groceries'], ['/memories', 'Did I get the swing right?'], ['/together', 'Maa'], ['/me', 'Kabir'], ['/quest/new', 'Tap to speak']]) {
+    await visitor.goto(BASE + path); await visitor.see(words); await visitor.waitForTimeout(900); await visitor.shot(`dark${path.replaceAll('/', '-')}`);
+  }
+  await visitor.goto(BASE); await visitor.btn('See it the way Maa does').click(); await visitor.btn('कबीर की तरह देखें').waitFor(); await visitor.waitForTimeout(900); await visitor.shot('dark-maa');
+  step('dark mode is remembered and works on every tab');
   step('a judge gets a living garden from the button or the demo link');
 
   assert.deepEqual(problems, []);

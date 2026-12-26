@@ -74,6 +74,7 @@ export function useSound(id: string) {
   return {
     state,
     playFile: (path: string) => run(async () => play(/^(file|blob|data):/.test(path) ? path : await signedUrl(path), id, done)),
+    playMade: (make: () => Promise<string>) => run(async () => play(await make(), id, done)),
     read: (kind: string, ref: string, fallback: string, locale: string) => run(async () => {
       try {
         const r = await api.readAloud(kind, ref);

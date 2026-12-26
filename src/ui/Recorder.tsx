@@ -16,8 +16,8 @@ export function Recorder({ onDone, auto, idleText }: { onDone: (uri: string, sec
     <View style={{ alignItems: 'center', gap: 14, paddingVertical: 12 }}>
       <Txt center color={t.c.muted}>{r.recording ? tr('Listening...') : idleText}</Txt>
       <Pressable accessibilityRole="button" accessibilityLabel={tr(r.recording ? 'Tap to finish' : 'Tap to speak')} onPress={press} style={({ pressed }) => ({ transform: [{ translateY: pressed ? 3 : 0 }] })}>
-        <Panel pad={false} fill={r.recording ? t.c.hibiscus : t.c.marigold} edge={t.c.ink}>
-          <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><Icon name={r.recording ? 'stop' : 'mic'} size={size * 0.55} color={r.recording ? '#FFF' : t.c.ink} accent={r.recording ? '#FFF' : '#FFF6D8'} /></View>
+        <Panel pad={false} fill={r.recording ? t.c.hibiscus : t.c.marigold} edge={t.c.edge}>
+          <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><Icon name={r.recording ? 'stop' : 'mic'} size={size * 0.55} color={r.recording ? '#FFF' : t.c.onWarm} accent={r.recording ? '#FFF' : '#FFF6D8'} /></View>
         </Panel>
       </Pressable>
       <Txt bold size="lg" center>{tr(r.recording ? 'Tap to finish' : 'Tap to speak')}</Txt>

@@ -4,7 +4,10 @@ Contracts were checked on 25 December 2026 against Sarvam's OpenAPI spec (https:
 
 | Product | Endpoint | Default model | Used for |
 |---|---|---|---|
-| Saaras | `POST /speech-to-text` | `saaras:v4`, `codemix` mode | Voice-to-quest, voice message transcripts |
+| Dictate | `POST /v2/dictate` | `clean` style, family names as vocabulary | Spoken quests and memory captions |
+| Saaras | `POST /speech-to-text` | `saaras:v4`, `codemix` mode | Voice message transcripts; fallback for Dictate |
+| Instant Voice Cloning | `POST /voices/clone` | The message itself as `ref_audio` | Speaking a translation in a voice like the sender's |
+| Embeddings | `POST /v2/embeddings` | `embeddinggemma-2` | Searching memories by meaning |
 | Token Factory | `POST /v2/chat/completions` | `deepseekv4.1-flash-1017`, JSON schema output | Turning a request into a quest draft |
 | Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b` | Fallback if DeepSeek fails |
 | Sarvam Translate | `POST /translate` | `sarvam-translate:v1` | Voice messages and quests across languages |
@@ -35,17 +38,29 @@ The app's own text in those eight languages was drafted with `scripts/draft-tran
 - Voice-to-quest returns a draft. A person confirms it before anything is created.
 - Model output is cleaned and validated (`quest-draft.ts`). Unknown fields are dropped; the model never writes a date.
 - `read-aloud` takes a record id, not text, so it cannot be used as a free speech service.
-- Each user has a daily AI allowance (`game_config.ai_calls_per_day`).
+- Each person has a daily AI allowance (`game_config.ai_calls_per_day`), smaller for demo visitors, and the whole app has one too. The app's total is counted separately, so deleting an account gives nothing back.
 - Spoken quest requests are deleted after transcription, and photographed lists after reading. A list photo is stored again only if the person sends the quest with it attached. Recordings are limited to 30 seconds, the Saaras REST limit.
+
+## Voice cloning and permission
+
+- Off until the person whose voice it is turns it on in Settings. Turning it off stops it at once.
+- `own-voice` takes a message id. It only speaks the stored translation of that message, only to its sender or receiver, and the app labels it as AI.
+- The recording is sent as `ref_audio` with each request. No voice is created on Sarvam's side with `/voices/create`, and Kinfolk does not store the result.
+- Samples can be 15 seconds at most. A longer message borrows a recent shorter one from the same sender to the same receiver.
+
+## Memory search
+
+Captions are turned into vectors the first time a family searches, and stored where only the server can read them. On 26 December 2026, 14 captions and 20 queries in six languages were compared: the `sentence similarity` prefix put a right answer first 17 times, the search prefixes 14 times. Photos without a caption cannot be found.
 
 ## When something fails
 
 | Failure | What the person gets |
 |---|---|
 | No key, or the limit is reached | The typed quest form |
+| Dictate fails | Saaras writes down the words |
+| Voice cloning fails | A short apology; the original message still plays |
 | Transcription fails | A chance to record again or type; voice messages still play |
 | Both language models fail | Their own words as the quest, marked for checking |
 | Translation fails | The original transcript |
 | Bulbul fails | The device's built-in voice |
 
-Sarvam Vision is not integrated (lower priority in the spec).

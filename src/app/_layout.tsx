@@ -53,9 +53,10 @@ function Routes() {
   );
 }
 
+const Bar = () => <StatusBar style={useTheme().dark ? 'light' : 'dark'} />;
 const Themed = () => {
   const { profile, lang } = useMe();
-  return <ThemeProvider lang={lang} mode={profile?.interface_mode ?? 'playful'}><ToastProvider><StatusBar style="dark" /><Routes /></ToastProvider></ThemeProvider>;
+  return <ThemeProvider lang={lang} mode={profile?.interface_mode ?? 'playful'}><ToastProvider><Bar /><Routes /></ToastProvider></ThemeProvider>;
 };
 
 export default function Root() {

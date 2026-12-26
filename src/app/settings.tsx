@@ -9,11 +9,12 @@ import { useCatalog, useFamily } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Family } from '@/lib/types';
 import { Btn, Choice, Field, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
+import { useLook, type Look } from '@/theme';
 import { ProfileForm, saveProfile, useProfileDraft } from '@/ui/ProfileForm';
 
 export default function Settings() {
   const { me, progress, family } = useFamily(), { t, say } = useT(), qc = useQueryClient(), { busy, run } = useAction(), [draft, set] = useProfileDraft(me);
-  const [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast();
+  const [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast(), { look, setLook } = useLook();
   const [sheet, setSheet] = useState<'password' | 'leave' | 'delete' | null>(null), [old, setOld] = useState(''), [fresh, setFresh] = useState('');
   const open = (s: typeof sheet) => { setOld(''); setFresh(''); setSheet(s); };
   // Phones get passed around at home, so both of these ask for the password again.
@@ -26,6 +27,11 @@ export default function Settings() {
     <Screen title={t('Settings')} footer={<Btn big label={t('Save')} disabled={!draft.name.trim()} busy={busy === 'save'} onPress={() => run('save', async () => { await saveProfile(me, draft); await reload(); router.back(); })} />}>
       <ProfileForm draft={draft} set={set} />
       {owned.length ? <Choice label={t('Accessory')} value={draft.accessory ?? ''} onChange={(v) => set({ ...draft, accessory: v || null })} options={[{ value: '', label: t('None') }, ...owned.map((u) => ({ value: u.key, label: say(u.name) }))]} /> : null}
+      <Section title={t('Light or dark')} />
+      <Choice<Look> value={look} onChange={setLook} options={[{ value: 'auto', label: t('Same as this device') }, { value: 'light', label: t('Light'), icon: 'sun' }, { value: 'dark', label: t('Dark'), icon: 'moon' }]} />
+      <Section title={t('Your voice in other languages')} />
+      <Txt size="sm">{t('When your voice message is translated, your family can hear the translation in a voice like yours, made by AI.')} {t('Kinfolk saves no copy of your voice, and your own recording is always there too.')}</Txt>
+      <Btn kind={me.voice_clone ? 'plain' : 'warm'} icon="mic" label={t(me.voice_clone ? 'Turn off' : 'Turn on')} busy={busy === 'voice'} onPress={() => run('voice', async () => { await rows(supabase.from('users').update({ voice_clone: !me.voice_clone }).eq('id', me.id)); await reload(); })} />
       {pushSupported ? <><Section title={t('Reminders on this phone')} /><Btn kind={push ? 'plain' : 'warm'} icon="bell" label={t(push ? 'On' : 'Turn on')} busy={busy === 'push'} onPress={() => run('push', async () => { if (push) { await disablePush(); setPush(false); } else setPush(await enablePush()); })} /></> : null}
       <Section title={t('Family')} />
       {families.length > 1 ? <Choice value={family?.id ?? ''} onChange={(id) => run('switch', async () => { await api.switchFamily(id); await reload(); router.dismissTo('/'); })} options={families.map((f) => ({ value: f.id, label: f.name }))} /> : null}

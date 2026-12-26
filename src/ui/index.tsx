@@ -37,7 +37,7 @@ export function Btn({ label, icon, onPress, kind = 'primary', busy, disabled, bi
   label: string; icon?: string; onPress: () => unknown; kind?: 'primary' | 'plain' | 'warm' | 'quiet' | 'danger'; busy?: boolean; disabled?: boolean; big?: boolean; style?: StyleProp<ViewStyle>; hint?: string;
 }) {
   const t = useTheme();
-  const [bg, fg, accent] = { primary: [t.c.primary, t.c.onPrimary, t.c.marigold], plain: [t.c.card, t.c.ink, t.c.marigold], warm: [t.c.marigold, t.c.ink, '#FFF6D8'], quiet: ['transparent', t.c.ink, t.c.marigold], danger: [t.c.card, t.c.danger, '#F3C4BF'] }[kind];
+  const [bg, fg, accent] = { primary: [t.c.primary, t.c.onPrimary, t.c.marigold], plain: [t.c.card, t.c.ink, t.c.marigold], warm: [t.c.marigold, t.c.onWarm, '#FFF6D8'], quiet: ['transparent', t.c.ink, t.c.marigold], danger: [t.c.card, t.c.danger, '#F3C4BF'] }[kind];
   const off = disabled || busy;
   const inner = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: (big ? t.touch * 1.25 : t.touch) - t.border * 2, paddingHorizontal: 14 }}>
@@ -48,7 +48,7 @@ export function Btn({ label, icon, onPress, kind = 'primary', busy, disabled, bi
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onPress}
       style={({ pressed }) => [{ opacity: off && !busy ? 0.5 : 1, transform: [{ translateY: pressed ? 2 : 0 }] }, style]}>
-      {kind === 'quiet' ? inner : <Panel pad={false} fill={bg} edge={kind === 'danger' ? t.c.danger : t.mode === 'playful' ? t.c.ink : kind === 'plain' ? t.c.line : bg}>{inner}</Panel>}
+      {kind === 'quiet' ? inner : <Panel pad={false} fill={bg} edge={kind === 'danger' ? t.c.danger : t.mode === 'playful' ? t.c.edge : kind === 'plain' ? t.c.line : bg}>{inner}</Panel>}
     </Pressable>
   );
 }
@@ -88,7 +88,7 @@ export function Choice<V extends string>({ label, options, value, onChange }: { 
           const on = o.value === value;
           return (
             <Pressable key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} onPress={() => onChange(o.value)}>
-              <Panel pad={false} fill={on ? t.c.soft : t.c.card} edge={on ? t.c.ink : t.mode === 'playful' ? '#9FB3AE' : t.c.line}>
+              <Panel pad={false} fill={on ? t.c.soft : t.c.card} edge={on ? t.c.ink : t.c.idle}>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: t.touch - 8, paddingHorizontal: 12 }}>
                   {o.icon ? <Icon name={o.icon} size={t.icon} accent={on ? t.c.hibiscus : t.c.marigold} /> : null}
                   <Txt bold={on} size="sm">{o.label}</Txt>
@@ -196,7 +196,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       {msg ? <View pointerEvents="none" accessibilityLiveRegion="assertive" style={{ position: 'absolute', top: inset.top + 12, left: 16, right: 16, alignItems: 'center' }}>
-        <Panel fill={msg.bad ? '#FFE3DE' : t.c.soft} edge={t.c.ink} style={{ maxWidth: 520 }}><Txt bold size="sm" center>{msg.m}</Txt></Panel>
+        <Panel fill={msg.bad ? t.c.bad : t.c.soft} edge={t.c.ink} style={{ maxWidth: 520 }}><Txt bold size="sm" center>{msg.m}</Txt></Panel>
       </View> : null}
     </ToastCtx.Provider>
   );

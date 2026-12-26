@@ -1,7 +1,7 @@
 import type { Lang } from './languages';
 export type Profile = {
   id: string; email: string; display_name: string; avatar_url: string | null; avatar_key: string; accessory_key: string | null; phone: string | null;
-  preferred_language: Lang; interface_mode: 'playful' | 'comfort'; onboarded: boolean; active_family_id: string | null; created_at: string;
+  preferred_language: Lang; interface_mode: 'playful' | 'comfort'; onboarded: boolean; voice_clone: boolean; active_family_id: string | null; created_at: string;
 };
 export type Family = { id: string; name: string; invite_code: string; max_members: number; timezone: string; created_by: string; is_demo: boolean };
 export type Relationship = { id: string; user_a: string; user_b: string; warmth_score: number; peak_warmth: number; current_streak: number; longest_streak: number; last_streak_day: string | null; last_interaction_at: string };

@@ -19,10 +19,13 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 | When | Product |
 |---|---|
 | Someone photographs a handwritten shopping list or a prescription, and it becomes a checklist | Document AI (Sarvam Vision) |
-| A parent speaks a request in any of the ten languages, or a mix | Saaras (speech to text) |
+| A parent speaks a request in any of the ten languages, or a mix, and changes their mind halfway ("tomorrow, no, Saturday") | Dictate, with Saaras as backup |
+| A voice message is written down exactly as it was said | Saaras (speech to text) |
 | The words become a quest with a day, time and checklist | DeepSeek on Sarvam's Token Factory, with Sarvam 105B as backup |
 | A voice message is read in the other person's language | Sarvam Translate, with Mayura as backup |
 | "Listen" on any quest or message | Bulbul (text to speech), with a native voice for each language |
+| Maa speaks Hindi and Kabir hears it in English, in a voice like hers, if she allows it | Instant Voice Cloning |
+| Searching memories for "flower" finds "गुड़हल खिला" | EmbeddingGemma 2 on Token Factory |
 
 The person always confirms a quest before it is sent, and AI never decides rewards. Details: [docs/SARVAM.md](docs/SARVAM.md).
 
