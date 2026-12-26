@@ -73,6 +73,10 @@ export function rest(token: string, apikey = env('SUPABASE_ANON_KEY')!) {
       const r = await call(`/rest/v1/${query}`, { method: 'PATCH', body: JSON.stringify(values), headers: { Prefer: 'return=minimal' } });
       if (!r.ok) throw new Error(`update failed: ${r.status}`);
     },
+    async insertNew(table: string, rows: object[]) {
+      const r = await call(`/rest/v1/${table}`, { method: 'POST', body: JSON.stringify(rows), headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' } });
+      if (!r.ok) throw new Error(`insert failed: ${r.status}`);
+    },
     async del(query: string) { await call(`/rest/v1/${query}`, { method: 'DELETE' }); },
     async download(path: string): Promise<Blob> {
       const r = await call(`/storage/v1/object/authenticated/family-media/${encodeURI(path)}`);

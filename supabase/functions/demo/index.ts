@@ -9,6 +9,7 @@ serve(async (body, db) => {
   await Promise.all([
     server.put(`${d.family}/${d.maa}/hello.mp3`, bytes(HELLO), 'audio/mpeg'),
     server.put(`${d.family}/${d.me}/postcard.png`, bytes(POSTCARD), 'image/png'),
+    server.update(`users?id=eq.${d.maa}`, { voice_clone: true }), // she is a computer voice to begin with
     server.eraseQueued(), // files of demos that have just expired
   ]);
   return { ok: true };

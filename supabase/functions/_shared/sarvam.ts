@@ -63,6 +63,53 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
       return { text: r.transcript.trim(), language: r.language_code ?? null };
     },
 
+    /**
+     * Dictate: what the person meant to say, without fillers, repeats or the first half of "Tuesday, no, Wednesday".
+     * Saaras steps in if it fails. Voice messages use Saaras directly, because they should show what was really said.
+     */
+    async dictate(audio: Blob, filename: string, names: string[] = []): Promise<string> {
+      const form = new FormData();
+      form.append('file', audio, filename);
+      form.append('mode', 'codemix');
+      form.append('style', new Blob([JSON.stringify({ preset: 'clean' })], { type: 'application/json' }));
+      const words = [...new Set(names.map((n) => n.trim().slice(0, 64)).filter(Boolean))].map((word) => ({ word }));
+      if (words.length) form.append('vocabulary', new Blob([JSON.stringify(words)], { type: 'application/json' }));
+      try {
+        const r = await post('/v2/dictate', form, 20_000);
+        if (typeof r?.text !== 'string') throw new AiError('ai_bad_response', 'text missing');
+        return r.text.trim();
+      } catch (e) {
+        if (e instanceof AiError && e.code === 'ai_not_configured') throw e;
+        console.error('dictate', (e as Error).message);
+        return (await this.transcribe(audio, filename)).text;
+      }
+    },
+
+    /** Instant voice cloning. The sample goes with this one request; no voice is saved. Returns base64 MP3. */
+    async speakLike(sample: Blob, filename: string, text: string, language: string): Promise<string> {
+      const form = new FormData();
+      form.append('ref_audio', sample, filename);
+      form.append('text', text.slice(0, 1000));
+      form.append('language_code', language);
+      form.append('output_audio_codec', 'mp3');
+      const r = await post('/voices/clone', form, 40_000), audio = r?.audio_b64 ?? r?.audio;
+      if (typeof audio !== 'string' || !audio) throw new AiError('ai_bad_response', 'audio missing');
+      return audio;
+    },
+
+    /** Meaning as numbers (EmbeddingGemma 2 on Token Factory). Unit length, so a dot product compares two texts in any languages. */
+    async embed(texts: string[]): Promise<number[][]> {
+      const out: number[][] = [];
+      for (let i = 0; i < texts.length; i += 50) {
+        // In live checks this prefix found the right memory first more often than the search ones.
+        const input = texts.slice(i, i + 50).map((t) => `task: sentence similarity | query: ${t}`);
+        const r = await post('/v2/embeddings', { model: 'embeddinggemma-2', input }, 20_000);
+        if (!Array.isArray(r?.data) || r.data.length !== input.length) throw new AiError('ai_bad_response', 'embeddings missing');
+        out.push(...r.data.slice().sort((a: any, b: any) => a.index - b.index).map((d: any) => d.embedding));
+      }
+      return out;
+    },
+
     /** Document AI (Sarvam Vision). Reads a photographed page, printed or handwritten; about four seconds for one page. */
     async readPage(image: Blob, filename: string, language: string): Promise<string> {
       const form = new FormData();

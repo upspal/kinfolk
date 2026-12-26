@@ -28,7 +28,14 @@ export function start() {
       state.calls.push({ path, body: { language: form.get('language') } }); state.polls = 0;
       return state.fail.has(path) ? send(500, {}) : send(200, { job_id: 'job-1', status: 'pending' });
     }
-    if (path === '/speech-to-text') {
+    if (path === '/v2/dictate' || path === '/voices/clone') {
+      const form: any = await new Response(raw, { headers: { 'Content-Type': req.headers['content-type']! } }).formData();
+      const file = form.get(path === '/v2/dictate' ? 'file' : 'ref_audio') as File;
+      if (!file?.size) return bad('audio');
+      const text = async (k: string) => { const v = form.get(k); return v instanceof File ? await v.text() : v; };
+      body = { size: file.size, text: await text('text'), language_code: await text('language_code'), style: await text('style'), vocabulary: await text('vocabulary') };
+      if (path === '/voices/clone' && (!body.text || body.text.length > 1000 || form.get('voice_id') || !/^[a-z]{2}-IN$/.test(body.language_code) || form.get('output_audio_codec') !== 'mp3')) return bad('clone');
+    } else if (path === '/speech-to-text') {
       const form: any = await new Response(raw, { headers: { "Content-Type": req.headers["content-type"]! } }).formData();
       body = Object.fromEntries(form.entries());
       if (!(form.get('file') instanceof File) || !(form.get('file') as File).size) return bad('file');
@@ -39,6 +46,13 @@ export function start() {
     if (state.fail.has(path)) return send(500, { error: { code: 'internal_server_error', message: 'boom' } });
 
     if (path === '/speech-to-text') return send(200, { request_id: 'r', transcript: 'बेटा, शाम को आते वक्त मेरी medicines ले आना।', language_code: 'hi-IN' });
+    if (path === '/v2/dictate') return send(200, { request_id: 'r', text: 'बेटा, शाम को आते वक्त मेरी medicines ले आना।', transcript: 'बेटा, उम्म, सुबह, नहीं, शाम को आते वक्त मेरी medicines ले आना।', degraded: null });
+    if (path === '/voices/clone') return send(200, { request_id: 'r', audio: Buffer.from('maa').toString('base64') });
+    if (path === '/v2/embeddings') {
+      if (body.model !== 'embeddinggemma-2' || !Array.isArray(body.input) || !body.input.every((t: string) => t.startsWith('task: sentence similarity | query: '))) return bad('input');
+      // One direction for flowers, one for everything else. Deliberately out of order: callers must use `index`.
+      return send(200, { data: body.input.map((t: string, index: number) => ({ index, embedding: /flower|फूल|गुड़हल/i.test(t) ? [1, 0] : [0, 1] })).reverse() });
+    }
     if (path === '/translate') {
       if (!['mayura:v1', 'sarvam-translate:v1'].includes(body.model) || (body.model !== 'mayura:v1' && (body.mode !== 'formal' || body.source_language_code === 'auto')) || !body.input || body.input.length > 1000) return bad('input');
       if (!/^([a-z]{2}-IN|auto)$/.test(body.source_language_code) || !/^[a-z]{2}-IN$/.test(body.target_language_code)) return bad('language');

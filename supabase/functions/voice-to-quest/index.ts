@@ -18,13 +18,17 @@ serve(async (body, db, token) => {
   try {
     await spendQuota(db);
     let text = typeof body.text === 'string' ? body.text.trim().slice(0, 1000) : '';
-    if (audioPath) text = (await sarvam.transcribe(await db.download(audioPath), audioPath.split('/').pop()!)).text;
+    if (audioPath) {
+      const people = await db.select(`family_members?family_id=eq.${family.id}&select=users(display_name)`);
+      text = await sarvam.dictate(await db.download(audioPath), audioPath.split('/').pop()!, people.map((p) => p.users.display_name));
+    }
     if (imagePath) {
       // The Hindi reader also reads English, so a Hindi list photographed by an English speaker still works.
       const language = user.preferred_language === 'en' ? 'hi-IN' : toBcp47(user.preferred_language);
       text = (await sarvam.readPage(await db.download(imagePath), imagePath.split('/').pop()!, language)).slice(0, 2000);
     }
     if (text.length < 2) throw new HttpError(422, imagePath ? 'nothing_read' : 'nothing_heard');
+    if (body.words_only === true) return { transcript: text.slice(0, 500) }; // a spoken memory caption
 
     const now = new Date();
     const { local, weekday } = localParts(now, family.timezone);

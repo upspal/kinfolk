@@ -114,6 +114,10 @@ test('AI help has a limit per person and one for everybody, and refused calls ar
   assert.deepEqual((await Promise.all([1, 2, 3, 4, 5].map(() => ask(mum)))).sort(), [false, false, false, true, true]);
   assert.equal(await calls(), 60);
   assert.equal(await ask(kid), true);
-  await sql('update game_config set ai_calls_per_day_total = 61');
+  const today = async () => Number((await sql('select calls from private.ai_daily where day = current_date'))[0].calls);
+  const used = await today();
+  await ok(mum.c.rpc('delete_account'));
+  assert.equal(await today(), used, 'deleting an account gives nothing back');
+  await sql('update game_config set ai_calls_per_day_total = $1', [used]);
   try { assert.equal(await ask(kid), false); } finally { await sql('update game_config set ai_calls_per_day_total = 500'); }
 });

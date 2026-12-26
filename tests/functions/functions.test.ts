@@ -7,7 +7,7 @@ let stop: () => void;
 before(async () => { stop = await start(); });
 after(async () => { stop(); await db.end(); });
 const good = { title: 'Pick up medicines', description: 'A little care on the way home.', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] };
-beforeEach(async () => { state.fail.clear(); state.calls = []; state.llm = good; await sql('delete from private.ai_usage'); });
+beforeEach(async () => { state.fail.clear(); state.calls = []; state.llm = good; await sql('delete from private.ai_usage'); await sql('delete from private.ai_daily'); });
 
 async function call(p: Person, fn: string, body: object) {
   const token = (await p.c.auth.getSession()).data.session!.access_token;
@@ -25,6 +25,9 @@ test('voice request becomes a draft, creates nothing, and the recording is remov
   assert.equal(r.body.understood, true);
   assert.match(r.body.transcript, /medicines/);
   assert.deepEqual([r.body.draft.title, r.body.draft.xp_reward, r.body.draft.assigned_to], ['Pick up medicines', undefined, undefined]);
+  const spoken = state.calls[0];
+  assert.deepEqual([spoken.path, JSON.parse(spoken.body.style).preset], ['/v2/dictate', 'clean']);
+  assert.deepEqual(JSON.parse(spoken.body.vocabulary).map((w: any) => w.word).sort(), ['Asha', 'Kabir']);
   assert.equal((await sql('select 1 from quests where family_id=$1', [family.id])).length, 0);
   assert.equal((await sql('select 1 from storage.objects where name=$1', [audio_path])).length, 0);
 });
@@ -139,4 +142,57 @@ test('goodbye erases the files of someone who deletes their account, and nobody 
   assert.equal((await call(kid, 'goodbye', { family_id: family.id })).status, 200);
   assert.equal((await sql('select 1 from storage.objects where name=$1', [theirs])).length, 0, 'last one out');
   assert.equal((await call(kid, 'goodbye', { family_id: family.id })).status, 403);
+});
+
+test('Saaras takes over if Dictate fails, and a spoken caption comes back as words only', async () => {
+  const { mum, family } = await pair();
+  state.fail.add('/v2/dictate');
+  const r = await call(mum, 'voice-to-quest', { family_id: family.id, audio_path: await clip(mum, family.id), words_only: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.match(r.body.transcript, /medicines/);
+  assert.equal(r.body.draft, undefined);
+  assert.deepEqual(state.calls.map((c) => c.path), ['/v2/dictate', '/speech-to-text']);
+});
+
+test('a translation is spoken in the sender\'s voice only while they allow it', async () => {
+  const { mum, kid, family } = await pair();
+  const zoya = await person('Zoya');
+  const say = async (seconds: number) => {
+    const m = await ok<any>(mum.c.rpc('send_voice_message', { p_family: family.id, p_receiver: kid.id, p_audio: await clip(mum, family.id), p_duration: seconds }));
+    await call(mum, 'process-voice', { message_id: m.id });
+    return m.id as string;
+  };
+  const long = await say(25);
+  state.calls = [];
+  assert.deepEqual(await call(kid, 'own-voice', { message_id: long }), { status: 403, body: { error: 'voice_off' } });
+  await ok(kid.c.from('users').update({ voice_clone: true }).eq('id', mum.id).select()); // someone else cannot allow it
+  assert.equal((await call(kid, 'own-voice', { message_id: long })).status, 403);
+
+  await ok(mum.c.from('users').update({ voice_clone: true }).eq('id', mum.id).select());
+  assert.deepEqual(await call(kid, 'own-voice', { message_id: long }), { status: 422, body: { error: 'no_sample' } });
+  assert.equal(state.calls.length, 0, 'nothing was sent to Sarvam');
+  await say(6); state.calls = [];
+  const r = await call(kid, 'own-voice', { message_id: long }); // borrows the shorter recording
+  assert.deepEqual([r.status, r.body.mime], [200, 'audio/mpeg']);
+  assert.deepEqual(state.calls.map((c) => [c.path, c.body.language_code]), [['/voices/clone', 'en-IN']]);
+  assert.match(state.calls[0].body.text, /^\[en-IN\]/);
+  assert.equal((await call(zoya, 'own-voice', { message_id: long })).status, 404);
+
+  await ok(mum.c.from('users').update({ voice_clone: false }).eq('id', mum.id).select());
+  assert.equal((await call(kid, 'own-voice', { message_id: long })).status, 403);
+});
+
+test('memories are found by meaning in any language, and each is indexed once', async () => {
+  const { mum, kid, family } = await pair();
+  const add = async (caption: string) => (await ok<any>(mum.c.rpc('share_memory', { p_family: family.id, p_media: null, p_caption: caption }))).id as string;
+  const hibiscus = await add('आज आँगन में गुड़हल खिला'); await add('Paid the electricity bill');
+  assert.deepEqual(await call(kid, 'search-memories', { family_id: family.id, query: 'flower' }), { status: 200, body: { ids: [hibiscus] } });
+  assert.equal(state.calls[0].body.input.length, 3);
+  await call(kid, 'search-memories', { family_id: family.id, query: 'फूल' });
+  assert.equal(state.calls[1].body.input.length, 1, 'only the question is sent the second time');
+  const zoya = await person('Zoya');
+  assert.equal((await call(zoya, 'search-memories', { family_id: family.id, query: 'flower' })).status, 404);
+  assert.ok((await kid.c.from('memory_vectors').select('*')).error, 'the index is not readable from the app');
+  await ok(mum.c.from('memories').delete().eq('id', hibiscus).select());
+  assert.equal((await sql('select 1 from memory_vectors where memory_id=$1', [hibiscus])).length, 0);
 });
