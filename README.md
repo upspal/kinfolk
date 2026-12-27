@@ -21,7 +21,6 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 | **A family call where each person speaks, and hears, their own language**, with live captions | Saaras, Sarvam Translate, then Voice Cloning or Bulbul, sentence by sentence |
 | During that call, questions worth asking appear, taken from the two people's own quests, memories and messages | DeepSeek on Token Factory |
 | Someone photographs a handwritten shopping list or a prescription, and it becomes a checklist | Document AI (Sarvam Vision) |
-| **The garden cat**: tap her on any main screen, say what you want in your own words ("call Kabir", "make the text bigger", "what do I have to do today?") and she does the tapping. She asks before anything is sent or changed | Dictate, DeepSeek on Token Factory, Bulbul |
 | A one-minute tutorial from the same cat, spoken in all ten languages, with a skip button | Written with Token Factory, recorded once with Bulbul |
 | A parent speaks a request in any of the ten languages, or a mix, and changes their mind halfway ("tomorrow, no, Saturday") | Dictate, with Saaras as backup |
 | A voice message is written down exactly as it was said | Saaras (speech to text) |

@@ -12,6 +12,7 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useLive, useMe } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
+import { HELPER } from '@/lib/helper';
 import { Helper } from '@/ui/Helper';
 import { Ringing } from '@/ui/Ringing';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -52,7 +53,7 @@ function Routes() {
       </Stack.Protected>
       <Stack.Screen name="join/[code]" />
     </Stack>
-    {inside ? <><Helper /><Ringing /></> : null}
+    {inside ? <>{HELPER ? <Helper /> : null}<Ringing /></> : null}
   </>);
 }
 

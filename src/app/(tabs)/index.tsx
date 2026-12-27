@@ -70,6 +70,7 @@ export default function Home() {
     return () => { here = false; };
   }, [family, guest]));
   const touring = guest && step !== undefined, spot = touring ? STOPS[step].to : undefined;
+  const tour = (n: number) => { if (n < STOPS.length) setStep(n); else { setStep(undefined); endTour(family!); } };
   // Bring the button she is talking about clear of her.
   const scroller = useRef<ScrollViewInstance>(null), row = useRef(0), spots = useRef<Record<string, number>>({});
   useEffect(() => { if (touring) scroller.current?.scrollTo({ y: spot ? Math.max(0, row.current + (spots.current[spot] ?? 0) - 150) : 0, animated: true }); }, [touring, spot]);
@@ -88,7 +89,7 @@ export default function Home() {
   const quick = partner ? (
         <View onLayout={(e) => { row.current = e.nativeEvent.layout.y; }} style={{ flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
           {actions.map((a) => (
-            <Pressable key={a.to} onLayout={(e) => { spots.current[a.to] = e.nativeEvent.layout.y; }} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => { if (a.to === spot) setStep(step! + 1); router.push(a.to as never); }} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : a.to === spot ? -6 : 0 }], opacity: spot && a.to !== spot ? 0.45 : 1 })}>
+            <Pressable key={a.to} onLayout={(e) => { spots.current[a.to] = e.nativeEvent.layout.y; }} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => { if (a.to === spot) tour(step! + 1); router.push(a.to as never); }} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : a.to === spot ? -6 : 0 }], opacity: spot && a.to !== spot ? 0.45 : 1 })}>
               <Panel pad={false} fill={a.tint} edge={a.to === spot ? t.c.hibiscus : undefined} style={{ flexGrow: 1 }}>
                 <View style={comfort ? { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 84, paddingHorizontal: 20 } : { alignItems: 'center', paddingVertical: 12, gap: 5 }}>
                   <Icon name={a.icon} size={comfort ? 44 : 33} accent={t.c.paper} /><Txt bold size={comfort ? 'lg' : 'xs'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
@@ -123,7 +124,7 @@ export default function Home() {
       </> : null}
       {touring ? <View style={{ height: 240 }} /> : null}
     </Screen>
-    {touring ? <Tour step={step} name={name} recorded={f.family.is_demo} go={setStep} end={() => { setStep(undefined); endTour(f.family!.id); }} /> : null}
+    {touring ? <Tour step={step} name={name} recorded={f.family.is_demo} go={tour} end={() => tour(STOPS.length)} /> : null}
   </View>);
 }
 /** Comfort Mode: hear it, accept it, finish it, without leaving the home screen. */

@@ -40,7 +40,7 @@ export function Tour({ step, name, recorded, go, end }: { step: number; name: st
             <Txt size="xs" color={t.c.muted}>{tr('Powered by {x}', { x: `Sarvam ${stop.by}` })}</Txt>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-            {stop.open ? <Btn kind="warm" style={{ flex: 1 }} label={tr('Try it')} onPress={() => { go(step + 1); router.push(stop.open as never); }} /> : null}
+            {stop.open ? <Btn kind="warm" style={{ flex: 1 }} label={tr('Try it')} onPress={() => { next(); router.push(stop.open as never); }} /> : null}
             <Btn style={{ flex: 1 }} kind={stop.open ? 'plain' : 'primary'} label={tr(last ? 'Start exploring' : step ? 'Next' : 'Show me around')} onPress={next} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: -8 }}>
