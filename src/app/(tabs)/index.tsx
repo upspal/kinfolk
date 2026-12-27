@@ -6,6 +6,7 @@ import { Platform, Pressable, Share, useWindowDimensions, View, type ScrollViewI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useSound } from '@/lib/audio';
+import { glide } from '@/lib/glide';
 import { useT } from '@/lib/i18n';
 import { speechLocale } from '@/lib/languages';
 import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices, useMe } from '@/lib/session';
@@ -73,7 +74,7 @@ export default function Home() {
   const tour = (n: number) => { if (n < STOPS.length) setStep(n); else { setStep(undefined); endTour(family!); } };
   // Bring the button she is talking about clear of her.
   const scroller = useRef<ScrollViewInstance>(null), row = useRef(0), spots = useRef<Record<string, number>>({});
-  useEffect(() => { if (touring) scroller.current?.scrollTo({ y: spot ? Math.max(0, row.current + (spots.current[spot] ?? 0) - 150) : 0, animated: true }); }, [touring, spot]);
+  useEffect(() => touring ? glide(scroller, spot ? Math.max(0, row.current + (spots.current[spot] ?? 0) - 150) : 0) : undefined, [touring, spot]);
   if (f.isError && !f.family) return <Screen><Failed retry={f.refetch} /></Screen>;
   if (!f.family) return <Loading />;
   const { me, partner, rel } = f, name = partner?.display_name ?? '';
