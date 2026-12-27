@@ -78,8 +78,6 @@ Captions are turned into vectors the first time a family searches, and stored wh
 
 ## The garden cat
 
-Built and tested, but not switched on in the hosted app yet: deploy `helper`, then build with `EXPO_PUBLIC_HELPER=1`.
-
 `helper` hears a request with Dictate and asks the language model to pick one action from a fixed list in `supabase/functions/_shared/helper-plan.ts`. The model sees numbered lists of the family's names and the person's own open quests, and answers with a number, so it cannot name a person or quest that is not theirs. The answer is checked, anything odd becomes "I did not catch that", and the function itself changes nothing. The app shows a button that says exactly what will happen, and the person's own tap runs the same rules as every other button.
 
 The recording is sent to Sarvam and not stored. Each request uses one of the person's daily AI helps. Questions about health, news or money are turned back to the family.

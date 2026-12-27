@@ -1,4 +1,3 @@
-// Build with EXPO_PUBLIC_HELPER=1 first.
 // The garden cat: her short tutorial, then asking her to do things. Same needs as two-people.mjs.
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
