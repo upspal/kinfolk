@@ -15,6 +15,11 @@ const SCRIPTS: [RegExp, string][] = [
   [/[\u0900-\u097F]/, 'hi'], [/[\u0980-\u09FF]/, 'bn'], [/[\u0A00-\u0A7F]/, 'pa'], [/[\u0A80-\u0AFF]/, 'gu'],
   [/[\u0B80-\u0BFF]/, 'ta'], [/[\u0C00-\u0C7F]/, 'te'], [/[\u0C80-\u0CFF]/, 'kn'], [/[\u0D00-\u0D7F]/, 'ml'],
 ];
+/** Whether a line is written only in this language's script. English letters are fine anywhere, for names and words like "TV"; several scripts share the full stop "।". */
+export function inScript(text: string, lang: string): boolean {
+  const own = lang === 'mr' ? 'hi' : lang, plain = text.replace(/[\u0964\u0965]/g, '');
+  return SCRIPTS.every(([r, l]) => r.test(plain) === (l === own));
+}
 /** Judged by script. Hindi and Marathi share one, so the writer's own language settles it. */
 export function languageOf(text: string, writer?: string): string {
   const found = SCRIPTS.find(([r]) => r.test(text))?.[1] ?? 'en';

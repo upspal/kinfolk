@@ -37,6 +37,20 @@ try {
   await see('Is this right?'); await shot('favour'); await p.goto(BASE);
   await say('call Maa', { action: 'call', person: 1, reply: 'Shall I call Maa?' }); await btn('No, something else').waitFor(); await p.getByRole('button', { name: 'Call Maa', exact: true }).last().click(); await see('Calling Maa'); await Promise.all([p.waitForResponse((r) => r.url().includes('end_live_call') && r.request().method() === 'POST'), btn('Stop calling').click()]);
   step('a favour becomes a quest to check, and a call starts after a yes');
+  if (!LIVE) {
+    const quest = { title: 'Pick up medicines', description: '', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] };
+    const speak = async () => { state.llm = quest; await p.goto(`${BASE}/quest/new`); await btn('Tap to speak').click(); await p.waitForTimeout(2500); await btn('Tap to finish').click(); };
+    state.prism = ['message', 0.95, 0.02]; await speak(); await see('That sounds like a message'); await p.waitForTimeout(400); await shot('message');
+    await btn('No, make it a quest').click(); await see('Is this right?');
+    await speak(); await btn('Send it as a voice message').click(); await btn('Send').waitFor(); await btn(/^Listen/).click(); await btn(/^Stop/).waitFor(); await shot('message-voice');
+    await btn('Send').click(); await p.waitForURL(/celebrate/);
+    step('a spoken message is offered as a voice note, and the same recording is sent');
+    state.prism = ['task', 0.95, 0.9]; await speak(); await btn('Send quest').click(); await see('Please check this first'); await p.waitForTimeout(500); await shot('medicine');
+    await btn('Change something').click(); await see('Is this right?'); await p.waitForTimeout(500); await btn('Send quest').click(); await btn('Yes, send it').click(); await see(/Quest sent to/);
+    state.prism = ['neither', 0.95, 0.02]; await speak(); await see('I am not sure what you need'); await shot('unsure'); await btn('Say it again').click(); await btn('Tap to speak').waitFor();
+    state.prism = ['message', 0.95, 0.02]; await p.goto(BASE); await p.waitForTimeout(500); await say('tell Maa I miss her', { action: 'ask_favour', person: 1, text: 'I miss you', reply: 'Shall I ask her?' }); await p.waitForURL(/\/voice/); await see('Say it in your own voice'); await shot('instead');
+    state.prism = ['task', 0.95, 0.03]; step('medicines get a second look, unclear words are asked again, and the cat opens the recorder for a message');
+  }
   if (!LIVE) { await p.goto(BASE); await p.waitForTimeout(500); await say('blah', { action: 'finish_quest', quest: 99, reply: 'Done!' }); await see('I did not catch that'); step('when she is not sure, she says so'); }
   await p.goto(BASE); await btn(/^Switch to Maa/).click(); await see('आप'); await p.goto(`${BASE}/settings`);
   await p.getByRole('radio', { name: 'Namaste' }).click(); await see('Sirf likhawat'); await p.waitForTimeout(400); await shot('letters-settings'); await p.goto(BASE); await see(/Maa/); await p.waitForTimeout(1500); await shot('letters-home');

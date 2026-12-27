@@ -5,7 +5,7 @@ export const STOPS: { text: string; by: string; to?: string; icon?: string; open
   { text: 'Meow, hello! This little garden belongs to you and {name}. When you two keep in touch, it grows.', by: 'Bulbul' },
   { text: 'Call {name} here. You each speak and hear your own language.', by: 'Saaras, Translate, Voice Cloning', to: '/call', open: '/call' },
   { text: 'Or leave a voice note. Just talk, and {name} gets it in their language.', by: 'Saaras, Translate, Bulbul', to: '/voice?auto=1', open: '/voice' },
-  { text: 'Need a small favour? Say it out loud and it becomes a quest.', by: 'Dictate, Token Factory', to: '/quest/new', open: '/quest/new' },
+  { text: 'Need a small favour? Say it out loud and it becomes a quest.', by: 'Dictate, Prism, Token Factory', to: '/quest/new', open: '/quest/new' },
   { text: 'Keep photos and stories here. Find them later in any language.', by: 'Embeddings', to: '/memories?add=1', open: '/memories' },
   { text: 'That is everything! If you ever need help, tap me at the top and just ask.', by: 'Dictate, Token Factory, Bulbul' },
 ];

@@ -167,16 +167,23 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
       return r.audios.join('');
     },
 
+    /** Sarvam Prism. Answers fixed questions about a text with probabilities. Nothing is generated. */
+    async decide(state: string, questions: object): Promise<Record<string, any>> {
+      const r = await post('/v2/systemone', { model: 'sarvam-prism', state, questions }, 5_000);
+      if (!r?.answers || typeof r.answers !== 'object') throw new AiError('ai_bad_response', 'answers missing');
+      return r.answers;
+    },
+
     /**
      * Structured output. Tries the primary model, then the fallback.
      * `sarvam-105b` is served on /v1; Token Factory models (DeepSeek and others) on /v2.
-     * The result is still untrusted: callers must validate it.
+     * The result is still untrusted: callers must validate it. `models` changes who is asked, and in what order.
      */
-    async structured(system: string, user: string, name: string, schema: object): Promise<unknown> {
+    async structured(system: string, user: string, name: string, schema: object, models?: string[]): Promise<unknown> {
       const primary = env('SARVAM_LLM_MODEL') || 'deepseekv4.1-flash-1017';
       const fallback = env('SARVAM_LLM_FALLBACK_MODEL') ?? 'sarvam-105b';
       let last: unknown;
-      for (const model of [...new Set([primary, fallback].filter(Boolean))]) {
+      for (const model of models ?? [...new Set([primary, fallback].filter(Boolean))]) {
         const own = model.startsWith('sarvam-');
         try {
           const r = await post(own ? '/v1/chat/completions' : '/v2/chat/completions', {

@@ -276,6 +276,16 @@
  "No, that is all": "Venda, ithraye ulloo",
  "All done!": "Ellam kazhinju!",
  "Shall we do the next thing?": "Adutha karyam cheyyamo?",
+ "That sounds like a message": "Ith oru sandesham pole thonnunnu",
+ "That sounds like a message. Say it in your own voice.": "Ith oru sandesham pole thonnunnu. Ith ningalude swantham shabdathil parayamo?",
+ "Would you like {name} to hear it in your own voice?": "{name} ith ningalude swantham shabdathil kelkkanamennaano?",
+ "Send it as a voice message": "Shabda sandeshamayi ayaykkuka",
+ "No, make it a quest": "Venda, ith oru karyamakkuka",
+ "I am not sure what you need": "Ningalkku enthaanu vendathennu enikku vyakthamayi manassilayilla",
+ "Say it again": "Veendum parayamo",
+ "This looks like it is about medicine or a doctor. Are the name, amount and time right?": "Ith marunninekkurichho doctorinekkurichho aanennu thonnunnu. Peru, alavu, samayam enniva shariyaano?",
+ "Yes, send it": "Athe, ayaykkuka",
+ "Change something": "Enthenkilum maattuka",
  "Meow, hello! This little garden belongs to you and {name}. When you two keep in touch, it grows.": "Myavoo, namaskaram! Ee cheriya poonthottam ningaludethum {name}ntethumanu. Ningal randuperum samsarichukondirunnal ithu valarum.",
  "Call {name} here. You each speak and hear your own language.": "Ivide ninnu {name}ne vilikkoo. Ningal randuperum swantham bhashayil samsarikukayum kelkkukayum cheyyum.",
  "Or leave a voice note. Just talk, and {name} gets it in their language.": "Allenkil oru voice message vidoo. Veruthe samsarichal mathi, {name}nu athu avarude bhashayil kittum.",
@@ -428,5 +438,6 @@
  "{name} answered: {x}": "{name} marupadi nalki: {x}",
  "Your quest is all done": "Ningalude kaaryam poorthiyaayi.",
  "A small hello goes a long way": "Oru cheriya hello mathi, valiya kaaryamaanathu.",
- "{name} would love to hear from you, whenever suits.": "{name} ningalude shabdam kelkkaan aagrahikkunnu, eppol soukaryamullappozhum."
+ "{name} would love to hear from you, whenever suits.": "{name} ningalude shabdam kelkkaan aagrahikkunnu, eppol soukaryamullappozhum.",
+ "Please check this first": "Aadyam ithonnu nokkoo"
 }

@@ -2,6 +2,7 @@
 // This function changes nothing. The recording is not stored.
 import { toBcp47 } from '../_shared/languages.ts';
 import { planPrompt, planSchema, SPOKEN, validatePlan, type Home } from '../_shared/helper-plan.ts';
+import { meaningOf } from '../_shared/meaning.ts';
 import { localParts } from '../_shared/quest-draft.ts';
 import { createSarvam } from '../_shared/sarvam.ts';
 import { env, HttpError, me, serve, spendQuota, uuid } from '../_shared/http.ts';
@@ -31,6 +32,13 @@ serve(async (body, db, token) => {
     quests: quests.map((q) => ({ id: q.id, title: q.title, from: name(q.created_by), accepted: q.status !== 'pending', due: q.due_date ? at(new Date(q.due_date)) : null })),
   };
   const plan = validatePlan(await sarvam.structured(planPrompt(home), text, 'plan', planSchema), home);
-  const audio = (plan.steps.length > 1 || SPOKEN.includes(plan.action)) && plan.reply ? await sarvam.speak(plan.reply, toBcp47(user.preferred_language)).catch(() => null) : null; // the words are on screen either way
+  // A second look at favours: "tell Kabir I miss him" is better said in their own voice than sent as a task.
+  let kept = false;
+  plan.steps = await Promise.all(plan.steps.map(async (s) => {
+    if (s.action !== 'ask_favour' || !s.person || (await meaningOf(sarvam, s.text!))?.kind !== 'message') return s;
+    kept = true; return { action: 'record_voice' as const, person: s.person, instead: true };
+  }));
+  if (kept) { Object.assign(plan, { text: undefined }, plan.steps[0]); }
+  const audio = !kept && (plan.steps.length > 1 || SPOKEN.includes(plan.action)) && plan.reply ? await sarvam.speak(plan.reply, toBcp47(user.preferred_language)).catch(() => null) : null; // the words are on screen either way
   return { ...plan, heard: text, audio };
 });

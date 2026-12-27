@@ -2,7 +2,7 @@
 //   { call_id, sound }   one spoken sentence: written down, translated, and spoken for the other person
 //   { call_id, prompts } things worth asking about, taken from what the two of them share
 import { NAMES, toBcp47 } from '../_shared/languages.ts';
-import { chatPrompt, chatSchema, validateChat, type Topic } from '../_shared/call-prompts.ts';
+import { chatPrompt, chatSchema, ENOUGH, validateChat, WRITERS, type ChatPrompt, type Topic } from '../_shared/call-prompts.ts';
 import { createSarvam, LANGUAGES } from '../_shared/sarvam.ts';
 import { admin, env, HttpError, me, serve, spendQuota, uuid, type Db } from '../_shared/http.ts';
 
@@ -67,5 +67,15 @@ async function prompts(db: Db, call: any, self: any, them: any) {
   if (!topics.length) return { prompts: [] };
   await spendQuota(db);
   const ask = chatPrompt({ me: self.display_name, them: them.display_name, language: NAMES[self.preferred_language] ?? 'English', topics });
-  return { prompts: validateChat(await createSarvam(env).structured(ask.system, ask.user, 'conversation', chatSchema), topics) };
+  const sarvam = createSarvam(env);
+  let best: ChatPrompt[] = [], failed: unknown;
+  for (const model of WRITERS) {
+    try {
+      const list = validateChat(await sarvam.structured(ask.system, ask.user, 'conversation', chatSchema, [model]), topics, self.preferred_language);
+      if (list.length > best.length) best = list;
+      if (best.length >= ENOUGH) break;
+    } catch (e) { failed = e; console.error('prompts', model, (e as Error).message); }
+  }
+  if (!best.length && failed) throw failed;
+  return { prompts: best };
 }

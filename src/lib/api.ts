@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
-import type { CatPlan, ChatPrompt, Draft, Family, LiveCall, Quest, Reward } from './types';
+import type { CatPlan, ChatPrompt, Meaning, Draft, Family, LiveCall, Quest, Reward } from './types';
 
 /** `code` is a key in the translations, so every failure has a human sentence. */
 export class AppError extends Error { code: string; constructor(code: string) { super(code); this.code = code; } }
@@ -98,7 +98,7 @@ export const api = {
   markRead: (ids?: string[]) => rpc('mark_notifications_read', { p_ids: ids ?? null }),
   registerPush: (token: string) => rpc('register_push_token', { p_token: token }),
   unregisterPush: (token: string) => rpc('unregister_push_token', { p_token: token }),
-  voiceToQuest: (family: string, input: { audio_path?: string; image_path?: string; text?: string }) => fn<{ transcript: string; draft: Draft; understood: boolean }>('voice-to-quest', { family_id: family, ...input }),
+  voiceToQuest: (family: string, input: { audio_path?: string; image_path?: string; text?: string }) => fn<{ transcript: string; draft: Draft; understood: boolean; meaning?: Meaning | null }>('voice-to-quest', { family_id: family, ...input }),
   /** What someone just said, tidied up. The recording is not kept. */
   dictate: async (family: string, path: string) => (await fn<{ transcript: string }>('voice-to-quest', { family_id: family, audio_path: path, words_only: true })).transcript,
   ownVoice: (id: string) => fn<{ audio: string; mime: string }>('own-voice', { message_id: id }).catch(instead('own_voice')),

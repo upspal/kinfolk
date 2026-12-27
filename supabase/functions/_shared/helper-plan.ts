@@ -4,7 +4,7 @@ import { AiError } from './sarvam.ts';
 
 export const SCREENS = ['home', 'quests', 'together', 'memories', 'garden', 'warmth', 'notifications', 'history', 'settings', 'me'] as const;
 export const ACTIONS = ['call', 'record_voice', 'ask_favour', 'save_memory', 'find_memory', 'accept_quest', 'finish_quest', 'bigger_text', 'playful_look', 'dark', 'light', 'language', 'english_letters', 'own_letters', 'open', 'answer', 'unsure'] as const;
-export type Step = { action: (typeof ACTIONS)[number]; person?: string; quest?: string; text?: string; screen?: string; language?: string };
+export type Step = { action: (typeof ACTIONS)[number]; person?: string; quest?: string; text?: string; screen?: string; language?: string; /** A message, not the task it was first taken for. */ instead?: boolean };
 /** The first step is also spread on top, for a page that was opened before the cat could do several things. */
 export type Plan = Step & { reply: string; steps: Step[] };
 export const MAX_STEPS = 5;

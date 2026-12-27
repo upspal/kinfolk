@@ -5,7 +5,7 @@
 import { createServer } from 'node:http';
 
 export const PORT = 9797;
-export const state = { polls: 0, fail: new Set<string>(), llm: null as unknown, calls: [] as { path: string; body: any }[], pushes: [] as any[] };
+export const state = { polls: 0, fail: new Set<string>(), llm: null as unknown, prism: ['task', 0.95, 0.03] as [string, number, number], calls: [] as { path: string; body: any }[], pushes: [] as any[] };
 
 export function start() {
   const server = createServer(async (req, res) => {
@@ -62,6 +62,12 @@ export function start() {
       if (!body.text || body.text.length > 2500 || !body.language_code || body.target_language_code) return bad('text');
       if (body.model !== 'bulbul:v4-flash' || !/^[a-z]+_[a-z]+_[a-z_]+$/.test(body.speaker)) return bad('speaker'); // speakers are model-specific
       return send(200, { audios: [Buffer.from('mp3').toString('base64')] });
+    }
+    if (path === '/v2/systemone') {
+      const q = body.questions;
+      if (body.model !== 'sarvam-prism' || typeof body.state !== 'string' || q?.kind?.type !== 'choice' || Object.keys(q.kind.criteria).length < 2 || q?.health?.type !== 'noul' || !q.health.instructions) return bad('questions');
+      const [choice, p, noul] = state.prism;
+      return send(200, { model: body.model, answers: { kind: { type: 'choice', choice, confidence: p, probabilities: { task: 0, message: 0, neither: 0, [choice]: p } }, health: { type: 'noul', noul } }, usage: { input_tokens: 148, output_tokens: 0 } });
     }
     if (path === '/v1/chat/completions' || path === '/v2/chat/completions') {
       if (path[2] === '1' && !body.model.startsWith('sarvam-105b')) return bad('model');

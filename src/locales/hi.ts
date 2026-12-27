@@ -51,6 +51,10 @@ export const hi: Record<string, string> = {
   'This deletes your profile, photos, voice messages and quests for everyone. It cannot be undone.': 'इससे आपकी प्रोफ़ाइल, तस्वीरें, आवाज़ के संदेश और काम सबके लिए मिट जाएँगे। इन्हें वापस नहीं लाया जा सकता।',
   'Which letters?': 'कौन से अक्षर?', 'Only the writing changes. You still speak and listen in your own language.': 'सिर्फ़ लिखावट बदलती है। बोलना और सुनना आपकी अपनी भाषा में ही रहेगा।',
   'Yes, do all of it': 'हाँ, सब कर दो', 'Yes, do it': 'हाँ, कर दो', 'No, that is all': 'नहीं, बस इतना ही', 'All done!': 'सब हो गया!', 'Shall we do the next thing?': 'अब अगला काम करें?',
+  // Prism: a message or a task, and medicines
+  'That sounds like a message': 'यह तो संदेश लगता है', 'That sounds like a message. Say it in your own voice.': 'यह तो संदेश लगता है। इसे अपनी आवाज़ में कहिए।', 'Would you like {name} to hear it in your own voice?': 'क्या {name} इसे आपकी अपनी आवाज़ में सुनें?',
+  'Send it as a voice message': 'आवाज़ का संदेश बनाकर भेजें', 'No, make it a quest': 'नहीं, इसे काम बनाएँ', 'I am not sure what you need': 'ठीक से समझ नहीं आया', 'Say it again': 'फिर से बोलें', 'Please check this first': 'पहले इसे जाँच लें',
+  'This looks like it is about medicine or a doctor. Are the name, amount and time right?': 'यह दवा या डॉक्टर के बारे में लगता है। क्या नाम, मात्रा और समय सही हैं?', 'Yes, send it': 'हाँ, भेज दें', 'Change something': 'कुछ बदलें',
   // The garden cat's tutorial
   'Meow, hello! This little garden belongs to you and {name}. When you two keep in touch, it grows.': 'म्याऊँ, नमस्ते! यह छोटा सा बगीचा आपका और {name} का है। जब आप दोनों बातें करते रहते हैं, तो यह खिलता है।',
   'Call {name} here. You each speak and hear your own language.': 'यहाँ से {name} को कॉल करें। दोनों अपनी-अपनी भाषा में बोलें और सुनें।',

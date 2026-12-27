@@ -19,13 +19,14 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 | When | Product |
 |---|---|
 | **A family call where each person speaks, and hears, their own language**, with live captions | Saaras, Sarvam Translate, then Voice Cloning or Bulbul, sentence by sentence |
-| During that call, questions worth asking appear, taken from the two people's own quests, memories and messages | DeepSeek on Token Factory |
+| During that call, questions worth asking appear, taken from the two people's own quests, memories and messages | Sarvam 105B, with DeepSeek on Token Factory as backup |
 | Someone photographs a handwritten shopping list or a prescription, and it becomes a checklist | Document AI (Sarvam Vision) |
 | A one-minute tutorial from the same cat, spoken in all ten languages, with a skip button | Written with Token Factory, recorded once with Bulbul |
 | **The garden cat**: tap her on any main screen, say what you want in your own words ("call Kabir", "make the text bigger", "what do I have to do today?"), or several things in one breath, and she does the tapping. She asks before anything is sent or changed | Dictate, DeepSeek on Token Factory, Bulbul |
 | A parent speaks a request in any of the ten languages, or a mix, and changes their mind halfway ("tomorrow, no, Saturday") | Dictate, with Saaras as backup |
 | A voice message is written down exactly as it was said | Saaras (speech to text) |
 | The words become a quest with a day, time and checklist | DeepSeek on Sarvam's Token Factory, with Sarvam 105B as backup |
+| **"I miss you" is not a chore**: if a spoken request sounds like a message, the app offers to send it in the person's own voice. If it is about medicine or a doctor, it asks them to check the details first | Sarvam Prism |
 | A voice message is read in the other person's language | Sarvam Translate, with Mayura as backup |
 | **Hinglish, and the same for all nine languages**: one switch writes everything in English letters ("Aaj tumhari bahut yaad aayi") while people still speak and hear their own language | The app's text by Token Factory, checked by sound; family messages converted on the phone |
 | "Listen" on any quest or message | Bulbul (text to speech), with a native voice for each language |

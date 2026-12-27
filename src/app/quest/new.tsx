@@ -5,9 +5,10 @@ import { View } from 'react-native';
 import { api, AppError, upload } from '@/lib/api';
 import { useT, when } from '@/lib/i18n';
 import { useFamily, useRules } from '@/lib/session';
-import type { Category, Difficulty, Draft } from '@/lib/types';
+import { handOver } from '@/lib/handoff';
+import type { Category, Difficulty, Draft, Meaning } from '@/lib/types';
 import { useTheme } from '@/theme';
-import { Btn, Chip, Choice, Field, IconBtn, Panel, Screen, Txt, useAction, useToast } from '@/ui';
+import { Btn, Chip, Choice, Field, IconBtn, Panel, Screen, Sheet, Txt, useAction, useToast } from '@/ui';
 import { CATEGORY, DIFFICULTY, pickPhoto } from '@/ui/bits';
 import { Recorder } from '@/ui/Recorder';
 import { Icon } from '@/world/Pixel';
@@ -18,16 +19,20 @@ const evening = () => { const d = inDays(0, 18); return d.getTime() > Date.now()
 
 export default function NewQuest() {
   const t = useTheme(), { t: tr, locale } = useT(), { id: home, me, family, others, partner } = useFamily(), rules = useRules().data, qc = useQueryClient(), toast = useToast(), { busy, run } = useAction();
-  const [step, setStep] = useState<'say' | 'thinking' | 'reading' | 'form'>('say'), [d, setD] = useState<Draft>(EMPTY), [heard, setHeard] = useState<{ text: string; understood: boolean; read?: boolean } | null>(null);
+  const [step, setStep] = useState<'say' | 'thinking' | 'reading' | 'ask' | 'form'>('say'), [d, setD] = useState<Draft>(EMPTY), [heard, setHeard] = useState<{ text: string; understood: boolean; read?: boolean } | null>(null);
   const [to, setTo] = useState(partner?.id ?? ''), [when_, setWhen] = useState('none'), [item, setItem] = useState('');
   const [confirm, setConfirm] = useState(false), [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly'>('none'), [photo, setPhoto] = useState<string | null>(null), [more, setMore] = useState(false);
+  const [meaning, setMeaning] = useState<Meaning | null>(null), [clip, setClip] = useState<{ uri: string; seconds: number } | null>(null), [check, setCheck] = useState(false);
+  const got = (r: Awaited<ReturnType<typeof api.voiceToQuest>>, read = false) => {
+    setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood, read }); setMeaning(r.meaning ?? null);
+    setStep(r.meaning && r.meaning.kind !== 'task' ? 'ask' : 'form');
+  };
   const up = (x: Partial<Draft>) => setD((v) => ({ ...v, ...x }));
-  const spoke = (uri: string) => run('say', async () => {
-    setStep('thinking');
+  const spoke = (uri: string, seconds: number) => run('say', async () => {
+    setStep('thinking'); setClip({ uri, seconds });
     try {
       const path = await upload(uri, home!, me.id, 'm4a');
-      const r = await api.voiceToQuest(home!, { audio_path: path });
-      setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood }); setStep('form');
+      got(await api.voiceToQuest(home!, { audio_path: path }));
     } catch (e) { setStep(e instanceof AppError && ['ai_not_configured', 'daily_ai_limit'].includes(e.code) ? 'form' : 'say'); throw e; }
   });
   // The cat may bring the words along.
@@ -38,9 +43,8 @@ export default function NewQuest() {
     run('say', async () => {
       setStep('thinking');
       try {
-        const r = await api.voiceToQuest(home, { text: String(say) });
-        setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood });
-      } catch (e) { up({ title: String(say).slice(0, 120) }); throw e; } finally { setStep('form'); }
+        got(await api.voiceToQuest(home, { text: String(say) }));
+      } catch (e) { up({ title: String(say).slice(0, 120) }); setStep('form'); throw e; }
     });
   }, [say, home]); // eslint-disable-line react-hooks/exhaustive-deps
   const snap = (from: 'camera' | 'library') => run(`snap-${from}`, async () => {
@@ -49,7 +53,7 @@ export default function NewQuest() {
     setStep('reading');
     try {
       const r = await api.voiceToQuest(home!, { image_path: await upload(uri, home!, me.id, 'jpg') });
-      setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood, read: true }); setPhoto(uri); setStep('form');
+      setPhoto(uri); got(r, true);
     } catch (e) { setStep(e instanceof AppError && ['ai_not_configured', 'daily_ai_limit'].includes(e.code) ? 'form' : 'say'); throw e; }
   });
   const dates: Record<string, Date | null> = { none: null, today: evening(), tomorrow: inDays(1, 18), d3: inDays(3, 18), week: inDays(7, 18), heard: d.due_date ? new Date(d.due_date) : null };
@@ -63,6 +67,17 @@ export default function NewQuest() {
   });
   const add = () => { if (item.trim()) { up({ objectives: [...d.objectives, item.trim()].slice(0, 20) }); setItem(''); } };
 
+  const them = others.find((o) => o.id === to) ?? partner, asVoice = () => { if (clip) handOver(clip); router.replace(`/voice?to=${them?.id ?? ''}`); };
+  // Prism thinks this is not something to be done. It may be wrong, so going on is always one tap away.
+  if (step === 'ask') return (
+    <Screen title={tr(meaning?.kind === 'message' ? 'That sounds like a message' : 'I am not sure what you need')}>
+      <Panel fill={t.c.soft}><Txt size="xs" bold color={t.c.muted}>{tr('You said')}</Txt><Txt>{heard?.text}</Txt></Panel>
+      {meaning?.kind === 'message' && them ? <><Txt>{tr('Would you like {name} to hear it in your own voice?', { name: them.display_name })}</Txt><Btn big icon="mic" label={tr('Send it as a voice message')} onPress={asVoice} /></>
+        : <Btn big icon="mic" label={tr('Say it again')} onPress={() => { setMeaning(null); setStep('say'); }} />}
+      <Btn kind="plain" icon="scroll" label={tr('No, make it a quest')} onPress={() => setStep('form')} />
+      <Txt size="xs" center color={t.c.muted}>{tr('Powered by {x}', { x: 'Sarvam Prism' })}</Txt>
+    </Screen>
+  );
   if (step !== 'form') return (
     <Screen title={tr('What do you need?')}>
       {step !== 'say' ? <View style={{ paddingVertical: 60, gap: 16 }}><Txt center display size="lg">{tr(step === 'reading' ? 'Reading your list...' : 'Making a quest from your words...')}</Txt></View> : <>
@@ -75,7 +90,14 @@ export default function NewQuest() {
     </Screen>
   );
   return (
-    <Screen title={tr(heard ? 'Is this right?' : 'New quest')} footer={<Btn big icon="letter" label={tr('Send quest')} disabled={!d.title.trim() || !partner} busy={busy === 'send'} onPress={send} />}>
+    <Screen title={tr(heard ? 'Is this right?' : 'New quest')} footer={<Btn big icon="letter" label={tr('Send quest')} disabled={!d.title.trim() || !partner} busy={busy === 'send'} onPress={() => (meaning?.health ? setCheck(true) : send())} />}>
+      <Sheet open={check} onClose={() => setCheck(false)} title={tr('Please check this first')}>
+        <Txt>{tr('This looks like it is about medicine or a doctor. Are the name, amount and time right?')}</Txt>
+        <Panel fill={t.c.soft}><Txt bold size="lg">{d.title}</Txt>{d.description ? <Txt>{d.description}</Txt> : null}{[...d.objectives, item.trim()].filter(Boolean).map((o, i) => <Txt key={i}>• {o}</Txt>)}<Txt bold>{dates[when_] ? when(dates[when_]!.toISOString(), tr, locale) : tr('No deadline')}</Txt></Panel>
+        <Btn big icon="check" label={tr('Yes, send it')} busy={busy === 'send'} onPress={() => { setCheck(false); send(); }} />
+        <Btn kind="plain" label={tr('Change something')} onPress={() => setCheck(false)} />
+        <Txt size="xs" center color={t.c.muted}>{tr('Powered by {x}', { x: 'Sarvam Prism' })}</Txt>
+      </Sheet>
       {heard ? <Panel fill={t.c.soft}><Txt size="xs" bold color={t.c.muted}>{tr(heard.read ? 'On your list' : 'You said')}</Txt><Txt>{heard.text}</Txt>{heard.understood ? null : <Txt size="sm" bold style={{ marginTop: 6 }}>{tr('We kept your words as they are. Please check the details.')}</Txt>}</Panel>
         : <Btn kind="warm" icon="mic" label={tr('Say it')} onPress={() => setStep('say')} />}
       <Field label={tr('Quest title')} value={d.title} onChangeText={(title) => up({ title })} placeholder={tr('Buy vegetables')} maxLength={120} />

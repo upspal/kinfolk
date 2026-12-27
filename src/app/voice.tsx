@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { api, upload } from '@/lib/api';
+import { takeOver } from '@/lib/handoff';
 import { useSound } from '@/lib/audio';
 import { useT } from '@/lib/i18n';
 import { useFamily } from '@/lib/session';
@@ -13,7 +14,7 @@ import { Recorder } from '@/ui/Recorder';
 export default function Voice() {
   const { auto, ritual, title, to: whom } = useLocalSearchParams<{ auto?: string; ritual?: string; title?: string; to?: string }>();
   const { t } = useT(), { me, family, others, partner } = useFamily(), qc = useQueryClient(), { busy, run } = useAction(), sound = useSound('preview');
-  const [clip, setClip] = useState<{ uri: string; seconds: number } | null>(null), [to, setTo] = useState(whom ?? partner?.id ?? ''), [again, setAgain] = useState(false);
+  const [clip, setClip] = useState<{ uri: string; seconds: number } | null>(takeOver), [to, setTo] = useState(whom ?? partner?.id ?? ''), [again, setAgain] = useState(false);
   if (!partner) return <Screen title={t('Voice')}><Empty icon="mic" text={t('Share this code. Your garden starts growing when they arrive.')} /></Screen>;
   const target = others.find((o) => o.id === to) ?? partner;
   const send = () => run('send', async () => {

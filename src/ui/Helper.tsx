@@ -73,7 +73,7 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
     try {
       const p = await api.askCat(family!.id, input), list = (p.steps ?? [p]).filter((s) => known[s.action]?.(s));
       if (!here.current) return; // closed while she was thinking: do nothing
-      if (list.length === 1 && OPENS.includes(list[0].action) && list[0].action !== 'call') { toast(p.reply); go(await route(list[0]), []); return; }
+      if (list.length === 1 && OPENS.includes(list[0].action) && list[0].action !== 'call') { toast(list[0].instead ? tr('That sounds like a message. Say it in your own voice.') : p.reply); go(await route(list[0]), []); return; }
       // What changes at once comes first, then the screens to visit. A call goes last: it takes the longest.
       const place = (s: CatStep) => Math.max(0, OPENS.indexOf(s.action) < 0 ? 0 : s.action === 'call' ? 2 : 1);
       setSteps([...list].sort((a, b) => place(a) - place(b))); setPlan(p); setState('ask'); setTyped('');
@@ -93,7 +93,7 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
   const again = () => { stopSound(); setPlan(null); setSteps([]); setDone(0); setBad(''); setTurn(turn + 1); };
   const examples = [others[0] && tr('Call {name}', { name: others[0].display_name }), tr('What do I have to do today?'), tr('Make the text bigger')].filter(Boolean) as string[];
   const offers = steps.map((s) => known[s.action]?.(s)).filter((x) => x !== undefined), waiting = !plan && steps.length > 0;
-  const line = state === 'thinking' ? tr('Let me see...') : bad || (plan ? plan.reply || tr('I did not catch that. Try saying it another way.') : waiting ? tr('Shall we do the next thing?') : tr('Tell me what you want, in your own words.'));
+  const line = state === 'thinking' ? tr('Let me see...') : bad || (plan ? (steps.some((s) => s.instead) ? tr('That sounds like a message. Say it in your own voice.') : plan.reply) || tr('I did not catch that. Try saying it another way.') : waiting ? tr('Shall we do the next thing?') : tr('Tell me what you want, in your own words.'));
   return (
     <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 560 }} contentContainerStyle={{ gap: t.gap, paddingVertical: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
@@ -111,7 +111,7 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
         <View style={{ gap: 8 }}>{examples.map((x) => <Btn key={x} kind="plain" label={x} onPress={() => ask({ text: x })} />)}</View>
         <Field label={tr('Type it')} value={typed} onChangeText={setTyped} maxLength={300} returnKeyType="send" onSubmitEditing={() => { if (typed.trim().length > 1) ask({ text: typed }); }} />
       </>}
-      <Txt size="xs" center color={t.c.muted}>{tr('Powered by {x}', { x: 'Sarvam Dictate, Token Factory, Bulbul' })}</Txt>
+      <Txt size="xs" center color={t.c.muted}>{tr('Powered by {x}', { x: 'Sarvam Dictate, Token Factory, Prism, Bulbul' })}</Txt>
     </ScrollView>
   );
 }

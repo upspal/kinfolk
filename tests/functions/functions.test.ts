@@ -7,8 +7,9 @@ let stop: () => void;
 before(async () => { stop = await start(); });
 after(async () => { stop(); await db.end(); });
 const good = { title: 'Pick up medicines', description: 'A little care on the way home.', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] };
-beforeEach(async () => { state.fail.clear(); state.calls = []; state.llm = good; await sql('delete from private.ai_usage'); await sql('delete from private.ai_daily'); });
+beforeEach(async () => { state.fail.clear(); state.calls = []; state.llm = good; state.prism = ['task', 0.95, 0.03]; await sql('delete from private.ai_usage'); await sql('delete from private.ai_daily'); });
 
+const writers = () => state.calls.map((c) => c.path).filter((x) => x.includes('/chat/'));
 async function call(p: Person, fn: string, body: object) {
   const token = (await p.c.auth.getSession()).data.session!.access_token;
   const r = await fetch(`${env.FUNCTIONS_URL}/${fn}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -37,10 +38,31 @@ test('if DeepSeek on Token Factory fails, sarvam-105b answers; if both fail, the
   state.fail.add('/v2/chat/completions');
   let r = await call(mum, 'voice-to-quest', { family_id: family.id, text: 'please recharge my phone' });
   assert.equal(r.body.understood, true);
-  assert.deepEqual(state.calls.map((c) => c.path), ['/v2/chat/completions', '/v1/chat/completions']);
+  assert.deepEqual(writers(), ['/v2/chat/completions', '/v1/chat/completions']);
   state.fail.add('/v1/chat/completions');
   r = await call(mum, 'voice-to-quest', { family_id: family.id, text: 'please recharge my phone' });
   assert.deepEqual([r.status, r.body.understood, r.body.draft.title, r.body.draft.category], [200, false, 'please recharge my phone', 'errand']);
+});
+
+test('Prism says whether it is a message and about medicine; unsure or unreachable, nothing changes', async () => {
+  const { mum, kid, family } = await pair(), say = async (text: string) => (await call(mum, 'voice-to-quest', { family_id: family.id, text })).body;
+  assert.deepEqual((await say('bring milk')).meaning, { kind: 'task', health: false });
+  assert.deepEqual(state.calls.filter((c) => c.path === '/v2/systemone').map((c) => c.body.state), ['bring milk']);
+  state.prism = ['message', 0.93, 0.91]; const r = await say('The doctor says all is well');
+  assert.deepEqual([r.meaning, r.understood, r.draft.title], [{ kind: 'message', health: true }, true, 'Pick up medicines'], 'the draft is still there if they want a quest');
+  state.prism = ['neither', 0.6, 0.5]; assert.deepEqual((await say('call me when you are free')).meaning, { kind: 'task', health: true }, 'not sure enough to interrupt');
+  state.prism = ['delete_everything', 1, 0]; assert.equal((await say('hello')).meaning.kind, 'task');
+  state.prism = ['message', 0.99, 0.02];
+  const image_path = await upload(mum, family.id, 'jpg', 'image/jpeg', new Uint8Array(2000));
+  assert.equal((await call(mum, 'voice-to-quest', { family_id: family.id, image_path })).body.meaning.kind, 'task', 'a photographed list is never a message');
+  // The cat looks twice at favours too.
+  const none = { person: 0, quest: 0, text: '', screen: 'none', language: 'none' };
+  state.llm = { reply: 'Shall I ask her?', steps: [{ ...none, action: 'ask_favour', person: 1, text: 'I miss you' }] };
+  let cat = (await call(mum, 'helper', { family_id: family.id, text: 'tell Kabir I miss him' })).body;
+  assert.deepEqual([cat.action, cat.person, cat.text, cat.audio, cat.steps], ['record_voice', kid.id, undefined, null, [{ action: 'record_voice', person: kid.id, instead: true }]]);
+  state.fail.add('/v2/systemone');
+  cat = (await call(mum, 'helper', { family_id: family.id, text: 'tell Kabir I miss him' })).body; assert.equal(cat.action, 'ask_favour');
+  state.llm = good; const down = await say('bring milk'); assert.deepEqual([down.meaning, down.understood], [null, true]);
 });
 
 test('outsiders and other people\'s recordings are refused', async () => {
@@ -275,6 +297,12 @@ test('call prompts come from what the two share, never from a surprise or anothe
   state.llm = { prompts: [{ note: 2, question: 'Maa, what colour is the hibiscus?' }, { note: 9, question: 'Made up' }, { note: 1, question: 'See https://evil.example' }, { note: 1, question: 'How is the tulsi?' }] };
   const r = await call(kid, 'live-call', { call_id: id, prompts: true });
   assert.deepEqual(r.body.prompts, [{ text: 'Maa, what colour is the hibiscus?', kind: 'memory' }, { text: 'How is the tulsi?', kind: 'quest' }]);
+  assert.equal(state.calls.find((c) => /completions/.test(c.path))!.body.model, 'sarvam-105b', 'Sarvam 105B is asked first');
+  // Questions in the wrong script are thrown away, and the other model is asked.
+  await ok(kid.c.from('users').update({ preferred_language: 'te' }).eq('id', kid.id).select()); state.calls = [];
+  state.llm = { prompts: [{ note: 1, question: 'घुटने का दर्द कैसा है?' }, { note: 1, question: 'తులసి ఎలా ఉంది?' }] };
+  assert.deepEqual((await call(kid, 'live-call', { call_id: id, prompts: true })).body.prompts.map((p: any) => p.text), ['తులసి ఎలా ఉంది?']);
+  assert.deepEqual(state.calls.map((c) => c.body.model), ['sarvam-105b', 'deepseekv4.1-flash-1017']);
   const notes = state.calls.at(-1)!.body.messages[1].content;
   assert.match(notes, /tulsi/); assert.match(notes, /hibiscus/); assert.doesNotMatch(notes, /secret|surprise/i);
 });

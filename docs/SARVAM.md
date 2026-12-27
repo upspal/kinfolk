@@ -9,7 +9,8 @@ Contracts were checked on 25 December 2026 against Sarvam's OpenAPI spec (https:
 | Instant Voice Cloning | `POST /voices/clone` | The message itself as `ref_audio` | Speaking a translation in a voice like the sender's |
 | Embeddings | `POST /v2/embeddings` | `embeddinggemma-2` | Searching memories by meaning |
 | Token Factory | `POST /v2/chat/completions` | `deepseekv4.1-flash-1017`, JSON schema output | Turning a request into a quest draft, and a request to the garden cat into one of the app's own actions |
-| Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b` | Fallback if DeepSeek fails |
+| Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b` | Questions to ask during a call, in the caller's language; fallback if DeepSeek fails elsewhere |
+| Sarvam Prism | `POST /v2/systemone` | `sarvam-prism`, two fixed questions | Telling a message from a task, and spotting medicines and appointments |
 | Sarvam Translate | `POST /translate` | `sarvam-translate:v1` | Voice messages and quests across languages |
 | Mayura | `POST /translate` | `mayura:v1` | Romanised Hindi (automatic language detection) and fallback |
 | Document AI | `POST /doc-ai/v1/job/parse`, then status and results | Sarvam Vision, `mixed` content | Photographed lists and prescriptions |
@@ -26,6 +27,21 @@ This speaks a Hindi request with Bulbul, transcribes it with Saaras, translates 
 ## Why these defaults
 
 A small live check on 25 December 2026 (8 requests, 3 runs each) decided them. DeepSeek read all 24 deadlines correctly and `sarvam-105b` 21, sometimes inventing a time. Mayura garbled mixed Hindi-English sentences that `sarvam-translate` handled. Both model choices can be changed with environment variables. The language model only names the day; code works out the date.
+
+**Call questions.** On 27 December 2026 both models wrote five questions from the same notes, twice in each of ten languages (100 questions each). `sarvam-105b` was in the right script every time except for stray Hindi letters in up to 2 of 10 Punjabi questions, with a median of about 1 second. DeepSeek took 2 to 3 seconds and answered in Hindi for Telugu and Kannada (all 20), and in Hindi for Marathi in the samples read. So `sarvam-105b` writes them, lines with another language's letters are dropped, and DeepSeek steps in if fewer than three are left.
+
+## Prism: what did they mean?
+
+Once a request is written down, `_shared/meaning.ts` asks Prism two fixed questions, at the same time as the quest is being drafted: is this a task, a message or neither, and is it about medicine or a health appointment? Prism returns a probability for each answer and writes no text.
+
+- **A message, at least 80% sure:** the app offers to send the recording as a voice message. "No, make it a quest" is always there.
+- **Neither, at least 80% sure:** the app offers to listen again.
+- **Medicine, at least 50% likely:** the app shows the details once more before sending. A needless check costs one tap, so the bar is lower.
+- **Anything else, or Prism unreachable:** the quest form opens as usual.
+
+The garden cat uses the same check on favours, so "tell Kabir I miss him" opens the voice recorder. Prism never creates, sends or rewards anything.
+
+In a live check on 27 December 2026 with 30 short sentences written for it, in nine Indian languages, English and Hinglish, 27 of the 28 with a clear answer were sorted correctly, no task was mistaken for a message, and 29 of 30 health answers were right (it missed a physiotherapy reminder). The median was about 0.4 seconds. These are the project's own sentences, not a benchmark.
 
 ## Languages
 

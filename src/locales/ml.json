@@ -276,6 +276,16 @@
  "No, that is all": "വേണ്ട, ഇത്രയേ ഉള്ളൂ",
  "All done!": "എല്ലാം കഴിഞ്ഞു!",
  "Shall we do the next thing?": "അടുത്ത കാര്യം ചെയ്യാമോ?",
+ "That sounds like a message": "ഇത് ഒരു സന്ദേശം പോലെ തോന്നുന്നു",
+ "That sounds like a message. Say it in your own voice.": "ഇത് ഒരു സന്ദേശം പോലെ തോന്നുന്നു. ഇത് നിങ്ങളുടെ സ്വന്തം ശബ്ദത്തിൽ പറയാമോ?",
+ "Would you like {name} to hear it in your own voice?": "{name} ഇത് നിങ്ങളുടെ സ്വന്തം ശബ്ദത്തിൽ കേൾക്കണമെന്നാണോ?",
+ "Send it as a voice message": "ശബ്ദ സന്ദേശമായി അയയ്ക്കുക",
+ "No, make it a quest": "വേണ്ട, ഇത് ഒരു കാര്യമാക്കുക",
+ "I am not sure what you need": "നിങ്ങൾക്ക് എന്താണ് വേണ്ടതെന്ന് എനിക്ക് വ്യക്തമായി മനസ്സിലായില്ല",
+ "Say it again": "വീണ്ടും പറയാമോ",
+ "This looks like it is about medicine or a doctor. Are the name, amount and time right?": "ഇത് മരുന്നിനെക്കുറിച്ചോ ഡോക്ടറെക്കുറിച്ചോ ആണെന്ന് തോന്നുന്നു. പേര്, അളവ്, സമയം എന്നിവ ശരിയാണോ?",
+ "Yes, send it": "അതെ, അയയ്ക്കുക",
+ "Change something": "എന്തെങ്കിലും മാറ്റുക",
  "Meow, hello! This little garden belongs to you and {name}. When you two keep in touch, it grows.": "മ്യാവൂ, നമസ്കാരം! ഈ ചെറിയ പൂന്തോട്ടം നിങ്ങളുടെതും {name}ന്റെതുമാണ്. നിങ്ങൾ രണ്ടുപേരും സംസാരിച്ചുകൊണ്ടിരുന്നാൽ ഇത് വളരും.",
  "Call {name} here. You each speak and hear your own language.": "ഇവിടെ നിന്ന് {name}നെ വിളിക്കൂ. നിങ്ങൾ രണ്ടുപേരും സ്വന്തം ഭാഷയിൽ സംസാരിക്കുകയും കേൾക്കുകയും ചെയ്യും.",
  "Or leave a voice note. Just talk, and {name} gets it in their language.": "അല്ലെങ്കിൽ ഒരു വോയ്സ് മെസ്സേജ് വിടൂ. വെറുതെ സംസാരിച്ചാൽ മതി, {name}ന് അത് അവരുടെ ഭാഷയിൽ കിട്ടും.",
@@ -428,5 +438,6 @@
  "{name} answered: {x}": "{name} മറുപടി നൽകി: {x}",
  "Your quest is all done": "നിങ്ങളുടെ കാര്യം പൂർത്തിയായി",
  "A small hello goes a long way": "ഒരു ചെറിയ ഹലോ മതി, വലിയ കാര്യമാണത്",
- "{name} would love to hear from you, whenever suits.": "{name} നിങ്ങളുടെ ശബ്ദം കേൾക്കാൻ ആഗ്രഹിക്കുന്നു, എപ്പോൾ സൗകര്യമുള്ളപ്പോഴും."
+ "{name} would love to hear from you, whenever suits.": "{name} നിങ്ങളുടെ ശബ്ദം കേൾക്കാൻ ആഗ്രഹിക്കുന്നു, എപ്പോൾ സൗകര്യമുള്ളപ്പോഴും.",
+ "Please check this first": "ആദ്യം ഇതൊന്ന് നോക്കൂ"
 }

@@ -3,6 +3,7 @@
 import { toBcp47 } from '../_shared/languages.ts';
 import { createSarvam } from '../_shared/sarvam.ts';
 import { basicDraft, localParts, questPrompt, questSchema, validateDraft } from '../_shared/quest-draft.ts';
+import { meaningOf } from '../_shared/meaning.ts';
 import { env, HttpError, me, serve, spendQuota, uuid } from '../_shared/http.ts';
 
 serve(async (body, db, token) => {
@@ -30,15 +31,17 @@ serve(async (body, db, token) => {
     if (text.length < 2) throw new HttpError(422, imagePath ? 'nothing_read' : 'nothing_heard');
     if (body.words_only === true) return { transcript: text.slice(0, 500) }; // a spoken memory caption
 
+    // Asked side by side with the draft, so nobody waits longer. A photographed list is never a message.
+    const asked = meaningOf(sarvam, text).then((m) => (m && imagePath ? { ...m, kind: 'task' as const } : m));
     const now = new Date();
     const { local, weekday } = localParts(now, family.timezone);
     try {
       const raw = await sarvam.structured(
         questPrompt({ language: user.preferred_language, localNow: local, weekday }), text, 'family_quest', questSchema);
-      return { transcript: text, draft: validateDraft(raw, { now, timezone: family.timezone }), understood: true, language: toBcp47(user.preferred_language) };
+      return { transcript: text, draft: validateDraft(raw, { now, timezone: family.timezone }), understood: true, meaning: await asked, language: toBcp47(user.preferred_language) };
     } catch (e) {
       console.error('extraction failed, returning the plain transcript', (e as Error).message);
-      return { transcript: text, draft: basicDraft(text), understood: false };
+      return { transcript: text, draft: basicDraft(text), understood: false, meaning: await asked };
     }
   } finally {
     if (audioPath) await db.remove(audioPath).catch(() => {}); // spoken requests are not kept
