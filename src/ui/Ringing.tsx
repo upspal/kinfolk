@@ -15,14 +15,14 @@ export function Ringing() {
   // Live updates bring a call at once. Asking again notices when it has stopped ringing.
   const q = useQuery({ queryKey: ['ringing', me.id], queryFn: api.ringing, staleTime: 0, refetchInterval: (x) => (x.state.data ? 5_000 : 20_000) });
   const call = q.data, from = members.find((m) => m.id === call?.caller_id);
-  if (!call || path.startsWith('/live/')) return null;
+  if (!call || !from || path.startsWith('/live/')) return null;
   const clear = () => qc.setQueryData(['ringing', me.id], null);
   return (
     <View accessibilityRole="alert" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, backgroundColor: 'rgba(12,16,30,0.6)', justifyContent: 'center', padding: 20, paddingTop: inset.top + 20 }}>
       <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center' }}>
         <Panel fill={t.c.card}>
           <View style={{ alignItems: 'center', gap: 10, paddingVertical: 10 }}>
-            {from ? <Avatar avatar={from.avatar_key} accessory={from.accessory_key} scale={8} /> : null}
+            <Avatar avatar={from.avatar_key} accessory={from.accessory_key} scale={8} />
             <Txt role="header" display size="xl" center>{tr('{name} is calling', { name: nameOf(call.caller_id) })}</Txt>
           </View>
           <Btn big icon="phone" label={tr('Pick up')} busy={busy === 'yes'} onPress={() => run('yes', async () => {

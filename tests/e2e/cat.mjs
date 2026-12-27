@@ -35,7 +35,7 @@ try {
   step('three things asked in one breath all happen, one after another');
   await say('tell Maa to call the plumber', { action: 'ask_favour', text: 'Maa, please call the plumber', reply: 'Let us write that down.', title: 'Call the plumber', description: '', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] }); // one answer for both questions
   await see('Is this right?'); await shot('favour'); await p.goto(BASE);
-  await say('call Maa', { action: 'call', person: 1, reply: 'Shall I call Maa?' }); await btn('No, something else').waitFor(); await p.getByRole('button', { name: 'Call Maa', exact: true }).last().click(); await see('Calling Maa'); await btn('Stop calling').click();
+  await say('call Maa', { action: 'call', person: 1, reply: 'Shall I call Maa?' }); await btn('No, something else').waitFor(); await p.getByRole('button', { name: 'Call Maa', exact: true }).last().click(); await see('Calling Maa'); await Promise.all([p.waitForResponse((r) => r.url().includes('end_live_call') && r.request().method() === 'POST'), btn('Stop calling').click()]);
   step('a favour becomes a quest to check, and a call starts after a yes');
   if (!LIVE) { await p.goto(BASE); await p.waitForTimeout(500); await say('blah', { action: 'finish_quest', quest: 99, reply: 'Done!' }); await see('I did not catch that'); step('when she is not sure, she says so'); }
   await p.goto(BASE); await btn(/^Switch to Maa/).click(); await see('आप'); await p.goto(`${BASE}/settings`);
