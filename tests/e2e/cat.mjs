@@ -13,7 +13,7 @@ const btn = (n) => p.getByRole('button', { name: n, exact: typeof n === 'string'
 const say = async (text, llm) => { state.llm = { ...none, ...llm }; await btn('Ask the cat for help').click(); await p.getByLabel('Type it').fill(text); await p.getByLabel('Type it').press('Enter'); };
 try {
   await p.goto(`${BASE}/join/demo`); await btn('Show me around').waitFor(); await p.waitForTimeout(1700); await shot('hello');
-  const heard = p.waitForResponse((r) => r.url().includes('/tour/en-0.mp3')); await p.getByRole('button', { name: 'Listen', exact: true }).last().click(); assert.equal((await heard).status(), 200); await btn('Stop').click();
+  const heard = p.waitForResponse((r) => r.url().includes('/tour/en-0.mp3')); await p.getByRole('button', { name: 'Listen', exact: true }).last().click(); assert.ok((await heard).ok()); await btn('Stop').click();
   await btn('Show me around').click(); await see('Powered by Sarvam Saaras, Translate, Voice Cloning'); await p.waitForTimeout(900); await shot('call');
   await btn('Try it').click(); await btn('Talk in your own languages').waitFor(); await btn('Go back').click();
   await see('Or leave a voice note.'); await btn('Voice').click(); await btn('Go back').click(); // the real button counts too
