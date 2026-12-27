@@ -7,14 +7,14 @@ import { Icon } from '@/world/Pixel';
 
 const TABS = [['index', 'Home', 'home'], ['quests', 'Quests', 'scroll'], ['together', 'Together', 'sun'], ['memories', 'Memories', 'book'], ['me', 'Me', 'person']] as const;
 export default function Layout() {
-  const t = useTheme(), { t: tr, lang } = useT(), inset = useSafeAreaInsets(), { me } = useFamily();
+  const t = useTheme(), { t: tr, lang, latin } = useT(), inset = useSafeAreaInsets(), { me } = useFamily();
   const waiting = useQuests().data?.filter((q) => q.status === 'pending' && q.assigned_to === me?.id && !(q.postponed_until && Date.parse(q.postponed_until) > Date.now())).length;
   const comfort = t.mode === 'comfort';
   return (
     <Tabs screenOptions={{
       headerShown: false, tabBarActiveTintColor: t.c.ink, tabBarInactiveTintColor: t.c.muted, tabBarHideOnKeyboard: true,
       tabBarLabelPosition: 'below-icon',
-      tabBarLabelStyle: { fontFamily: t.font.bold, fontSize: (comfort ? 15 : 13) - (lang === 'en' ? 0 : lang === 'hi' ? 1 : 2), lineHeight: comfort ? 22 : 18 },
+      tabBarLabelStyle: { fontFamily: t.font.bold, fontSize: (comfort ? 15 : 13) - (latin ? 0 : lang === 'hi' ? 1 : 2), lineHeight: comfort ? 22 : 18 },
       tabBarStyle: { height: (comfort ? 86 : 66) + inset.bottom, paddingTop: 6, backgroundColor: t.c.card, borderTopWidth: t.border, borderTopColor: t.c.line, elevation: 0 },
       sceneStyle: { backgroundColor: t.c.bg },
     }}>

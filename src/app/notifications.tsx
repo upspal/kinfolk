@@ -22,7 +22,7 @@ function Row({ n, fresh }: { n: Notice; fresh: boolean }) {
           <Icon name={ICONS[n.type] ?? 'scroll'} size={t.icon * 1.5} />
           <View style={{ flex: 1 }}><Txt bold>{say(n.title)}</Txt>{n.body ? <Txt size="sm">{say(n.body)}</Txt> : null}<Txt size="xs" color={t.c.muted}>{ago(n.created_at, tr, locale)}</Txt></View>
         </Pressable>
-        <IconBtn icon={s.state === 'playing' ? 'stop' : 'speaker'} label={tr(s.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => s.read('notification', n.id, `${say(n.title)}. ${say(n.body)}`, locale)} />
+        <IconBtn icon={s.state === 'playing' ? 'stop' : 'speaker'} label={tr(s.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => s.read('notification', n.id, `${say(n.title, true)}. ${say(n.body, true)}`, locale)} />
       </View>
     </Panel>
   );

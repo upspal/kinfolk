@@ -1,22 +1,27 @@
 import { router } from 'expo-router';
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Children, createContext, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppError } from '@/lib/api';
 import { useCallCat } from '@/lib/helper';
-import { useT } from '@/lib/i18n';
+import { inLatin, useT } from '@/lib/i18n';
+import { LANGUAGES, type Lang } from '@/lib/languages';
+import { setEnglishLetters, useEnglishLetters } from '@/lib/letters';
+import { hasIndic } from '@/lib/roman';
 import { useTheme, type Theme } from '@/theme';
 import { Icon, Thing } from '@/world/Pixel';
 
 type Size = keyof Theme['size'];
+const OWN = new Set<string>(LANGUAGES.flatMap((l) => [l.label, l.hello])); // people look for these in their own script
 export function Txt({ children, size = 'md', bold, display, color, center, style, lines, role }: {
   children: ReactNode; size?: Size; bold?: boolean; display?: boolean; color?: string; center?: boolean; style?: StyleProp<TextStyle>; lines?: number; role?: 'header';
 }) {
-  const t = useTheme(), { lang } = useT();
-  const family = display ? (lang !== 'en' ? t.font.displayHi : t.font.display) : bold ? t.font.bold : t.font.body;
-  const pixel = Boolean(display) && lang === 'en' && t.mode === 'playful', px = Math.round(t.size[size] * (pixel ? 1.25 : 1)); // the pixel face runs small
-  // The pixel face has no Devanagari; it is only used for English headings.
-  return <Text accessibilityRole={role} numberOfLines={lines} style={[{ fontFamily: family, fontSize: px, lineHeight: Math.round(px * (pixel ? 1.05 : 1.45)), color: color ?? t.c.ink, textAlign: center ? 'center' : 'auto' }, style]}>{children}</Text>;
+  const t = useTheme(), { lang, latin } = useT();
+  const family = display ? (!latin ? t.font.displayHi : t.font.display) : bold ? t.font.bold : t.font.body;
+  const pixel = Boolean(display) && latin && t.mode === 'playful', px = Math.round(t.size[size] * (pixel ? 1.25 : 1)); // the pixel face runs small
+  const write = (x: ReactNode) => (latin && lang !== 'en' && typeof x === 'string' && !OWN.has(x) ? inLatin(lang, x) : x);
+  // The pixel face has no Devanagari; it is only used for English letters.
+  return <Text accessibilityRole={role} numberOfLines={lines} style={[{ fontFamily: family, fontSize: px, lineHeight: Math.round(px * (pixel ? 1.05 : 1.45)), color: color ?? t.c.ink, textAlign: center ? 'center' : 'auto' }, style]}>{Array.isArray(children) ? Children.map(children, write) : write(children)}</Text>;
 }
 
 /** Playful: stepped pixel corners. Comfort: a soft rounded panel. */
@@ -65,7 +70,7 @@ export function IconBtn({ icon, label, onPress, badge }: { icon: string; label: 
 }
 
 export function Field({ label, error, style, ...p }: TextInputProps & { label: string; error?: string }) {
-  const t = useTheme(), [focus, setFocus] = useState(false);
+  const t = useTheme(), { lang, latin } = useT(), [focus, setFocus] = useState(false);
   return (
     <View style={{ gap: 4 }}>
       <Txt bold size="sm">{label}</Txt>
@@ -74,6 +79,7 @@ export function Field({ label, error, style, ...p }: TextInputProps & { label: s
           // position: on the web an input is painted under the panel's pixel layers without it, hiding what people type
           style={[{ position: 'relative', zIndex: 1, minHeight: p.multiline ? t.touch * 1.8 : t.touch - 4, paddingHorizontal: 14, paddingVertical: 8, fontFamily: t.font.body, fontSize: t.size.md, color: t.c.ink, textAlignVertical: p.multiline ? 'top' : 'center' }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null, style]} />
       </Panel>
+      {latin && lang !== 'en' && hasIndic(p.value ?? '') ? <Txt size="sm" color={t.c.muted}>{p.value}</Txt> : null}
       {error ? <Txt size="sm" color={t.c.danger}>{error}</Txt> : null}
     </View>
   );
@@ -123,6 +129,16 @@ export const Chip = ({ icon, text, accent, fill }: { icon?: string; text: string
     </View>
   );
 };
+
+/** Namaste or नमस्ते: which letters to write an Indian language in. */
+export function Letters({ lang }: { lang: Lang }) {
+  const { t } = useT(), on = useEnglishLetters(), l = LANGUAGES.find((x) => x.value === lang)!;
+  if (lang === 'en') return null;
+  return <View style={{ gap: 6 }}>
+    <Choice label={t('Which letters?')} value={on ? 'english' : 'own'} onChange={(v) => setEnglishLetters(v === 'english')} options={[{ value: 'own', label: l.hello }, { value: 'english', label: l.latin }]} />
+    <Txt size="sm" color={useTheme().c.muted}>{t('Only the writing changes. You still speak and listen in your own language.')}</Txt>
+  </View>;
+}
 
 /** Always in the same corner: tap the cat and say what you need. */
 export function CatBtn() {

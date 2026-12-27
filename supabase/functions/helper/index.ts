@@ -31,6 +31,6 @@ serve(async (body, db, token) => {
     quests: quests.map((q) => ({ id: q.id, title: q.title, from: name(q.created_by), accepted: q.status !== 'pending', due: q.due_date ? at(new Date(q.due_date)) : null })),
   };
   const plan = validatePlan(await sarvam.structured(planPrompt(home), text, 'plan', planSchema), home);
-  const audio = SPOKEN.includes(plan.action) && plan.reply ? await sarvam.speak(plan.reply, toBcp47(user.preferred_language)).catch(() => null) : null; // the words are on screen either way
+  const audio = (plan.steps.length > 1 || SPOKEN.includes(plan.action)) && plan.reply ? await sarvam.speak(plan.reply, toBcp47(user.preferred_language)).catch(() => null) : null; // the words are on screen either way
   return { ...plan, heard: text, audio };
 });

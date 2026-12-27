@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Platform, useColorScheme } from 'react-native';
 import type { Lang } from '@/lib/languages';
 import { palettes, type Colors, type Mode, type Scheme } from './palettes';
+import { useEnglishLetters } from '@/lib/letters';
 import { useScriptFont } from './scripts';
 
 export type { Mode, Scheme };
@@ -33,7 +34,7 @@ export const useLook = () => useContext(LookCtx);
 
 const Ctx = createContext<Theme>({ ...playful, c: palettes.light.playful, dark: false });
 export function ThemeProvider({ mode, lang, children }: { mode: Mode; lang: Lang; children: ReactNode }) {
-  const font = useScriptFont(lang), bold = font?.bold, phone = useColorScheme();
+  const font = useScriptFont(useEnglishLetters() ? 'en' : lang), bold = font?.bold, phone = useColorScheme();
   const [look, choose] = useState<Look | null>(null);
   useEffect(() => { AsyncStorage.getItem(KEY).catch(() => null).then((v) => choose((now) => now ?? (v === 'light' || v === 'dark' ? v : 'auto'))); }, []);
   const scheme: Scheme = look === 'light' || look === 'dark' ? look : phone === 'dark' ? 'dark' : 'light', c = palettes[scheme][mode];

@@ -10,7 +10,7 @@ const none = { person: 0, quest: 0, text: '', screen: 'none', language: 'none' }
 const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'], timezoneId: 'Asia/Kolkata', locale: 'en-IN' })).newPage(); p.setDefaultTimeout(LIVE ? 25000 : 12000);
 p.on('pageerror', (e) => problems.push(e.message));
 const btn = (n) => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), see = (t) => p.getByText(t).filter({ visible: true }).first().waitFor(), shot = (n) => p.screenshot({ path: `${OUT}/cat-${n}.png` });
-const say = async (text, llm) => { state.llm = { ...none, ...llm }; await btn('Ask the cat for help').click(); await p.getByLabel('Type it').fill(text); await p.getByLabel('Type it').press('Enter'); };
+const say = async (text, llm) => { const { reply, steps = [llm], ...extra } = llm; state.llm = { reply, steps: steps.map((x) => ({ ...none, ...x })), ...extra }; await btn('Ask the cat for help').click(); await p.getByLabel('Type it').fill(text); await p.getByLabel('Type it').press('Enter'); };
 try {
   await p.goto(`${BASE}/join/demo`); await btn('Show me around').waitFor(); await p.waitForTimeout(1700); await shot('hello');
   const heard = p.waitForResponse((r) => r.url().includes('/tour/en-0.mp3')); await p.getByRole('button', { name: 'Listen', exact: true }).last().click(); assert.ok((await heard).ok()); await btn('Stop').click();
@@ -29,10 +29,19 @@ try {
   await say('make the text bigger', { action: 'bigger_text', reply: 'Shall I make everything bigger?' });
   await btn('Comfort Mode').waitFor(); await p.waitForTimeout(600); await shot('confirm'); await btn('Comfort Mode').click(); await btn('Talk to Maa').waitFor(); await p.waitForTimeout(500); await shot('comfort');
   step('asked in plain words, she answers, opens a screen, and makes the text bigger after a yes');
+  await say('switch to light colours, then ask Maa to get vegetables, and open the garden', { reply: 'Shall I do all three?', steps: [{ action: 'light' }, { action: 'ask_favour', text: 'get vegetables' }, { action: 'open', screen: 'garden' }], title: 'Get vegetables', description: '', category: 'errand', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] });
+  await btn('Yes, do all of it').waitFor(); await p.waitForTimeout(600); await shot('several'); await btn('Yes, do all of it').click(); await see('Is this right?'); await btn('Send quest').click();
+  await see('Shall we do the next thing?'); await p.waitForTimeout(500); await shot('next'); await btn('Your garden').click(); await p.waitForURL(/\/garden/); await btn('Go back').click();
+  step('three things asked in one breath all happen, one after another');
   await say('tell Maa to call the plumber', { action: 'ask_favour', text: 'Maa, please call the plumber', reply: 'Let us write that down.', title: 'Call the plumber', description: '', category: 'care', difficulty: 'easy', due_day: 'none', due_time: null, location: null, objectives: [] }); // one answer for both questions
   await see('Is this right?'); await shot('favour'); await p.goto(BASE);
-  await say('call Maa', { action: 'call', person: 1, reply: 'Shall I call Maa?' }); await btn('No, something else').waitFor(); await p.getByRole('button', { name: 'Call Maa', exact: true }).last().click(); await see('Calling Maa');
+  await say('call Maa', { action: 'call', person: 1, reply: 'Shall I call Maa?' }); await btn('No, something else').waitFor(); await p.getByRole('button', { name: 'Call Maa', exact: true }).last().click(); await see('Calling Maa'); await btn('Stop calling').click();
   step('a favour becomes a quest to check, and a call starts after a yes');
   if (!LIVE) { await p.goto(BASE); await p.waitForTimeout(500); await say('blah', { action: 'finish_quest', quest: 99, reply: 'Done!' }); await see('I did not catch that'); step('when she is not sure, she says so'); }
+  await p.goto(BASE); await btn(/^Switch to Maa/).click(); await see('आप'); await p.goto(`${BASE}/settings`);
+  await p.getByRole('radio', { name: 'Namaste' }).click(); await see('Sirf likhawat'); await p.waitForTimeout(400); await shot('letters-settings'); await p.goto(BASE); await see(/Maa/); await p.waitForTimeout(1500); await shot('letters-home');
+  const shown = async () => (await p.locator('#root').innerText()).replace(/[^\u0900-\u097F]/g, '');
+  assert.equal(await shown(), '', 'no Hindi letters are left on Home'); for (const x of ['quests', 'together', 'memories', 'me']) { await p.goto(`${BASE}/${x}`); await p.waitForTimeout(1200); await shot(`letters-${x}`); assert.equal(await shown(), '', x); }
+  step('Hindi can be written in English letters, everywhere, and the choice is remembered');
   assert.deepEqual(problems, []);
 } catch (e) { await shot('failed'); console.log(problems); throw e; } finally { await browser.close(); stopMock(); }

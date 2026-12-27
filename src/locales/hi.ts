@@ -49,6 +49,8 @@ export const hi: Record<string, string> = {
   'Someone': 'कोई अपना', 'Account': 'खाता', 'Leave this family': 'यह परिवार छोड़ें', 'Change password': 'पासवर्ड बदलें', 'Current password': 'अभी का पासवर्ड', 'New password': 'नया पासवर्ड', 'Your password is changed.': 'आपका पासवर्ड बदल गया है।',
   'What you shared stays with the family. Your warmth with them and your open quests end.': 'आपने जो साझा किया, वह परिवार के पास रहेगा। उनके साथ आपका अपनापन और अधूरे काम यहीं ख़त्म हो जाएँगे।', 'Stay': 'रुकें', 'Delete my account': 'मेरा खाता मिटाएँ',
   'This deletes your profile, photos, voice messages and quests for everyone. It cannot be undone.': 'इससे आपकी प्रोफ़ाइल, तस्वीरें, आवाज़ के संदेश और काम सबके लिए मिट जाएँगे। इन्हें वापस नहीं लाया जा सकता।',
+  'Which letters?': 'कौन से अक्षर?', 'Only the writing changes. You still speak and listen in your own language.': 'सिर्फ़ लिखावट बदलती है। बोलना और सुनना आपकी अपनी भाषा में ही रहेगा।',
+  'Yes, do all of it': 'हाँ, सब कर दो', 'Yes, do it': 'हाँ, कर दो', 'No, that is all': 'नहीं, बस इतना ही', 'All done!': 'सब हो गया!', 'Shall we do the next thing?': 'अब अगला काम करें?',
   // The garden cat's tutorial
   'Meow, hello! This little garden belongs to you and {name}. When you two keep in touch, it grows.': 'म्याऊँ, नमस्ते! यह छोटा सा बगीचा आपका और {name} का है। जब आप दोनों बातें करते रहते हैं, तो यह खिलता है।',
   'Call {name} here. You each speak and hear your own language.': 'यहाँ से {name} को कॉल करें। दोनों अपनी-अपनी भाषा में बोलें और सुनें।',

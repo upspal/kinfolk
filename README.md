@@ -27,6 +27,7 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 | A voice message is written down exactly as it was said | Saaras (speech to text) |
 | The words become a quest with a day, time and checklist | DeepSeek on Sarvam's Token Factory, with Sarvam 105B as backup |
 | A voice message is read in the other person's language | Sarvam Translate, with Mayura as backup |
+| **Hinglish, and the same for all nine languages**: one switch writes everything in English letters ("Aaj tumhari bahut yaad aayi") while people still speak and hear their own language | The app's text by Token Factory, checked by sound; family messages converted on the phone |
 | "Listen" on any quest or message | Bulbul (text to speech), with a native voice for each language |
 | Maa speaks Hindi and Kabir hears it in English, in a voice like hers, if she allows it | Instant Voice Cloning |
 | Searching memories for "flower" finds "गुड़हल खिला" | EmbeddingGemma 2 on Token Factory |

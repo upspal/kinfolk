@@ -6,7 +6,7 @@ import { LANGUAGES } from '@/lib/languages';
 import { useMe } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
-import { Btn, Choice, Field, Screen, Txt, useAction } from '@/ui';
+import { Btn, Choice, Field, Letters, Screen, Txt, useAction } from '@/ui';
 import { WorldView } from '@/world/WorldView';
 
 const COUPLE = [
@@ -37,6 +37,7 @@ export default function SignIn() {
       <Btn big label={t(isNew ? 'Create account' : 'Sign in')} onPress={submit} busy={busy === 'go'} />
       <Btn kind="quiet" label={t(isNew ? 'I already have an account' : 'I am new here')} onPress={() => setNew(!isNew)} />
       <Choice options={[...LANGUAGES]} value={lang} onChange={setLang} />
+      <Letters lang={lang} />
     </Screen>
   );
 }

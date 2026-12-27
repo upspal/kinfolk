@@ -7,72 +7,105 @@ import { stopSound, useSound } from '@/lib/audio';
 import { setOpener } from '@/lib/helper';
 import { useT } from '@/lib/i18n';
 import { LANGUAGES } from '@/lib/languages';
+import { setEnglishLetters } from '@/lib/letters';
 import { useFamily, useMe, useQuests } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import type { CatPlan } from '@/lib/types';
+import type { CatPlan, CatStep } from '@/lib/types';
 import { useLook, useTheme } from '@/theme';
-import { Thing } from '@/world/Pixel';
+import { Icon, Thing } from '@/world/Pixel';
 import { Btn, Field, Panel, Sheet, Txt, useToast } from '.';
 import { Recorder } from './Recorder';
 
-const PATHS: Record<string, string> = { home: '/', quests: '/quests', together: '/together', memories: '/memories', garden: '/garden', warmth: '/warmth', notifications: '/notifications', history: '/history', settings: '/settings', me: '/me' };
+const SCREENS: Record<string, [string, string]> = { home: ['/', 'Home'], quests: ['/quests', 'Quests'], together: ['/together', 'Together'], memories: ['/memories', 'Memories'], garden: ['/garden', 'Your garden'], warmth: ['/warmth', 'Warmth'], notifications: ['/notifications', 'Notifications'], history: ['/history', 'Family story'], settings: ['/settings', 'Settings'], me: ['/me', 'Me'] };
+/** These open a screen where the person carries on. Only one can happen at a time, so the rest wait. */
+const OPENS = ['record_voice', 'ask_favour', 'find_memory', 'open', 'call'];
 
-/** Say what you want and the garden cat does the tapping. She asks before anything is sent or changed. */
+/** Say what you want, one thing or several, and the garden cat does the tapping. She asks before anything is sent or changed. */
 export function Helper() {
-  const [open, setOpen] = useState(false), { t } = useT(), path = usePathname();
-  const busy = path.startsWith('/live/') || path === '/voice' || path === '/quest/new'; // these already have a microphone of their own
+  const [open, setOpen] = useState(false), [rest, setRest] = useState<CatStep[]>([]), { t } = useT(), path = usePathname(), left = useRef<string | null>(null);
+  const busy = path.startsWith('/live/') || ['/voice', '/quest/new', '/celebrate'].includes(path); // these need the person's attention, or already have a microphone
   useEffect(() => { setOpener(busy ? null : () => setOpen(true)); return () => setOpener(null); }, [busy]);
-  const close = useCallback(() => { stopSound(); setOpen(false); }, []);
-  return <Sheet open={open} onClose={close} title={t('What shall I do for you?')}>{open ? <Cat close={close} /> : null}</Sheet>;
+  // Back from the first thing: carry on with the next.
+  useEffect(() => {
+    if (!rest.length || busy || path === left.current) return;
+    const x = setTimeout(() => setOpen(true), 900);
+    return () => clearTimeout(x);
+  }, [path, busy, rest]);
+  const close = useCallback(() => { stopSound(); setOpen(false); setRest([]); }, []);
+  const go = useCallback((to: string, waiting: CatStep[]) => { stopSound(); setOpen(false); setRest(waiting); left.current = to.split('?')[0]; router.push(to as never); }, []);
+  return <Sheet open={open} onClose={close} title={t('What shall I do for you?')}>{open ? <Cat rest={rest} close={close} go={go} /> : null}</Sheet>;
 }
 
-function Cat({ close }: { close: () => void }) {
+function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to: string, waiting: CatStep[]) => void }) {
   const t = useTheme(), { t: tr } = useT(), { me, family, others } = useFamily(), { reload } = useMe(), { setLook } = useLook(), qc = useQueryClient(), toast = useToast(), sound = useSound('cat');
-  const quests = useQuests().data ?? [], [plan, setPlan] = useState<CatPlan | null>(null), [state, setState] = useState<'ask' | 'thinking' | 'doing'>('ask'), [bad, setBad] = useState(''), [typed, setTyped] = useState(''), [turn, setTurn] = useState(0);
+  const quests = useQuests().data ?? [], [plan, setPlan] = useState<CatPlan | null>(null), [steps, setSteps] = useState<CatStep[]>(rest), [done, setDone] = useState(0);
+  const [state, setState] = useState<'ask' | 'thinking' | 'doing'>('ask'), [bad, setBad] = useState(''), [typed, setTyped] = useState(''), [turn, setTurn] = useState(0);
   const here = useRef(true); useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
-  const failed = (e: unknown) => { if (here.current) { setBad(tr(`err.${e instanceof AppError ? e.code : 'generic'}`)); setState('ask'); } };
-  const go = (to: string) => { close(); router.push(to as never); };
+  const failed = (e: unknown) => { if (here.current) { if (!(e instanceof AppError)) console.error(e); setBad(tr(`err.${e instanceof AppError ? e.code : 'generic'}`)); setState('ask'); } };
 
+  const who = (s: CatStep) => others.find((o) => o.id === s.person), quest = (s: CatStep) => quests.find((q) => q.id === s.quest), tongue = (s: CatStep) => LANGUAGES.find((l) => l.value === s.language);
+  const change = async (values: object) => { await rows(supabase.from('users').update(values).eq('id', me.id).select('id')); await reload(); };
+  const route = async (s: CatStep) => {
+    if (s.action === 'record_voice') return others.length > 1 ? `/voice?to=${s.person}` : '/voice';
+    if (s.action === 'ask_favour') return `/quest/new?say=${encodeURIComponent(s.text!)}&to=${s.person ?? ''}`;
+    if (s.action === 'find_memory') return `/memories?find=${encodeURIComponent(s.text!)}`;
+    if (s.action === 'open') return SCREENS[s.screen!]?.[0] ?? '/';
+    const them = who(s)!;
+    return them.preferred_language === me.preferred_language && them.phone ? '/call' : `/live/${await api.startCall(family!.id, them.id)}`;
+  };
+  // Rewards get their own screen, unless there is more to do.
+  const party = (r: unknown, title: string, icon: string) => { if (steps.length === 1) { close(); router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title, icon } }); } };
+  // What each step is called, and what it does. The words on screen come from here, whatever the cat said.
+  const known: Record<string, (s: CatStep) => [string, string, (() => unknown)?] | undefined> = {
+    call: (s) => who(s) && ['phone', tr('Call {name}', { name: who(s)!.display_name })],
+    record_voice: (s) => who(s) && ['mic', tr('Talk to {name}', { name: who(s)!.display_name })],
+    ask_favour: (s) => ['scroll', `${tr('New quest')}: ${s.text}`], find_memory: (s) => ['book', `${tr('Find a memory')}: ${s.text}`], open: (s) => ['home', tr(SCREENS[s.screen!]?.[1] ?? 'Home')],
+    save_memory: (s) => ['book', `${tr('Add to the wall')}: ${s.text}`, async () => party(await api.shareMemory(family!.id, null, s.text!), s.text!, 'book')],
+    accept_quest: (s) => quest(s) && ['check', `${tr('I will do it')}: ${quest(s)!.title}`, () => api.accept(s.quest!)],
+    finish_quest: (s) => quest(s) && ['check', `${tr('Mark as done')}: ${quest(s)!.title}`, async () => party(await api.complete(s.quest!), quest(s)!.title, 'scroll')],
+    bigger_text: () => ['check', tr('Comfort Mode'), () => change({ interface_mode: 'comfort' })], playful_look: () => ['check', tr('Playful Mode'), () => change({ interface_mode: 'playful' })],
+    dark: () => ['moon', tr('Dark'), () => setLook('dark')], light: () => ['sun', tr('Light'), () => setLook('light')],
+    english_letters: () => ['check', 'Namaste (ABC)', () => setEnglishLetters(true)], own_letters: () => ['check', LANGUAGES.find((l) => l.value === me.preferred_language)!.hello, () => setEnglishLetters(false)],
+    language: (s) => tongue(s) && ['check', tongue(s)!.label, () => change({ preferred_language: s.language })],
+  };
   const ask = async (input: { sound?: string; text?: string }) => {
-    setBad(''); setPlan(null); setState('thinking');
+    setBad(''); setPlan(null); setSteps([]); setDone(0); setState('thinking');
     try {
-      const p = await api.askCat(family!.id, input);
+      const p = await api.askCat(family!.id, input), list = (p.steps ?? [p]).filter((s) => known[s.action]?.(s));
       if (!here.current) return; // closed while she was thinking: do nothing
-      const to = { record_voice: '/voice', ask_favour: `/quest/new?say=${encodeURIComponent(p.text ?? '')}&to=${p.person ?? ''}`, find_memory: `/memories?find=${encodeURIComponent(p.text ?? '')}`, open: PATHS[p.screen ?? 'home'] }[p.action as string];
-      if (to) { toast(p.reply); go(p.action === 'record_voice' && others.length > 1 ? `/voice?to=${p.person}` : to); return; }
-      setPlan(p); setState('ask'); setTyped('');
+      if (list.length === 1 && OPENS.includes(list[0].action) && list[0].action !== 'call') { toast(p.reply); go(await route(list[0]), []); return; }
+      // What changes at once comes first, then the screens to visit. A call goes last: it takes the longest.
+      const place = (s: CatStep) => Math.max(0, OPENS.indexOf(s.action) < 0 ? 0 : s.action === 'call' ? 2 : 1);
+      setSteps([...list].sort((a, b) => place(a) - place(b))); setPlan(p); setState('ask'); setTyped('');
       if (p.audio) sound.playMade(async () => `data:audio/mpeg;base64,${p.audio}`).catch(() => {});
     } catch (e) { failed(e); }
   };
-  // The button says exactly what will happen, whatever the cat said.
-  const quest = quests.find((q) => q.id === plan?.quest), who = others.find((o) => o.id === plan?.person), language = LANGUAGES.find((l) => l.value === plan?.language);
-  const change = async (values: object) => { await rows(supabase.from('users').update(values).eq('id', me.id).select('id')); await reload(); close(); };
-  const yes: Record<string, [string, () => unknown] | undefined> = {
-    call: who && [tr('Call {name}', { name: who.display_name }), async () => {
-      if (who.preferred_language === me.preferred_language && who.phone) return go('/call');
-      const id = await api.startCall(family!.id, who.id); go(`/live/${id}`);
-    }],
-    save_memory: plan?.text ? [tr('Add to the wall'), async () => { const r = await api.shareMemory(family!.id, null, plan.text!); qc.invalidateQueries(); close(); router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title: plan.text!, icon: 'book' } }); }] : undefined,
-    accept_quest: quest && [tr('I will do it'), async () => { await api.accept(quest.id); await qc.invalidateQueries({ queryKey: ['quests'] }); go(`/quest/${quest.id}`); }],
-    finish_quest: quest && [tr('Mark as done'), async () => { const r = await api.complete(quest.id); qc.invalidateQueries(); close(); router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title: quest.title, icon: 'scroll' } }); }],
-    bigger_text: [tr('Comfort Mode'), () => change({ interface_mode: 'comfort' })], playful_look: [tr('Playful Mode'), () => change({ interface_mode: 'playful' })],
-    dark: [tr('Dark'), () => { setLook('dark'); close(); }], light: [tr('Light'), () => { setLook('light'); close(); }],
-    language: language && [language.label, () => change({ preferred_language: language.value })],
+  const start = async () => {
+    stopSound(); setBad(''); setState('doing');
+    try {
+      let i = done;
+      for (; i < steps.length && !OPENS.includes(steps[i].action); i++) { await known[steps[i].action](steps[i])?.[2]?.(); if (here.current) setDone(i + 1); }
+      qc.invalidateQueries();
+      if (!here.current) return;
+      if (i < steps.length) go(await route(steps[i]), steps.slice(i + 1)); else { toast(tr('All done!')); close(); }
+    } catch (e) { failed(e); }
   };
-  const offer = plan ? yes[plan.action] : undefined;
-  const again = () => { stopSound(); setPlan(null); setBad(''); setTurn(turn + 1); };
+  const again = () => { stopSound(); setPlan(null); setSteps([]); setDone(0); setBad(''); setTurn(turn + 1); };
   const examples = [others[0] && tr('Call {name}', { name: others[0].display_name }), tr('What do I have to do today?'), tr('Make the text bigger')].filter(Boolean) as string[];
+  const offers = steps.map((s) => known[s.action]?.(s)).filter((x) => x !== undefined), waiting = !plan && steps.length > 0;
+  const line = state === 'thinking' ? tr('Let me see...') : bad || (plan ? plan.reply || tr('I did not catch that. Try saying it another way.') : waiting ? tr('Shall we do the next thing?') : tr('Tell me what you want, in your own words.'));
   return (
     <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 560 }} contentContainerStyle={{ gap: t.gap, paddingVertical: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
         <Thing name="cat" scale={6} />
-        <View style={{ flex: 1 }} accessibilityLiveRegion="polite"><Panel fill={t.c.card}><Txt bold>{state === 'thinking' ? tr('Let me see...') : bad || (plan ? plan.reply || tr('I did not catch that. Try saying it another way.') : tr('Tell me what you want, in your own words.'))}</Txt></Panel></View>
+        <View style={{ flex: 1 }} accessibilityLiveRegion="polite"><Panel fill={t.c.card}><Txt bold>{line}</Txt></Panel></View>
       </View>
       {plan?.heard ? <Txt size="sm" center color={t.c.muted}>{tr('You said')}: {plan.heard}</Txt> : null}
-      {offer ? <>
-        {quest ? <Txt center bold>{quest.title}</Txt> : plan!.action === 'save_memory' ? <Txt center bold>“{plan!.text}”</Txt> : null}
-        <Btn big icon="check" label={offer[0]} busy={state === 'doing'} onPress={async () => { stopSound(); setState('doing'); try { await offer[1](); } catch (e) { failed(e); } }} />
-        <Btn kind="plain" label={tr('No, something else')} onPress={again} />
+      {offers.length ? <>
+        {offers.length > 1 || offers[0][1].length > 28 ? <Panel fill={t.c.soft}><View style={{ gap: 10 }}>{offers.map(([icon, label], i) => (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, opacity: i < done ? 0.5 : 1 }}><Icon name={i < done ? 'check' : icon} size={t.icon} /><Txt bold style={{ flex: 1 }}>{label}</Txt></View>))}</View></Panel> : null}
+        <Btn big icon="check" label={offers.length > 1 ? tr('Yes, do all of it') : offers[0][1].length > 28 ? tr('Yes, do it') : offers[0][1]} busy={state === 'doing'} onPress={start} />
+        <Btn kind="plain" label={tr(waiting ? 'No, that is all' : 'No, something else')} onPress={waiting ? close : again} />
       </> : plan ? <Btn big icon="mic" kind="warm" label={tr('Ask again')} onPress={again} /> : state === 'thinking' ? null : <>
         <Recorder key={turn} auto idleText={tr('Tap and tell me')} onDone={async (uri) => { setState('thinking'); try { await ask({ sound: await toDataUrl(uri) }); } catch (e) { failed(e); } }} />
         <View style={{ gap: 8 }}>{examples.map((x) => <Btn key={x} kind="plain" label={x} onPress={() => ask({ text: x })} />)}</View>

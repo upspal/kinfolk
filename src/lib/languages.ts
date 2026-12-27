@@ -1,7 +1,7 @@
-/** Each language in its own script, so people can find theirs. */
+/** Each language in its own script, so people can find theirs, and a greeting in both kinds of letters. */
 export const LANGUAGES = [
-  { value: 'en', label: 'English' }, { value: 'hi', label: 'हिन्दी' }, { value: 'bn', label: 'বাংলা' }, { value: 'mr', label: 'मराठी' }, { value: 'te', label: 'తెలుగు' },
-  { value: 'ta', label: 'தமிழ்' }, { value: 'gu', label: 'ગુજરાતી' }, { value: 'kn', label: 'ಕನ್ನಡ' }, { value: 'ml', label: 'മലയാളം' }, { value: 'pa', label: 'ਪੰਜਾਬੀ' },
+  { value: 'en', label: 'English', hello: 'Hello', latin: 'Hello' }, { value: 'hi', label: 'हिन्दी', hello: 'नमस्ते', latin: 'Namaste' }, { value: 'bn', label: 'বাংলা', hello: 'নমস্কার', latin: 'Nomoshkar' }, { value: 'mr', label: 'मराठी', hello: 'नमस्कार', latin: 'Namaskar' }, { value: 'te', label: 'తెలుగు', hello: 'నమస్తే', latin: 'Namaste' },
+  { value: 'ta', label: 'தமிழ்', hello: 'வணக்கம்', latin: 'Vanakkam' }, { value: 'gu', label: 'ગુજરાતી', hello: 'નમસ્તે', latin: 'Namaste' }, { value: 'kn', label: 'ಕನ್ನಡ', hello: 'ನಮಸ್ಕಾರ', latin: 'Namaskara' }, { value: 'ml', label: 'മലയാളം', hello: 'നമസ്കാരം', latin: 'Namaskaram' }, { value: 'pa', label: 'ਪੰਜਾਬੀ', hello: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', latin: 'Sat sri akal' },
 ] as const;
 export type Lang = (typeof LANGUAGES)[number]['value'];
 export const isLang = (s: string): s is Lang => LANGUAGES.some((l) => l.value === s);

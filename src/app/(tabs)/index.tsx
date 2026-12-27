@@ -15,7 +15,7 @@ import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, Panel, Screen, Section, Txt, useAction, useToast } from '@/ui';
 import { ActivityRow, QuestCard, VoiceRow } from '@/ui/bits';
-import { Tour } from '@/ui/Tour';
+import { Dim, Tour } from '@/ui/Tour';
 import { Icon } from '@/world/Pixel';
 import { warmthWord } from '@/world/scene';
 import { WorldView } from '@/world/WorldView';
@@ -87,7 +87,7 @@ export default function Home() {
     { icon: 'scroll', label: comfort ? tr('Ask for something') : tr('New quest'), to: '/quest/new', tint: t.c.apricot }, { icon: 'camera', label: comfort ? tr('Share a memory') : tr('Memory'), to: '/memories?add=1', tint: t.c.blue },
   ];
   const quick = partner ? (
-        <View onLayout={(e) => { row.current = e.nativeEvent.layout.y; }} style={{ flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
+        <View onLayout={(e) => { row.current = e.nativeEvent.layout.y; }} style={{ zIndex: spot ? 2 : 0, flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
           {actions.map((a) => (
             <Pressable key={a.to} onLayout={(e) => { spots.current[a.to] = e.nativeEvent.layout.y; }} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => { if (a.to === spot) tour(step! + 1); router.push(a.to as never); }} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : a.to === spot ? -6 : 0 }], opacity: spot && a.to !== spot ? 0.45 : 1 })}>
               <Panel pad={false} fill={a.tint} edge={a.to === spot ? t.c.hibiscus : undefined} style={{ flexGrow: 1 }}>
@@ -123,6 +123,7 @@ export default function Home() {
         <View style={{ gap: 12 }}>{activity.data.slice(0, 3).map((a) => <ActivityRow key={a.id} a={a} />)}</View>
       </> : null}
       {touring ? <View style={{ height: 240 }} /> : null}
+      <Dim on={touring} />
     </Screen>
     {touring ? <Tour step={step} name={name} recorded={f.family.is_demo} go={tour} end={() => tour(STOPS.length)} /> : null}
   </View>);

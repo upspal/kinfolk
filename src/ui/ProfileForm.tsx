@@ -8,7 +8,7 @@ import { LANGUAGES, type Lang } from '@/lib/languages';
 import { themes, useTheme, type Mode } from '@/theme';
 import { Avatar } from '@/world/Pixel';
 import { AVATARS } from '@/world/sprites';
-import { Choice, Field, Panel, Txt } from '.';
+import { Choice, Field, Letters, Panel, Txt } from '.';
 
 export type ProfileDraft = { name: string; phone: string; lang: Lang; mode: Mode; avatar: string; accessory: string | null };
 export const useProfileDraft = (p: Profile) => {
@@ -23,11 +23,12 @@ export async function saveProfile(p: Profile, d: ProfileDraft) {
 }
 
 export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: ProfileDraft) => void; }) {
-  const { t } = useT(), theme = useTheme();
+  const { t, latin } = useT(), theme = useTheme();
   const up = (x: Partial<ProfileDraft>) => set({ ...draft, ...x });
   return (
     <>
       <Choice label={t('Language')} options={[...LANGUAGES]} value={draft.lang} onChange={(lang) => up({ lang })} />
+      <Letters lang={draft.lang} />
       <Field label={t('Your name at home')} value={draft.name} onChangeText={(name) => up({ name })} placeholder={t('Amma, Kabir, Dadi...')} maxLength={40} />
       <Txt bold size="sm">{t('Pick your character')}</Txt>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -44,7 +45,7 @@ export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: Prof
         {([['playful', 'Playful Mode', 'A pixel garden, characters and quest cards'], ['comfort', 'Comfort Mode', 'Large text, big buttons, voice first']] as const).map(([mode, title, about]) => (
           <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={t(title)} accessibilityState={{ checked: draft.mode === mode }} onPress={() => up({ mode })}>
             <Panel fill={draft.mode === mode ? theme.c.soft : theme.c.card} edge={draft.mode === mode ? theme.c.ink : theme.c.idle}>
-              <Txt style={{ fontFamily: draft.lang !== 'en' ? theme.font.displayHi : themes[mode].font.display, fontSize: mode === 'comfort' ? 26 : draft.lang !== 'en' ? 21 : 27, lineHeight: 34 }}>{t(title)}</Txt>
+              <Txt style={{ fontFamily: !latin && draft.lang !== 'en' ? theme.font.displayHi : themes[mode].font.display, fontSize: mode === 'comfort' ? 26 : !latin && draft.lang !== 'en' ? 21 : 27, lineHeight: 34 }}>{t(title)}</Txt>
               <Txt size="sm" color={theme.c.muted}>{t(about)}</Txt>
             </Panel>
           </Pressable>

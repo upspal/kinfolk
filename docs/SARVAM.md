@@ -78,8 +78,18 @@ Captions are turned into vectors the first time a family searches, and stored wh
 
 ## The garden cat
 
-`helper` hears a request with Dictate and asks the language model to pick one action from a fixed list in `supabase/functions/_shared/helper-plan.ts`. The model sees numbered lists of the family's names and the person's own open quests, and answers with a number, so it cannot name a person or quest that is not theirs. The answer is checked, anything odd becomes "I did not catch that", and the function itself changes nothing. The app shows a button that says exactly what will happen, and the person's own tap runs the same rules as every other button.
+`helper` hears a request with Dictate and asks the language model to pick up to five actions, in order, from a fixed list in `supabase/functions/_shared/helper-plan.ts`. The model sees numbered lists of the family's names and the person's own open quests, and answers with a number, so it cannot name a person or quest that is not theirs. The answer is checked, anything odd becomes "I did not catch that", and the function itself changes nothing. The app shows a button that says exactly what will happen, and the person's own tap runs the same rules as every other button.
+
+With several requests in one breath, the app lists them all, asks once, does what it can at once, then opens the screens one at a time and offers the next thing when the person comes back. If any part is not understood, she says so and does nothing.
 
 The recording is sent to Sarvam and not stored. Each request uses one of the person's daily AI helps. Questions about health, news or money are turned back to the family.
 
 `scripts/tour-voices.mts` records the tutorial into `public/tour`, so playing it uses no credit.
+
+## English letters ("Hinglish")
+
+People who speak Hindi, Tamil or another Indian language but read English letters more easily can switch the writing over in Settings or on the sign-in page. It is a choice for that device, like dark mode. Speech, translation and what is stored stay in the language's own script.
+
+- The app's own text is written by the Token Factory model with `scripts/draft-roman.mts`. Each line is compared by sound with a rule-based reading, because a model may quietly swap a word; lines that differ are redone.
+- Family messages, captions and calls are converted on the device by `src/lib/roman.ts`, which costs nothing and works at once. It borrows spellings from the app's own text. Tamil and Bengali spellings are the roughest.
+- Sarvam's Transliterate was tried first on 27 December 2026. It was good for Hindi, but replaced words in the Tamil and Bengali samples, so it is not used.
