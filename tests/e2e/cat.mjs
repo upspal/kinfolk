@@ -8,7 +8,7 @@ const BASE = process.env.KINFOLK_WEB ?? 'http://localhost:8099', LIVE = Boolean(
 const stopMock = LIVE ? () => {} : await start(), browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), step = (m) => console.log('ok -', m), problems = [];
 const none = { person: 0, quest: 0, text: '', screen: 'none', language: 'none' };
 const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'], timezoneId: 'Asia/Kolkata', locale: 'en-IN' })).newPage(); p.setDefaultTimeout(LIVE ? 25000 : 12000);
-p.on('pageerror', (e) => problems.push(e.message));
+p.on('pageerror', (e) => { problems.push(e.message); console.log('page error at', p.url(), e.message.slice(0, 300), (e.stack ?? '').slice(0, 500)); });
 const btn = (n) => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), see = (t) => p.getByText(t).filter({ visible: true }).first().waitFor(), shot = (n) => p.screenshot({ path: `${OUT}/cat-${n}.png` });
 const say = async (text, llm) => { const { reply, steps = [llm], ...extra } = llm; state.llm = { reply, steps: steps.map((x) => ({ ...none, ...x })), ...extra }; await btn('Ask the cat for help').click(); await p.getByLabel('Type it').fill(text); await p.getByLabel('Type it').press('Enter'); };
 try {

@@ -33,7 +33,16 @@
         flex: 1;
       }
     </style>
-  </head>
+    <script>
+    // While a new version is being published, a page can ask for a file that has just moved. Try again shortly, a few times.
+    addEventListener('error', function (e) {
+      if (!e.target || e.target.tagName !== 'SCRIPT') return;
+      var n = 0; try { n = +sessionStorage.getItem('kinfolk.retry') || 0; sessionStorage.setItem('kinfolk.retry', n + 1); } catch (x) { return; }
+      if (n < 5) setTimeout(function () { location.reload(); }, 3000);
+    }, true);
+    addEventListener('load', function () { setTimeout(function () { if (document.getElementById('root').children.length) try { sessionStorage.removeItem('kinfolk.retry'); } catch (x) {} }, 5000); });
+  </script>
+</head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->

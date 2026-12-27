@@ -4,5 +4,5 @@
   "buildCommand": "npm run build:web",
   "outputDirectory": "dist",
   "redirects": [{ "source": "/demo", "destination": "/join/demo", "permanent": false }],
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!_expo/|assets/|tour/).*)", "destination": "/index.html" }]
 }
