@@ -60,7 +60,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test:unit": "node --test 'tests/unit/*.test.ts'",
-    "test:integration": "node --test --test-concurrency=4 'tests/integration/*.test.ts'",
+    "test:integration": "node --test --test-concurrency=4 'tests/integration/*.test.ts' && node --test 'tests/integration/alone/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "test:functions": "node --test 'tests/functions/*.test.ts'",
     "seed": "tsx scripts/seed-demo.mts",
@@ -71,7 +71,7 @@
     "db:reset": "supabase db reset",
     "functions": "supabase functions serve",
     "serve:web": "node scripts/serve-web.mjs",
-    "test:e2e": "node tests/e2e/two-people.mjs && node tests/e2e/live-call.mjs",
+    "test:e2e": "node tests/e2e/two-people.mjs && node tests/e2e/live-call.mjs && node tests/e2e/cat.mjs",
     "check:sarvam": "tsx scripts/check-sarvam.mts"
   },
   "private": true

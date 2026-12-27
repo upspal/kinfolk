@@ -16,7 +16,7 @@ import { Avatar, Icon } from '@/world/Pixel';
 
 const REACTIONS = [['heart', '#F0507F', 'Love'], ['laugh', '#FFC93C', 'Laugh'], ['hug', '#FFB08A', 'Hug'], ['wow', '#8FD3E8', 'Wow']] as const;
 export default function Memories() {
-  const { add } = useLocalSearchParams<{ add?: string }>(), { t } = useT(), { family, me, partner } = useFamily(), q = useMemories(), qc = useQueryClient(), { busy, run } = useAction();
+  const { add, find } = useLocalSearchParams<{ add?: string; find?: string }>(), { t } = useT(), { family, me, partner } = useFamily(), q = useMemories(), qc = useQueryClient(), { busy, run } = useAction();
   const [open, setOpen] = useState(false), [photo, setPhoto] = useState<string | null>(null), [caption, setCaption] = useState(''), [saying, setSaying] = useState(false);
   const [query, setQuery] = useState(''), [found, setFound] = useState<Memory[] | null>(null);
   useEffect(() => { if (add) { setOpen(true); router.setParams({ add: undefined }); } }, [add]);
@@ -31,9 +31,10 @@ export default function Memories() {
     const words = await api.dictate(family!.id, await upload(uri, family!.id, me.id, 'm4a'));
     setCaption((c) => `${c} ${words}`.trim().slice(0, 500));
   });
-  const search = () => run('search', async () => {
+  useEffect(() => { if (find && family) { setQuery(String(find)); search(String(find)); } }, [find, family?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const search = (words = query) => run('search', async () => {
     if (query.trim().length < 2) return setFound(null);
-    const ids = await api.searchMemories(family!.id, query);
+    const ids = await api.searchMemories(family!.id, words);
     const got = ids.length ? await rows<Memory[]>(supabase.from('memories').select('*, memory_reactions(user_id, emoji)').in('id', ids)) : [];
     setFound(got.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)));
   });
@@ -44,8 +45,8 @@ export default function Memories() {
     <Screen title={t('Memory wall')} back={false} refresh={q.refetch}>
       <Btn kind="warm" icon="plus" label={t('Share a memory')} onPress={() => setOpen(true)} />
       {(q.data?.length ?? 0) > 1 ? <>
-        <Field label={t('Find a memory')} value={query} onChangeText={(v) => { setQuery(v); if (!v) setFound(null); }} placeholder={t('Flowers, food, Diwali... in any language')} maxLength={200} returnKeyType="search" onSubmitEditing={search} />
-        {query.trim().length > 1 ? <Btn kind="plain" label={t('Search')} busy={busy === 'search'} onPress={search} /> : null}
+        <Field label={t('Find a memory')} value={query} onChangeText={(v) => { setQuery(v); if (!v) setFound(null); }} placeholder={t('Flowers, food, Diwali... in any language')} maxLength={200} returnKeyType="search" onSubmitEditing={() => search()} />
+        {query.trim().length > 1 ? <Btn kind="plain" label={t('Search')} busy={busy === 'search'} onPress={() => search()} /> : null}
         {found ? <View style={{ flexDirection: 'row', alignItems: 'center' }}><Txt bold style={{ flex: 1 }}>{t('Closest first')}</Txt><Btn kind="quiet" label={t('Show all')} onPress={clear} /></View> : null}
       </> : null}
       <Load q={q}>{(all) => all.length ? <>{shown(all).map((m) => <Card key={m.id} m={m} onGone={() => setFound((f) => f && f.filter((x) => x.id !== m.id))} />)}</> : <Empty icon="book" text={t('No memories yet. Start with whatever is in front of you.')} />}</Load>

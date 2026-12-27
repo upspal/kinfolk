@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppError } from '@/lib/api';
+import { useCallCat } from '@/lib/helper';
 import { useT } from '@/lib/i18n';
 import { useTheme, type Theme } from '@/theme';
-import { Icon } from '@/world/Pixel';
+import { Icon, Thing } from '@/world/Pixel';
 
 type Size = keyof Theme['size'];
 export function Txt({ children, size = 'md', bold, display, color, center, style, lines, role }: {
@@ -123,6 +124,12 @@ export const Chip = ({ icon, text, accent, fill }: { icon?: string; text: string
   );
 };
 
+/** Always in the same corner: tap the cat and say what you need. */
+export function CatBtn() {
+  const t = useTheme(), { t: tr } = useT(), call = useCallCat();
+  return call ? <Pressable accessibilityRole="button" accessibilityLabel={tr('Ask the cat for help')} onPress={call} hitSlop={4} style={{ minWidth: t.touch, minHeight: t.touch, alignItems: 'center', justifyContent: 'center' }}><Thing name="cat" scale={t.mode === 'comfort' ? 5 : 4} /></Pressable> : null;
+}
+
 export function Header({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
   const t = useTheme(), { t: tr } = useT();
   return (
@@ -130,16 +137,17 @@ export function Header({ title, back = true, right }: { title: string; back?: bo
       {back ? <IconBtn icon="back" label={tr('Go back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
       <Txt role="header" display size="xl" style={{ flex: 1 }} lines={3}>{title}</Txt>
       {right}
+      <CatBtn />
     </View>
   );
 }
 
-export function Screen({ children, title, back, right, refresh, footer, edges = ['top'] }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; refresh?: () => Promise<unknown>; footer?: ReactNode; edges?: ('top' | 'bottom')[] }) {
+export function Screen({ children, title, back, right, refresh, footer, scroller, edges = ['top'] }: { children: ReactNode; title?: string; back?: boolean; right?: ReactNode; refresh?: () => Promise<unknown>; footer?: ReactNode; scroller?: RefObject<ScrollViewInstance | null>; edges?: ('top' | 'bottom')[] }) {
   const t = useTheme(), inset = useSafeAreaInsets(), [busy, setBusy] = useState(false);
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.c.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: t.pad, paddingBottom: t.pad * 2 + (footer ? 0 : inset.bottom), gap: t.gap, width: '100%', maxWidth: 560, alignSelf: 'center' }}
+        <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: t.pad, paddingBottom: t.pad * 2 + (footer ? 0 : inset.bottom), gap: t.gap, width: '100%', maxWidth: 560, alignSelf: 'center' }}
           refreshControl={refresh ? <RefreshControl refreshing={busy} onRefresh={async () => { setBusy(true); await refresh().catch(() => {}); setBusy(false); }} tintColor={t.c.primary} /> : undefined}>
           {title ? <Header title={title} back={back} right={right} /> : null}
           {children}

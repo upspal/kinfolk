@@ -21,6 +21,7 @@ export type Activity = { id: string; actor_id: string; type: string; detail: str
 export type LiveCall = { id: string; family_id: string; caller_id: string; callee_id: string; status: 'ringing' | 'live' | 'ended'; created_at: string; answered_at: string | null };
 export type CallLine = { id: string; speaker_id: string; said: string; heard: string; ready: boolean; created_at: string };
 export type ChatPrompt = { text: string; kind: 'quest' | 'memory' | 'voice' | 'call'; photo?: string };
+export type CatPlan = { action: string; reply: string; heard: string; audio: string | null; person?: string; quest?: string; text?: string; screen?: string; language?: string };
 export type VoiceMessage = { id: string; sender_id: string; receiver_id: string; audio_url: string; duration_seconds: number; transcription: string | null; translated_text: string | null; ai_status: string; heard_at: string | null; created_at: string };
 export type Memory = { id: string; uploaded_by: string; media_url: string | null; caption: string | null; media_type: 'photo' | 'voice' | 'note'; created_at: string; memory_reactions: { user_id: string; emoji: string }[] };
 export type Ritual = { id: string; title: string; title_hi: string | null; description: string; description_hi: string | null; frequency: 'daily' | 'weekly'; response_kind: 'photo' | 'voice' | 'text' };

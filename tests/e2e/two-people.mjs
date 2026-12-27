@@ -20,6 +20,7 @@ async function phone(name) {
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   p.shot = (n) => p.screenshot({ path: `${OUT}/${name}-${n}.png` });
   p.btn = (n, exact = true) => p.getByRole('button', { name: n, exact }).filter({ visible: true }).first();
+  p.addLocatorHandler(p.getByRole('button', { name: /^(Skip tutorial|यह परिचय छोड़ें)$/ }), (b) => b.click()); // the cat has its own test
   p.see = (t, exact = false) => p.getByText(t, { exact }).filter({ visible: true }).first().waitFor();
   return p;
 }

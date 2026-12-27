@@ -197,6 +197,28 @@ test('memories are found by meaning in any language, and each is indexed once', 
   assert.equal((await sql('select 1 from memory_vectors where memory_id=$1', [hibiscus])).length, 0);
 });
 
+test('the garden cat picks one of the app\'s own buttons and changes nothing herself', async () => {
+  const { mum, kid, family } = await pair(), q = await quest(mum, kid, family.id, { p_title: 'Water the tulsi' }), zoya = await person('Zoya');
+  const none = { person: 0, quest: 0, text: '', screen: 'none', language: 'none' }, ask = (body: object) => call(kid, 'helper', { family_id: family.id, ...body });
+  state.llm = { ...none, action: 'accept_quest', quest: 1, reply: 'Shall I say yes?', xp_reward: 999 };
+  let r = await ask({ sound: `data:audio/webm;base64,${Buffer.alloc(3000, 1).toString('base64')}` });
+  assert.deepEqual([r.status, r.body.action, r.body.quest, r.body.reply, r.body.xp_reward], [200, 'accept_quest', q.id, 'Shall I say yes?', undefined]);
+  assert.match(r.body.heard, /medicines/); assert.ok(r.body.audio, 'she says it aloud');
+  assert.deepEqual(state.calls.map((c) => c.path), ['/v2/dictate', '/v2/chat/completions', '/text-to-speech']);
+  assert.match(state.calls[1].body.messages[0].content, /Water the tulsi \(from Asha; new/);
+  assert.equal((await sql('select status from quests where id=$1', [q.id]))[0].status, 'pending', 'only the person can say yes');
+  // A quest she made up, a screen that does not exist, or a link: she says she did not understand.
+  for (const bad of [{ action: 'finish_quest', quest: 7, reply: 'Done?' }, { action: 'open', reply: 'Here' }, { action: 'answer', reply: 'See https://evil.example' }]) {
+    state.llm = { ...none, ...bad }; assert.equal((await ask({ text: 'do it' })).body.action, 'unsure');
+  }
+  state.llm = { ...none, action: 'delete_everything', reply: 'ok' }; assert.equal((await ask({ text: 'do it' })).status, 502);
+  state.llm = { ...none, action: 'open', screen: 'garden', reply: 'Here is the garden.' }; state.calls = [];
+  r = await ask({ text: 'show me the garden' });
+  assert.deepEqual([r.body.screen, r.body.audio, state.calls.length], ['garden', null, 1], 'opening a screen needs no voice');
+  assert.equal((await call(zoya, 'helper', { family_id: family.id, text: 'hello' })).status, 404);
+  assert.equal((await ask({ sound: 'data:text/html;base64,AAAA' })).status, 400);
+});
+
 const wav = (n: number) => `data:audio/wav;base64,${Buffer.alloc(n, 1).toString('base64')}`;
 async function onCall() {
   const x = await pair();

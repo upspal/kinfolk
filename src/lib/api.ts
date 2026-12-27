@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
-import type { ChatPrompt, Draft, Family, LiveCall, Quest, Reward } from './types';
+import type { CatPlan, ChatPrompt, Draft, Family, LiveCall, Quest, Reward } from './types';
 
 /** `code` is a key in the translations, so every failure has a human sentence. */
 export class AppError extends Error { code: string; constructor(code: string) { super(code); this.code = code; } }
@@ -112,6 +112,7 @@ export const api = {
   // Next to the database (Ireland). Each sentence visits it several times, and by default this runs near the caller: in live checks that took twice as long.
   sayOnCall: (id: string, sound: string) => fn<{ heard: boolean }>('live-call?forceFunctionRegion=eu-west-1', { call_id: id, sound }),
   callPrompts: async (id: string) => (await fn<{ prompts: ChatPrompt[] }>('live-call', { call_id: id, prompts: true })).prompts,
+  askCat: (family: string, input: { sound?: string; text?: string }) => fn<CatPlan>('helper?forceFunctionRegion=eu-west-1', { family_id: family, ...input }),
   leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),
   deleteAccount: () => fn('goodbye', { account: true }).catch(plain),
   swapDemo: () => fn<{ key: string }>('demo', { swap: true }).catch(plain),

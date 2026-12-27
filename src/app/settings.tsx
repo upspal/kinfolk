@@ -6,6 +6,7 @@ import { api, AppError, rows } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { disablePush, enablePush, pushEnabled, pushSupported } from '@/lib/push';
 import { useCatalog, useFamily } from '@/lib/session';
+import { againTour } from '@/lib/tour';
 import { supabase } from '@/lib/supabase';
 import type { Family } from '@/lib/types';
 import { Btn, Choice, Field, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
@@ -33,6 +34,7 @@ export default function Settings() {
       <Txt size="sm">{t('When your voice message is translated, your family can hear the translation in a voice like yours, made by AI.')} {t('It is also used when you talk in two languages on a call.')} {t('Kinfolk saves no copy of your voice, and your own recording is always there too.')}</Txt>
       <Btn kind={me.voice_clone ? 'plain' : 'warm'} icon="mic" label={t(me.voice_clone ? 'Turn off' : 'Turn on')} busy={busy === 'voice'} onPress={() => run('voice', async () => { await rows(supabase.from('users').update({ voice_clone: !me.voice_clone }).eq('id', me.id)); await reload(); })} />
       {pushSupported ? <><Section title={t('Reminders on this phone')} /><Btn kind={push ? 'plain' : 'warm'} icon="bell" label={t(push ? 'On' : 'Turn on')} busy={busy === 'push'} onPress={() => run('push', async () => { if (push) { await disablePush(); setPush(false); } else setPush(await enablePush()); })} /></> : null}
+      <Btn kind="quiet" label={t('Show the tutorial again')} onPress={() => { if (family) againTour(family.id).then(() => router.dismissTo('/')); }} />
       <Section title={t('Family')} />
       {families.length > 1 ? <Choice value={family?.id ?? ''} onChange={(id) => run('switch', async () => { await api.switchFamily(id); await reload(); router.dismissTo('/'); })} options={families.map((f) => ({ value: f.id, label: f.name }))} /> : null}
       <Field label={t('Join a second family')} value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="ABCD-2345" maxLength={12} />

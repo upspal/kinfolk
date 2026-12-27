@@ -4,16 +4,16 @@ Contracts were checked on 25 December 2026 against Sarvam's OpenAPI spec (https:
 
 | Product | Endpoint | Default model | Used for |
 |---|---|---|---|
-| Dictate | `POST /v2/dictate` | `clean` style, family names as vocabulary | Spoken quests and memory captions |
+| Dictate | `POST /v2/dictate` | `clean` style, family names as vocabulary | Spoken quests, memory captions and requests to the garden cat |
 | Saaras | `POST /speech-to-text` | `saaras:v4`, `codemix` mode | Voice message transcripts; fallback for Dictate |
 | Instant Voice Cloning | `POST /voices/clone` | The message itself as `ref_audio` | Speaking a translation in a voice like the sender's |
 | Embeddings | `POST /v2/embeddings` | `embeddinggemma-2` | Searching memories by meaning |
-| Token Factory | `POST /v2/chat/completions` | `deepseekv4.1-flash-1017`, JSON schema output | Turning a request into a quest draft |
+| Token Factory | `POST /v2/chat/completions` | `deepseekv4.1-flash-1017`, JSON schema output | Turning a request into a quest draft, and a request to the garden cat into one of the app's own actions |
 | Sarvam 105B | `POST /v1/chat/completions` | `sarvam-105b` | Fallback if DeepSeek fails |
 | Sarvam Translate | `POST /translate` | `sarvam-translate:v1` | Voice messages and quests across languages |
 | Mayura | `POST /translate` | `mayura:v1` | Romanised Hindi (automatic language detection) and fallback |
 | Document AI | `POST /doc-ai/v1/job/parse`, then status and results | Sarvam Vision, `mixed` content | Photographed lists and prescriptions |
-| Bulbul | `POST /text-to-speech` | `bulbul:v4-flash`, one voice for each language | Reading quests and notifications aloud |
+| Bulbul | `POST /text-to-speech` | `bulbul:v4-flash`, one voice for each language | Reading quests and notifications aloud, the garden cat's answers, and her recorded tutorial |
 
 ## Check it with a real key
 
@@ -76,3 +76,10 @@ Captions are turned into vectors the first time a family searches, and stored wh
 | Translation fails | The original transcript |
 | Bulbul fails | The device's built-in voice |
 
+## The garden cat
+
+`helper` hears a request with Dictate and asks the language model to pick one action from a fixed list in `supabase/functions/_shared/helper-plan.ts`. The model sees numbered lists of the family's names and the person's own open quests, and answers with a number, so it cannot name a person or quest that is not theirs. The answer is checked, anything odd becomes "I did not catch that", and the function itself changes nothing. The app shows a button that says exactly what will happen, and the person's own tap runs the same rules as every other button.
+
+The recording is sent to Sarvam and not stored. Each request uses one of the person's daily AI helps. Questions about health, news or money are turned back to the family.
+
+`scripts/tour-voices.mts` records the tutorial into `public/tour`, so playing it uses no credit.

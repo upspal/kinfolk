@@ -11,9 +11,9 @@ import { celebrate } from '@/ui/bits';
 import { Recorder } from '@/ui/Recorder';
 
 export default function Voice() {
-  const { auto, ritual, title } = useLocalSearchParams<{ auto?: string; ritual?: string; title?: string }>();
+  const { auto, ritual, title, to: whom } = useLocalSearchParams<{ auto?: string; ritual?: string; title?: string; to?: string }>();
   const { t } = useT(), { me, family, others, partner } = useFamily(), qc = useQueryClient(), { busy, run } = useAction(), sound = useSound('preview');
-  const [clip, setClip] = useState<{ uri: string; seconds: number } | null>(null), [to, setTo] = useState(partner?.id ?? ''), [again, setAgain] = useState(false);
+  const [clip, setClip] = useState<{ uri: string; seconds: number } | null>(null), [to, setTo] = useState(whom ?? partner?.id ?? ''), [again, setAgain] = useState(false);
   if (!partner) return <Screen title={t('Voice')}><Empty icon="mic" text={t('Share this code. Your garden starts growing when they arrive.')} /></Screen>;
   const target = others.find((o) => o.id === to) ?? partner;
   const send = () => run('send', async () => {

@@ -1,19 +1,21 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
-import { Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, Share, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useSound } from '@/lib/audio';
 import { useT } from '@/lib/i18n';
 import { speechLocale } from '@/lib/languages';
 import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices, useMe } from '@/lib/session';
-import { supabase } from '@/lib/supabase';
+import { ownTab, supabase } from '@/lib/supabase';
+import { endTour, STOPS, tourSeen } from '@/lib/tour';
 import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
-import { Bar, Btn, Failed, IconBtn, Loading, Panel, Screen, Section, Txt, useAction, useToast } from '@/ui';
+import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, Panel, Screen, Section, Txt, useAction, useToast } from '@/ui';
 import { ActivityRow, QuestCard, VoiceRow } from '@/ui/bits';
+import { Tour } from '@/ui/Tour';
 import { Icon } from '@/world/Pixel';
 import { warmthWord } from '@/world/scene';
 import { WorldView } from '@/world/WorldView';
@@ -60,6 +62,17 @@ export default function Home() {
   // A message stays here while you listen to it, and moves on once you leave Home.
   const [opened, setOpened] = useState(() => new Set<string>());
   useFocusEffect(useCallback(() => () => setOpened(new Set()), []));
+  // The cat greets each family once. In a demo it greets only the visitor, not the second phone.
+  const family = f.family?.id, guest = Boolean(f.partner && !ownTab && (!f.family?.is_demo || f.family.created_by === f.me.id)), [step, setStep] = useState<number>();
+  useFocusEffect(useCallback(() => {
+    let here = true;
+    if (family && guest) tourSeen(family).then((seen) => { if (here) setStep((s) => (seen ? undefined : s ?? 0)); });
+    return () => { here = false; };
+  }, [family, guest]));
+  const touring = guest && step !== undefined, spot = touring ? STOPS[step].to : undefined;
+  // Bring the button she is talking about clear of her.
+  const scroller = useRef<ScrollViewInstance>(null), row = useRef(0), spots = useRef<Record<string, number>>({});
+  useEffect(() => { if (touring) scroller.current?.scrollTo({ y: spot ? Math.max(0, row.current + (spots.current[spot] ?? 0) - 150) : 0, animated: true }); }, [touring, spot]);
   if (f.isError && !f.family) return <Screen><Failed retry={f.refetch} /></Screen>;
   if (!f.family) return <Loading />;
   const { me, partner, rel } = f, name = partner?.display_name ?? '';
@@ -73,10 +86,10 @@ export default function Home() {
     { icon: 'scroll', label: comfort ? tr('Ask for something') : tr('New quest'), to: '/quest/new', tint: t.c.apricot }, { icon: 'camera', label: comfort ? tr('Share a memory') : tr('Memory'), to: '/memories?add=1', tint: t.c.blue },
   ];
   const quick = partner ? (
-        <View style={{ flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
+        <View onLayout={(e) => { row.current = e.nativeEvent.layout.y; }} style={{ flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
           {actions.map((a) => (
-            <Pressable key={a.to} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => router.push(a.to as never)} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
-              <Panel pad={false} fill={a.tint} style={{ flexGrow: 1 }}>
+            <Pressable key={a.to} onLayout={(e) => { spots.current[a.to] = e.nativeEvent.layout.y; }} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => { if (a.to === spot) setStep(step! + 1); router.push(a.to as never); }} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : a.to === spot ? -6 : 0 }], opacity: spot && a.to !== spot ? 0.45 : 1 })}>
+              <Panel pad={false} fill={a.tint} edge={a.to === spot ? t.c.hibiscus : undefined} style={{ flexGrow: 1 }}>
                 <View style={comfort ? { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 84, paddingHorizontal: 20 } : { alignItems: 'center', paddingVertical: 12, gap: 5 }}>
                   <Icon name={a.icon} size={comfort ? 44 : 33} accent={t.c.paper} /><Txt bold size={comfort ? 'lg' : 'xs'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
                 </View>
@@ -91,25 +104,27 @@ export default function Home() {
       {partner && !mine.length ? <Txt color={t.c.muted}>{tr('All clear. Enjoy the garden.')}</Txt> : null}
       {mine.slice(0, 3).map((q) => comfort && q.assigned_to === me.id ? <EasyQuest key={q.id} q={q} /> : <QuestCard key={q.id} q={q} />)}
   </>;
-  return (
-    <Screen edges={[]} refresh={async () => { await Promise.all([f.refetch(), quests.refetch(), activity.refetch(), voices.refetch(), notices.refetch(), rituals.refetch()]); }}>
+  return (<View style={{ flex: 1 }}>
+    <Screen edges={[]} scroller={scroller} refresh={async () => { await Promise.all([f.refetch(), quests.refetch(), activity.refetch(), voices.refetch(), notices.refetch(), rituals.refetch()]); }}>
       <View style={{ marginHorizontal: -t.pad, marginTop: -t.pad }}>
         <WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 22 : 0} />
         <View style={{ position: 'absolute', top: inset.top + 8, left: 12, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ backgroundColor: t.c.glass, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1, borderRadius: t.radius / 2 }}><Txt role="header" display size="md" lines={1}>{f.family.name}</Txt></View>
-          <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius }}><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
+          <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius, flexDirection: 'row' }}><CatBtn /><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
         </View>
       </View>
-      {f.family.is_demo ? <DemoNote /> : null}
+      {f.family.is_demo && !touring ? <DemoNote /> : null}
       {rel ? <WarmthStrip rel={rel} /> : <Invite code={f.family.invite_code} />}
-      {comfort ? <>{waiting}{quick}</> : <>{quick}{waiting}</>}
+      {comfort && !touring ? <>{waiting}{quick}</> : <>{quick}{waiting}</>}
       {partner && ritual ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
       {activity.data?.length ? <>
         <Section title={tr('Lately')} right={<Btn kind="quiet" label={tr('See all')} onPress={() => router.push('/history')} />} />
         <View style={{ gap: 12 }}>{activity.data.slice(0, 3).map((a) => <ActivityRow key={a.id} a={a} />)}</View>
       </> : null}
+      {touring ? <View style={{ height: 240 }} /> : null}
     </Screen>
-  );
+    {touring ? <Tour step={step} name={name} recorded={f.family.is_demo} go={setStep} end={() => { setStep(undefined); endTour(f.family!.id); }} /> : null}
+  </View>);
 }
 /** Comfort Mode: hear it, accept it, finish it, without leaving the home screen. */
 function EasyQuest({ q }: { q: Quest }) {

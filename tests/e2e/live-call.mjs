@@ -30,6 +30,7 @@ async function phone(name, voice) {
   p.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   p.shot = (n) => p.screenshot({ path: `${OUT}/call-${name}-${n}.png` });
   p.btn = (n) => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first();
+  p.addLocatorHandler(p.getByRole('button', { name: 'Skip tutorial' }), (b) => b.click());
   p.see = (t) => p.getByText(t).filter({ visible: true }).first().waitFor();
   return p;
 }

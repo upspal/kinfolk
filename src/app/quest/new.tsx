@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { api, AppError, upload } from '@/lib/api';
 import { useT, when } from '@/lib/i18n';
@@ -30,6 +30,19 @@ export default function NewQuest() {
       setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood }); setStep('form');
     } catch (e) { setStep(e instanceof AppError && ['ai_not_configured', 'daily_ai_limit'].includes(e.code) ? 'form' : 'say'); throw e; }
   });
+  // The cat may bring the words along.
+  const { say, to: whom } = useLocalSearchParams<{ say?: string; to?: string }>(), brought = useRef(false);
+  useEffect(() => {
+    if (!say || !home || brought.current) return;
+    brought.current = true; if (whom) setTo(String(whom));
+    run('say', async () => {
+      setStep('thinking');
+      try {
+        const r = await api.voiceToQuest(home, { text: String(say) });
+        setD(r.draft); setWhen(r.draft.due_date ? 'heard' : 'none'); setHeard({ text: r.transcript, understood: r.understood });
+      } catch (e) { up({ title: String(say).slice(0, 120) }); throw e; } finally { setStep('form'); }
+    });
+  }, [say, home]); // eslint-disable-line react-hooks/exhaustive-deps
   const snap = (from: 'camera' | 'library') => run(`snap-${from}`, async () => {
     const uri = await pickPhoto(from);
     if (!uri) return;
