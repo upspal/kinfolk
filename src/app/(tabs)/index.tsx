@@ -11,10 +11,11 @@ import { useT } from '@/lib/i18n';
 import { LANGUAGES, speechLocale } from '@/lib/languages';
 import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices, useMe } from '@/lib/session';
 import { ownTab, supabase } from '@/lib/supabase';
+import { setEnglishLetters } from '@/lib/letters';
 import { endTour, STOPS, tourSeen } from '@/lib/tour';
 import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
-import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, Panel, Screen, Section, Txt, useAction, useToast } from '@/ui';
+import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, Panel, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
 import { ActivityRow, QuestCard, VoiceRow } from '@/ui/bits';
 import { Spot } from '@/ui/Spot';
 import { Dim, Tour } from '@/ui/Tour';
@@ -174,18 +175,34 @@ function EasyQuest({ q }: { q: Quest }) {
     </View>
   );
 }
+const HINDI = LANGUAGES.find((l) => l.value === 'hi')!;
 /** Always at the top of a demo: who you are, and the way to the other side. */
 function DemoBar() {
-  const t = useTheme(), { t: tr } = useT(), { me, family } = useFamily(), { lang, swapDemo } = useMe(), { busy, run } = useAction(), rohan = family?.created_by === me.id, comfort = t.mode === 'comfort';
+  const t = useTheme(), { t: tr } = useT(), { me, family } = useFamily(), { lang, swapDemo } = useMe(), { busy, run } = useAction(), rohan = family?.created_by === me.id, comfort = t.mode === 'comfort', [asking, setAsking] = useState(false);
+  // Maa reads Hindi. Many visitors speak it but would rather read it in English letters, so they are asked before anything loads.
+  const asMaa = (english: boolean) => { setAsking(false); setEnglishLetters(english); run('view', swapDemo); };
   // A visitor may not read Maa's language, so the way back is in English too.
   const both = (s: string) => lang === 'en' ? s : `${tr(s)} (${s})`;
   return (
     <Panel fill={t.c.soft}>
       <Txt size="sm" bold>{tr('You are {name}, in a demo garden.', { name: me.display_name })}</Txt>
       <View style={{ flexDirection: comfort ? 'column' : 'row', gap: 8, marginTop: 8 }}>
-        <Btn style={comfort ? null : { flex: 1.3 }} kind="warm" label={both(rohan ? 'Switch to Maa' : 'Switch to Rohan')} busy={busy === 'view'} onPress={() => run('view', swapDemo)} />
+        <Btn style={comfort ? null : { flex: 1.3 }} kind="warm" label={both(rohan ? 'Switch to Maa' : 'Switch to Rohan')} busy={busy === 'view'} onPress={() => (rohan ? setAsking(true) : run('view', swapDemo))} />
         <Btn style={comfort ? null : { flex: 1 }} kind="plain" label={both('Leave demo')} busy={busy === 'exit'} onPress={() => run('exit', async () => { await supabase.auth.signOut(); })} />
       </View>
+      <Sheet open={asking} onClose={() => setAsking(false)} title={tr('Which letters?')}>
+        <Txt>{tr("Maa's phone is in Hindi. How would you like to read it?")}</Txt>
+        <View style={{ flexDirection: 'row', gap: 10, marginVertical: 14 }}>
+          {([[HINDI.hello, 'Hindi letters', 'Devanagari', false], [HINDI.latin, 'English letters', 'Hinglish', true]] as const).map(([sample, label, script, english]) => (
+            <Pressable key={script} accessibilityRole="button" accessibilityLabel={`${tr(label)} (${script})`} onPress={() => asMaa(english)} style={({ pressed }) => ({ flex: 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
+              <Panel fill={t.c.soft} edge={t.c.ink} style={{ flexGrow: 1 }}><View style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
+                <Txt bold size="xl" center lines={1}>{sample}</Txt><Txt size="sm" bold center>{tr(label)}</Txt><Txt size="xs" center color={t.c.muted}>{script}</Txt>
+              </View></Panel>
+            </Pressable>
+          ))}
+        </View>
+        <Txt size="xs" center color={t.c.muted}>{tr('You can change this any time in Settings.')}</Txt>
+      </Sheet>
     </Panel>
   );
 }

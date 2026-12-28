@@ -68,7 +68,7 @@ try {
   await p.goto(`${BASE}/settings`); const tried = p.waitForResponse((r) => r.url().includes('/tour/voice-en-shubh.mp3')); await p.getByRole('radio', { name: 'Shubh' }).click(); assert.ok((await tried).ok());
   await p.waitForTimeout(1200); await p.reload(); await p.getByRole('radio', { name: 'Shubh', checked: true }).waitFor(); await p.getByRole('radio', { name: 'Shubh' }).scrollIntoViewIfNeeded(); await shot('voices');
   step('the voice that reads aloud can be heard, chosen and is remembered');
-  await p.goto(BASE); await btn(/^Switch to Maa/).click(); await see('आप'); await p.goto(`${BASE}/settings`);
+  await p.goto(BASE); await btn(/^Switch to Maa/).click(); await btn('English letters (Hinglish)').waitFor(); await p.waitForTimeout(600); await shot('letters'); await btn('English letters (Hinglish)').click(); await btn('Rohan banen (Switch to Rohan)').waitFor(); await see(/Aap Maa hain/); await p.goto(`${BASE}/settings`);
   await p.getByRole('radio', { name: 'Namaste' }).click(); await see('Sirf likhawat'); await p.waitForTimeout(400); await shot('letters-settings'); await p.goto(BASE); await see(/Maa/); await p.waitForTimeout(1500); await shot('letters-home');
   const shown = async () => (await p.locator('#root').innerText()).replace(/[^\u0900-\u097F]/g, '');
   assert.equal(await shown(), '', 'no Hindi letters are left on Home'); for (const x of ['quests', 'together', 'memories', 'me']) { await p.goto(`${BASE}/${x}`); await p.waitForTimeout(1200); await shot(`letters-${x}`); assert.equal(await shown(), '', x); }

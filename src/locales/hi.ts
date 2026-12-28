@@ -57,6 +57,7 @@ export const hi: Record<string, string> = {
   'This looks like it is about medicine or a doctor. Are the name, amount and time right?': 'यह दवा या डॉक्टर के बारे में लगता है। क्या नाम, मात्रा और समय सही हैं?', 'Yes, send it': 'हाँ, भेज दें', 'Change something': 'कुछ बदलें',
   'Try saying': 'ऐसे कहकर देखिए', 'Turn on dark mode, and ask {name} to bring milk tomorrow': 'डार्क मोड चालू करो, और {name} से कहो कि कल दूध ले आएँ', 'Turn on light mode, and ask {name} to bring milk tomorrow': 'लाइट मोड चालू करो, और {name} से कहो कि कल दूध ले आएँ',
   'Wear it': 'पहनें', 'Your character': 'आपका किरदार', 'Change your character': 'अपना किरदार बदलें', 'Something to wear': 'पहनने के लिए',
+  "Maa's phone is in Hindi. How would you like to read it?": 'माँ का फ़ोन हिंदी में है। आप इसे कैसे पढ़ना चाहेंगे?', 'Hindi letters': 'हिंदी अक्षर', 'English letters': 'अंग्रेज़ी अक्षर', 'You can change this any time in Settings.': 'इसे सेटिंग्स में कभी भी बदल सकते हैं।',
   'The voice that reads to you': 'आपको पढ़कर सुनाने वाली आवाज़', 'It reads quests aloud, and speaks on calls when your family has not turned on their own voice. Tap one to hear it.': 'यही आवाज़ काम पढ़कर सुनाती है, और कॉल पर बोलती है जब परिवार ने अपनी आवाज़ चालू न की हो। सुनने के लिए दबाइए।',
   // The front page, Home and the garden cat's tutorial
   'You speak {a}. {name} hears {b}.': 'आप {a} में बोलें, {name} को {b} में सुनाई देगा।',

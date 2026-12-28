@@ -162,7 +162,7 @@ try {
   await judge.see('Warmth 62/100'); await judge.see('Rohan, I missed you a lot today. Did you eat?'); await judge.see('You are Rohan'); await judge.waitForTimeout(800); await judge.shot('demo');
   await judge.btn('Listen').click(); await judge.btn('Stop').waitFor();
   await judge.goto(`${BASE}/quest/new`); await judge.btn('Type it').click(); await judge.getByLabel('Quest title').fill('Send the pickle recipe'); await judge.btn('Send quest').click(); await judge.see('Quest sent to Maa');
-  await judge.goto(BASE); await judge.btn('Switch to Maa').click(); await judge.btn('रोहन बनें (Switch to Rohan)').waitFor(); await judge.see('Send the pickle recipe'); await judge.waitForTimeout(800); await judge.shot('maa-view');
+  await judge.goto(BASE); await judge.btn('Switch to Maa').click(); await judge.btn('Hindi letters (Devanagari)').click(); await judge.btn('रोहन बनें (Switch to Rohan)').waitFor(); await judge.see('Send the pickle recipe'); await judge.waitForTimeout(800); await judge.shot('maa-view');
   await judge.goto(`${BASE}/quests`); await judge.getByRole('radio', { name: 'मेरे लिए' }).waitFor(); await judge.see('Send the pickle recipe');
   await judge.goto(BASE); await judge.btn('रोहन बनें (Switch to Rohan)').click(); await judge.btn('Switch to Maa').waitFor(); await judge.see('Weekend groceries');
   await judge.goto(`${BASE}/memories`); await judge.see('Did I get the swing right?');
@@ -176,7 +176,7 @@ try {
   for (const [path, words] of [['', 'Warmth 62/100'], ['/quests', 'Weekend groceries'], ['/memories', 'Did I get the swing right?'], ['/together', 'Maa'], ['/me', 'Rohan'], ['/quest/new', 'Tap to speak']]) {
     await visitor.goto(BASE + path); await visitor.see(words); await visitor.waitForTimeout(900); await visitor.shot(`dark${path.replaceAll('/', '-')}`);
   }
-  await visitor.goto(BASE); await visitor.btn('Switch to Maa').click(); await visitor.btn('रोहन बनें (Switch to Rohan)').waitFor(); await visitor.waitForTimeout(900); await visitor.shot('dark-maa');
+  await visitor.goto(BASE); await visitor.btn('Switch to Maa').click(); await visitor.btn('Hindi letters (Devanagari)').click(); await visitor.btn('रोहन बनें (Switch to Rohan)').waitFor(); await visitor.waitForTimeout(900); await visitor.shot('dark-maa');
   step('dark mode is remembered and works on every tab');
   step('a judge gets a living garden from the button or the demo link');
 
