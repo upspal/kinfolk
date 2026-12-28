@@ -126,7 +126,7 @@ export default function Home() {
       ))}
     </View>
   </> : null;
-  const favours = mine.slice(0, 3).map((q) => q.assigned_to === me.id ? <EasyQuest key={q.id} q={q} /> : <QuestCard key={q.id} q={q} />), notes = fresh.slice(0, 2).map((v) => <VoiceRow key={v.id} v={v} />);
+  const favours = mine.slice(0, 3).map((q) => q.assigned_to === me.id ? <EasyQuest key={q.id} q={q} /> : <QuestCard key={q.id} q={q} />), notes = fresh.slice(0, 2).map((v) => <VoiceRow ahead key={v.id} v={v} />);
   const waiting = partner ? <>
     <Section title={tr('Waiting for you')} />
     {loaded && !mine.length && !fresh.length ? <Txt color={t.c.muted}>{tr('All clear. Enjoy the garden.')}</Txt> : null}

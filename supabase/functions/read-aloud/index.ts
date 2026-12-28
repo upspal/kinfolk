@@ -2,6 +2,7 @@
 // returns it translated. Text comes from the database, never from the request.
 import { FROM, languageOf, toBcp47 } from '../_shared/languages.ts';
 import { createSarvam } from '../_shared/sarvam.ts';
+import { readerFor } from '../_shared/voices.ts';
 import { env, HttpError, me, serve, spendQuota, uuid, type Db } from '../_shared/http.ts';
 
 async function load(db: Db, kind: string, id: string, titleOnly: boolean): Promise<{ from?: string; writer?: string; content: string }> {
@@ -34,5 +35,5 @@ serve(async (body, db, token) => {
   const text = source !== lang || (body.translate === true && source === 'en') ? await sarvam.translate(content, target, source === 'en' ? 'auto' : toBcp47(source)) : content;
   if (body.audio === false) return { text };
   const spoken = `${from ? (FROM[lang] ?? FROM.en)(from) : ''} ${text}`.trim();
-  return { text, audio: await sarvam.speak(spoken, target, user.reading_voice), mime: 'audio/mpeg' };
+  return { text, audio: await sarvam.speak(spoken, target, readerFor(lang, user.reading_voice)), mime: 'audio/mpeg' };
 });

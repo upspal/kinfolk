@@ -55,7 +55,8 @@ export const hi: Record<string, string> = {
   'That sounds like a message': 'यह तो संदेश लगता है', 'That sounds like a message. Say it in your own voice.': 'यह तो संदेश लगता है। इसे अपनी आवाज़ में कहिए।', 'Would you like {name} to hear it in your own voice?': 'क्या {name} इसे आपकी अपनी आवाज़ में सुनें?',
   'Send it as a voice message': 'आवाज़ का संदेश बनाकर भेजें', 'No, make it a quest': 'नहीं, इसे काम बनाएँ', 'I am not sure what you need': 'ठीक से समझ नहीं आया', 'Say it again': 'फिर से बोलें', 'Please check this first': 'पहले इसे जाँच लें',
   'This looks like it is about medicine or a doctor. Are the name, amount and time right?': 'यह दवा या डॉक्टर के बारे में लगता है। क्या नाम, मात्रा और समय सही हैं?', 'Yes, send it': 'हाँ, भेज दें', 'Change something': 'कुछ बदलें',
-  'The voice that reads to you': 'आपको पढ़कर सुनाने वाली आवाज़', 'It reads quests, answers for the cat, and speaks on calls when your family has not turned on their own voice. Tap one to hear it.': 'यही आवाज़ काम पढ़कर सुनाती है, बिल्ली की तरफ़ से जवाब देती है, और कॉल पर बोलती है जब परिवार ने अपनी आवाज़ चालू न की हो। सुनने के लिए दबाइए।',
+  'Try saying': 'ऐसे कहकर देखिए', 'Turn on dark mode, and ask {name} to bring milk tomorrow': 'डार्क मोड चालू करो, और {name} से कहो कि कल दूध ले आएँ', 'Turn on light mode, and ask {name} to bring milk tomorrow': 'लाइट मोड चालू करो, और {name} से कहो कि कल दूध ले आएँ',
+  'The voice that reads to you': 'आपको पढ़कर सुनाने वाली आवाज़', 'It reads quests aloud, and speaks on calls when your family has not turned on their own voice. Tap one to hear it.': 'यही आवाज़ काम पढ़कर सुनाती है, और कॉल पर बोलती है जब परिवार ने अपनी आवाज़ चालू न की हो। सुनने के लिए दबाइए।',
   // The front page, Home and the garden cat's tutorial
   'You speak {a}. {name} hears {b}.': 'आप {a} में बोलें, {name} को {b} में सुनाई देगा।',
   'You are {name}, in a demo garden.': 'यह डेमो बगीचा है। आप {name} हैं।',

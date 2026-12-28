@@ -5,6 +5,7 @@ import { planPrompt, planSchema, SPOKEN, validatePlan, type Home } from '../_sha
 import { meaningOf } from '../_shared/meaning.ts';
 import { localParts } from '../_shared/quest-draft.ts';
 import { createSarvam } from '../_shared/sarvam.ts';
+import { catVoice } from '../_shared/voices.ts';
 import { env, HttpError, me, serve, spendQuota, uuid } from '../_shared/http.ts';
 
 const KINDS: Record<string, string> = { 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/webm': 'webm' };
@@ -39,6 +40,6 @@ serve(async (body, db, token) => {
     kept = true; return { action: 'record_voice' as const, person: s.person, instead: true };
   }));
   if (kept) { Object.assign(plan, { text: undefined }, plan.steps[0]); }
-  const audio = !kept && (plan.steps.length > 1 || SPOKEN.includes(plan.action)) && plan.reply ? await sarvam.speak(plan.reply, toBcp47(user.preferred_language), user.reading_voice).catch(() => null) : null; // the words are on screen either way
+  const audio = !kept && (plan.steps.length > 1 || SPOKEN.includes(plan.action)) && plan.reply ? await sarvam.speak(plan.reply, toBcp47(user.preferred_language), ...catVoice(user.preferred_language)).catch(() => null) : null; // the words are on screen either way
   return { ...plan, heard: text, audio };
 });

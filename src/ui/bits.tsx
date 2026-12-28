@@ -3,9 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 import { api, AppError, signedUrl } from '@/lib/api';
-import { useSound } from '@/lib/audio';
+import { recording, useSound } from '@/lib/audio';
 import { ago, useT, when, type T } from '@/lib/i18n';
 import { speechLocale } from '@/lib/languages';
 import { useFamily } from '@/lib/session';
@@ -98,19 +99,25 @@ export function ActivityRow({ a }: { a: Activity }) {
   );
 }
 
-// Made once per visit, so listening again is instant and free.
-const made = new Map<string, string>();
-async function ownVoice(id: string) {
-  const had = made.get(id);
+// Made once per visit, so listening again is instant and free. A failed try is forgotten.
+const made = new Map<string, Promise<string>>();
+/** The demo's note is always the same, so its translation was made once, with Voice Cloning, and ships with the app (scripts/demo-voices.mts). */
+const isDemoNote = (v: VoiceMessage) => v.audio_url.endsWith('/hello.mp3') && v.translated_text === 'Rohan, I missed you a lot today. Did you eat?';
+function ownVoice(v: VoiceMessage) {
+  if (Platform.OS === 'web' && isDemoNote(v)) return Promise.resolve(recording('maa-en'));
+  const had = made.get(v.id);
   if (had) return had;
-  const r = await api.ownVoice(id), sound = `data:${r.mime};base64,${r.audio}`;
+  const sound = api.ownVoice(v.id).then((r) => `data:${r.mime};base64,${r.audio}`);
+  sound.catch(() => made.delete(v.id));
   if (made.size >= 20) made.clear();
-  made.set(id, sound);
+  made.set(v.id, sound);
   return sound;
 }
-export function VoiceRow({ v }: { v: VoiceMessage }) {
+/** `ahead`: get the translation in their voice ready before it is asked for, for a new note someone is about to hear. */
+export function VoiceRow({ v, ahead }: { v: VoiceMessage; ahead?: boolean }) {
   const t = useTheme(), { t: tr, locale } = useT(), { me, nameOf, members } = useFamily(), s = useSound(v.id), own = useSound(`own-${v.id}`), { run } = useAction();
-  const mine = v.sender_id === me.id, fresh = !mine && !v.heard_at;
+  const mine = v.sender_id === me.id, fresh = !mine && !v.heard_at, inOwnVoice = Boolean(v.translated_text && !mine && members.find((m) => m.id === v.sender_id)?.voice_clone);
+  useEffect(() => { if (ahead && fresh && inOwnVoice) ownVoice(v).catch(() => {}); }, [ahead, fresh, inOwnVoice, v.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Panel fill={fresh ? t.c.soft : t.c.card}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -123,9 +130,9 @@ export function VoiceRow({ v }: { v: VoiceMessage }) {
       </View>
       {v.translated_text && !mine ? <Txt size="sm" style={{ marginTop: 8 }}>{v.translated_text}</Txt> : null}
       {v.transcription ? <Txt size="sm" color={v.translated_text && !mine ? t.c.muted : t.c.ink} style={{ marginTop: 4 }}>{v.transcription}</Txt> : null}
-      {v.translated_text && !mine && members.find((m) => m.id === v.sender_id)?.voice_clone ? <View style={{ marginTop: 10, gap: 4 }}>
+      {inOwnVoice ? <View style={{ marginTop: 10, gap: 4 }}>
         <Btn kind="plain" icon={own.state === 'playing' ? 'stop' : 'speaker'} busy={own.state === 'loading'} label={own.state === 'playing' ? tr('Stop') : tr("Hear it in {name}'s voice", { name: nameOf(v.sender_id) })}
-          onPress={() => run('own', async () => { await own.playMade(() => ownVoice(v.id)); if (fresh) await api.heard(v.id); })} />
+          onPress={() => run('own', async () => { await own.playMade(() => ownVoice(v)); if (fresh) await api.heard(v.id); })} />
         <Txt size="xs" color={t.c.muted}>{tr('A translation spoken by AI. {name} allowed it.', { name: nameOf(v.sender_id) })}</Txt>
       </View> : null}
     </Panel>

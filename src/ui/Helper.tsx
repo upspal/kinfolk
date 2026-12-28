@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { api, AppError, rows, toDataUrl } from '@/lib/api';
 import { stopSound, useSound } from '@/lib/audio';
 import { setOpener } from '@/lib/helper';
@@ -91,7 +91,9 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
     } catch (e) { failed(e); }
   };
   const again = () => { stopSound(); setPlan(null); setSteps([]); setDone(0); setBad(''); setTurn(turn + 1); };
-  const examples = [others[0] && tr('Call {name}', { name: others[0].display_name }), tr('What do I have to do today?'), tr('Make the text bigger')].filter(Boolean) as string[];
+  const them = others[0]?.display_name; // The first one is two things at once: she does the first, then opens the favour for them to check.
+  const both = them && tr(t.dark ? 'Turn on light mode, and ask {name} to bring milk tomorrow' : 'Turn on dark mode, and ask {name} to bring milk tomorrow', { name: them });
+  const examples = [them && tr('Call {name}', { name: them }), tr('What do I have to do today?'), tr('Make the text bigger')].filter(Boolean) as string[];
   const offers = steps.map((s) => known[s.action]?.(s)).filter((x) => x !== undefined), waiting = !plan && steps.length > 0;
   const line = state === 'thinking' ? tr('Let me see...') : bad || (plan ? (steps.some((s) => s.instead) ? tr('That sounds like a message. Say it in your own voice.') : plan.reply) || tr('I did not catch that. Try saying it another way.') : waiting ? tr('Shall we do the next thing?') : tr('Tell me what you want, in your own words.'));
   return (
@@ -107,6 +109,7 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
         <Btn big icon="check" label={offers.length > 1 ? tr('Yes, do all of it') : offers[0][1].length > 28 ? tr('Yes, do it') : offers[0][1]} busy={state === 'doing'} onPress={start} />
         <Btn kind="plain" label={tr(waiting ? 'No, that is all' : 'No, something else')} onPress={waiting ? close : again} />
       </> : plan ? <Btn big icon="mic" kind="warm" label={tr('Ask again')} onPress={again} /> : state === 'thinking' ? null : <>
+        {both ? <Pressable accessibilityRole="button" accessibilityLabel={both} onPress={() => ask({ text: both })}><Panel fill={t.c.soft}><Txt size="xs" color={t.c.muted}>{tr('Try saying')}</Txt><Txt size="sm" bold>{both}</Txt></Panel></Pressable> : null}
         <Recorder key={turn} auto idleText={tr('Tap and tell me')} onDone={async (uri) => { setState('thinking'); try { await ask({ sound: await toDataUrl(uri) }); } catch (e) { failed(e); } }} />
         <View style={{ gap: 8 }}>{examples.map((x) => <Btn key={x} kind="plain" label={x} onPress={() => ask({ text: x })} />)}</View>
         <Field label={tr('Type it')} value={typed} onChangeText={setTyped} maxLength={300} returnKeyType="send" onSubmitEditing={() => { if (typed.trim().length > 1) ask({ text: typed }); }} />

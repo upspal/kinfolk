@@ -8,6 +8,8 @@ export const READERS: Record<string, string[]> = {
   ml: ['anagha_ml_companion', 'nimisha_ml_companion', 'midhun_ml_companion'], // Bulbul lists only men for Punjabi, but Simran speaks it well: Saaras hears every word of hers back.
   pa: ['simran_enhi_companion', 'anand_pa_conversation', 'jaspal_pa_banking', 'harpreet_pa_narration'],
 };
+/** The garden cat, in her tutorial and when she answers. She has a voice of her own in English and Hindi, a little quick; elsewhere she has that language's first voice. */
+export const catVoice = (lang: string): [voice: string, pace?: number] => (lang === 'en' || lang === 'hi' ? ['ritu_hi_kids', 1.08] : [readerFor(lang)]);
 /** The chosen voice if it speaks this language, else that language's first. A choice made in one language never garbles another. */
 export const readerFor = (lang: string, chosen?: string | null): string => {
   const list = READERS[lang] ?? READERS.en;

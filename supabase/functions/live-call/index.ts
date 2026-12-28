@@ -1,6 +1,7 @@
 // A call where each person hears the other in their own language.
 //   { call_id, sound }   one spoken sentence: written down, translated, and spoken for the other person
 //   { call_id, prompts } things worth asking about, taken from what the two of them share
+import { readerFor } from '../_shared/voices.ts';
 import { NAMES, toBcp47 } from '../_shared/languages.ts';
 import { chatPrompt, chatSchema, ENOUGH, validateChat, WRITERS, type ChatPrompt, type Topic } from '../_shared/call-prompts.ts';
 import { createSarvam, LANGUAGES } from '../_shared/sarvam.ts';
@@ -38,7 +39,7 @@ async function say(body: any, db: Db, call: string, self: any, them: any) {
   if (!same) {
     const like = self.voice_clone && file.size > 48_000 // too short a sample does not sound like anyone
       ? await sarvam.speakLike(file, name, heard, target).catch((e) => { console.error('call voice', e.message); return ''; }) : '';
-    const made = like || await sarvam.speak(heard, target, them.reading_voice).catch((e) => { console.error('call speak', e.message); return ''; });
+    const made = like || await sarvam.speak(heard, target, readerFor(them.preferred_language, them.reading_voice)).catch((e) => { console.error('call speak', e.message); return ''; });
     if (made) sound = `data:audio/mpeg;base64,${made}`;
   }
   if (sound) {
