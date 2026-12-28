@@ -53,7 +53,7 @@ For any other host:
 
 ## Tuning rewards
 
-All values live in two tables: `reward_rules` (XP, warmth and daily limit per activity) and `game_config` (floor, decay, grace days, caps). Change a row; no release is needed. Quests keep the reward they were created with.
+All values live in two tables: `reward_rules` (XP, warmth and daily limit per activity) and `game_config` (floor, caps, and how long quiet may last before anything changes; today nothing ever drops). Change a row; no release is needed. Quests keep the reward they were created with.
 
 ## Larger families
 

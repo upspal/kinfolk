@@ -127,12 +127,15 @@ A reward system pushes people towards whatever it pays for. Ours pays for talkin
 ## Try it in two minutes
 
 1. **[Open the demo](https://kinfolk-snowy.vercel.app/demo).** You are Rohan, and the cat shows you round. Maa, Papa and your sister Isha are there too.
-2. **Listen to Maa's note**, then tap the biggest flowers in the garden.
+2. **Listen to Maa's note**, then tap the flowers in the garden. One holds good news from Isha, another a line from Maa worth keeping.
 3. **Do her favour.** Tap *I will do it*, then *Mark as done*, and see what opens.
 4. **Make a call by yourself.** Tap *Talk to Maa*, then *Talk in your own languages*, then *Open Maa's phone*. She answers in a second tab. Speak from either one.
-5. **Become Maa.** Tap *Switch to Maa* to see Comfort Mode in Hindi, and ask for something out loud.
+5. **Tap Papa** at the top. The warmth is now yours and his, and he has a favour to ask.
+6. **Become Maa.** Tap *Switch to Maa* to see Comfort Mode in Hindi, and ask for something out loud.
 
-With a real family: make an account, and send the code to up to five others.
+The garden opens in light mode. The moon at the top turns it dark.
+
+With a real family: make an account, and send the code to up to five others. In the demo, Papa and Isha are samples and cannot pick up a call.
 
 ## What we promise the family
 
@@ -141,6 +144,7 @@ With a real family: make an account, and send the code to up to five others.
 - **AI never gives rewards.** XP and warmth are decided in the database. Model output is checked before it is used.
 - **Your voice is yours.** Speaking in a voice like yours is off until you turn it on.
 - **Calls are forgotten.** The sound goes when the call ends, and the words within a day. Only lines you keep stay.
+- **Voice notes stay between two.** The rest of the family can see that one was sent, and never what was said.
 - **Families are walled off.** Row-level security guards every table, and our tests try to read and change another family's data.
 - **Keys stay on the server.** The app never sees the Sarvam key, and daily limits protect it.
 
@@ -174,7 +178,7 @@ src/world       pixel engine: sprites, icons, the garden scene
 src/lib         Supabase client, API calls, queries, audio, push, translations
 src/theme       Playful and Comfort design tokens
 supabase/migrations   schema, rewards config, engine, RPCs, security, push + cron
-supabase/functions    live-call, voice-to-quest, process-voice, read-aloud, send-push
+supabase/functions    demo, goodbye, helper, live-call, own-voice, process-voice, read-aloud, search-memories, send-push, voice-to-quest
 tests           unit, integration, functions, e2e
 docs            setup, architecture, Sarvam contracts, checklist
 ```
