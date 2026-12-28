@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Children, createContext, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppError } from '@/lib/api';
 import { useCallCat } from '@/lib/helper';
@@ -20,8 +20,10 @@ export function Txt({ children, size = 'md', bold, display, color, center, style
   const family = display ? (!latin ? t.font.displayHi : t.font.display) : bold ? t.font.bold : t.font.body;
   const pixel = Boolean(display) && latin && t.mode === 'playful', px = Math.round(t.size[size] * (pixel ? 1.25 : 1)); // the pixel face runs small
   const write = (x: ReactNode) => (latin && lang !== 'en' && typeof x === 'string' && !OWN.has(x) ? inLatin(lang, x) : x);
+  // A word longer than any line, such as a pasted link, may break anywhere, so it cannot push its neighbours off the screen.
+  const endless = Platform.OS === 'web' && [children].flat().some((x) => typeof x === 'string' && /\S{17,}/.test(x)) ? ({ overflowWrap: 'anywhere' } as object) : null;
   // The pixel face has no Devanagari; it is only used for English letters.
-  return <Text accessibilityRole={role} numberOfLines={lines} style={[{ fontFamily: family, fontSize: px, lineHeight: Math.round(px * (pixel ? 1.05 : 1.45)), color: color ?? t.c.ink, textAlign: center ? 'center' : 'auto' }, style]}>{Array.isArray(children) ? Children.map(children, write) : write(children)}</Text>;
+  return <Text accessibilityRole={role} numberOfLines={lines} style={[{ fontFamily: family, fontSize: px, lineHeight: Math.round(px * (pixel ? 1.05 : 1.45)), color: color ?? t.c.ink, textAlign: center ? 'center' : 'auto' }, endless, style]}>{Array.isArray(children) ? Children.map(children, write) : write(children)}</Text>;
 }
 
 /** Playful: stepped pixel corners. Comfort: a soft rounded panel. */
@@ -123,9 +125,9 @@ export function Bar({ value, max, color, height }: { value: number; max: number;
 export const Chip = ({ icon, text, accent, fill }: { icon?: string; text: string; accent?: string; fill?: string }) => {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: fill ?? t.c.sunk, paddingHorizontal: 8, paddingVertical: 2, borderRadius: t.radius / 2 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', backgroundColor: fill ?? t.c.sunk, paddingHorizontal: 8, paddingVertical: 2, borderRadius: t.radius / 2 }}>
       {icon ? <Icon name={icon} size={t.mode === 'comfort' ? 22 : 11} accent={accent} /> : null}
-      <Txt size="xs" bold>{text}</Txt>
+      <Txt size="xs" bold style={{ flexShrink: 1 }}>{text}</Txt>
     </View>
   );
 };
@@ -147,11 +149,11 @@ export function CatBtn() {
 }
 
 export function Header({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
-  const t = useTheme(), { t: tr } = useT();
+  const t = useTheme(), { t: tr } = useT(), tight = useWindowDimensions().width < 360 && title.split(' ').some((w) => w.length > 11);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: t.touch + 8, gap: 4 }}>
       {back ? <IconBtn icon="back" label={tr('Go back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
-      <Txt role="header" display size="xl" style={{ flex: 1 }} lines={3}>{title}</Txt>
+      <Txt role="header" display size={tight ? 'lg' : 'xl'} style={{ flex: 1 }} lines={3}>{title}</Txt>
       {right}
       <CatBtn />
     </View>
@@ -187,7 +189,7 @@ export function Loading() {
 }
 export function Failed({ retry }: { retry: () => void }) {
   const { t } = useT();
-  return <Empty icon="leaf" text={t('err.offline')} action={<Btn kind="plain" label={t('Try again')} onPress={retry} />} />;
+  return <Empty icon="leaf" text={t(Platform.OS === 'web' && navigator.onLine ? 'err.generic' : 'err.offline')} action={<Btn kind="plain" label={t('Try again')} onPress={retry} />} />;
 }
 /** Shows loading, error or content for a query, so no screen forgets a state. */
 export function Load<D>({ q, children }: { q: { data?: D; isPending: boolean; isError: boolean; refetch: () => unknown }; children: (d: D) => ReactNode }) {

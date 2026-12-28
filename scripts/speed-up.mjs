@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 const files = (dir) => readdirSync(join('dist', dir), { recursive: true }).map((f) => `/${dir}/${f}`.replaceAll('\\', '/'));
 const fonts = files('assets').filter((f) => /(Baloo2_500Medium|Baloo2_700Bold|Jersey15_400Regular)\.\w+\.ttf$/.test(f));
-const js = files('_expo/static/js/web'), first = js.filter((f) => /\/(_layout|sign-in)-\w+\.js$/.test(f)), next = js.filter((f) => /\/index-\w+\.js$/.test(f));
+const js = files('_expo/static/js/web'), first = js.filter((f) => /\/(_layout|sign-in)-\w+\.js$/.test(f)), // Every other screen is small, and is fetched quietly afterwards, so opening one never waits. Languages load when chosen.
+  next = js.filter((f) => !first.includes(f) && !/\/(entry|__\w+|__expo[\w-]*|(hi|bn|mr|te|ta|gu|kn|ml|pa))-\w+\.js$/.test(f));
 if (fonts.length !== 3 || first.length < 2) throw new Error(`Unexpected export: ${fonts.length} fonts, ${first.length} first screens`);
 const server = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const links = [

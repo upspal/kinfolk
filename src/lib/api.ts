@@ -26,6 +26,7 @@ async function fn<T>(name: string, body: object): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (!error) return data as T;
   const res = (error as { context?: unknown }).context;
+  if (error.name === 'FunctionsFetchError') throw new AppError('offline');
   const code = res instanceof Response ? (await res.json().catch(() => null))?.error : null;
   throw new AppError(['ai_not_configured', 'ai_unavailable', 'ai_busy', 'nothing_heard', 'nothing_read', 'daily_ai_limit', 'call_limit', 'call_ended'].includes(code) ? code : 'ai_unavailable');
 }

@@ -30,7 +30,7 @@ const sound = (line: string) => {
 
 /** A call where each person speaks, and hears, their own language. */
 export default function Live() {
-  const { id } = useLocalSearchParams<{ id: string }>(), { me, others } = useFamily(), qc = useQueryClient();
+  const { id } = useLocalSearchParams<{ id: string }>(), { me, others } = useFamily(), { t: say } = useT(), qc = useQueryClient();
   const call = useQuery({ queryKey: ['live-call', id], staleTime: 0, refetchInterval: (q) => (q.state.data?.status === 'ended' ? false : 4_000), queryFn: () => rows<LiveCall>(supabase.from('live_calls').select('*').eq('id', id).single()) });
   const lines = useQuery({ queryKey: ['call-lines', id], enabled: call.data?.status === 'live', staleTime: 0, refetchInterval: 4_000, queryFn: () => rows<CallLine[]>(supabase.from('call_lines').select('*').eq('call_id', id).order('created_at')) });
   useEffect(() => {
@@ -56,7 +56,7 @@ export default function Live() {
   const open = useRef(false); open.current = Boolean(call.data && call.data.status !== 'ended');
   useEffect(() => () => { if (open.current && !over.current) api.endCall(id).catch(() => {}); }, [id]);
 
-  if (call.isError && !call.data) return <Screen><Failed retry={call.refetch} /></Screen>;
+  if (call.isError && !call.data) return <Screen title={say('A phone call')}><Failed retry={call.refetch} /></Screen>;
   const c = call.data, them = others.find((o) => o.id === c?.caller_id || o.id === c?.callee_id);
   if (!c || !them) return <Loading />;
   if (c.status === 'ringing') return <Waiting call={c} them={them} hangUp={hangUp} mine={c.caller_id === me.id} />;

@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useT, useWords } from '@/lib/i18n';
 import { SessionProvider, useLive, useMe } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
+import { Catch } from '@/ui/Catch';
 import { Helper } from '@/ui/Helper';
 import { Ringing } from '@/ui/Ringing';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -56,7 +57,7 @@ function Routes() {
   if (planting) return <Planting />;
   if (!ready || !begun) return <Loading />;
   if (error) return <Screen><Failed retry={reload} /></Screen>;
-  return (<>
+  return (<Catch>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.bg } }}>
       <Stack.Protected guard={!session}><Stack.Screen name="sign-in" /></Stack.Protected>
       <Stack.Protected guard={Boolean(session && profile && !profile.onboarded)}><Stack.Screen name="welcome" /></Stack.Protected>
@@ -70,7 +71,7 @@ function Routes() {
       <Stack.Screen name="join/[code]" /><Stack.Screen name="about/[page]" />
     </Stack>
     {inside ? <><Helper /><Ringing /></> : null}
-  </>);
+  </Catch>);
 }
 
 const Bar = () => <StatusBar style={useTheme().dark ? 'light' : 'dark'} />;
@@ -79,8 +80,9 @@ const Themed = () => {
   return <ThemeProvider lang={lang} mode={profile?.interface_mode ?? 'playful'}><ToastProvider><Bar /><Routes /></ToastProvider></ThemeProvider>;
 };
 
+/** `always`: without a connection people are told so, instead of watching a spinner. Lists refresh when it is back. */
 export default function Root() {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1 } } }));
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1, networkMode: 'always', refetchOnReconnect: true }, mutations: { networkMode: 'always' } } }));
   const [loaded, fontError] = useFonts({ Baloo2_500Medium, Baloo2_700Bold, Jersey15_400Regular, ...(Platform.OS === 'web' ? null : COMFORT_FONTS) });
   useEffect(() => { if (loaded || fontError) SplashScreen.hideAsync().catch(() => {}); }, [loaded, fontError]);
   if (!loaded && !fontError) return null;

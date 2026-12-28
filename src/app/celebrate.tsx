@@ -36,7 +36,7 @@ function Use({ u }: { u: Unlocked }) {
 
 export default function Celebrate() {
   const p = useLocalSearchParams<{ r: string; title: string; icon?: string; who?: string }>(), t = useTheme(), { t: tr, say } = useT(), { members, rel } = useFamily(), { height } = useWindowDimensions(), still = useReducedMotion();
-  const r = useMemo<Reward>(() => { try { return JSON.parse(p.r); } catch { return { xp: 0, warmth: 0 }; } }, [p.r]);
+  const r = useMemo<Reward>(() => { try { const x = JSON.parse(p.r); return { ...x, xp: Number(x.xp) || 0, warmth: Number(x.warmth) || 0, unlocked: Array.isArray(x.unlocked) ? x.unlocked : [] }; } catch { return { xp: 0, warmth: 0 }; } }, [p.r]);
   useEffect(() => { if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, []);
   const waiting = r.awaiting_confirmation, score = r.warmth_score ?? rel?.warmth_score ?? 0;
   return (

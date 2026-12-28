@@ -25,7 +25,7 @@ export default function Me() {
       <Btn kind="plain" icon="heart" label={t('Warmth')} onPress={() => router.push('/warmth')} />
       <Btn kind="plain" icon="book" label={t('Family story')} onPress={() => router.push('/history')} />
       <Section title={family.name} />
-      <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>{members.map((m) => <View key={m.id} style={{ alignItems: 'center' }}><Avatar avatar={m.avatar_key} accessory={m.accessory_key} scale={4} /><Txt size="sm" bold>{m.display_name}</Txt></View>)}</View>
+      <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>{members.map((m) => <View key={m.id} style={{ alignItems: 'center', maxWidth: 130 }}><Avatar avatar={m.avatar_key} accessory={m.accessory_key} scale={4} /><Txt size="sm" bold center lines={2}>{m.display_name}</Txt></View>)}</View>
       {!partner ? <Invite code={family.invite_code} /> : null}
     </Screen>
   );
