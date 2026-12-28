@@ -62,7 +62,7 @@ export const hi: Record<string, string> = {
   'Leave demo': 'डेमो छोड़ें',
   'Voice note': 'आवाज़ का संदेश',
   'Planting your garden...': 'आपका बगीचा लग रहा है...',
-  'Meow, hello! This garden belongs to you and {name}. When you two talk, this bar fills and it blooms.': 'म्याऊँ, नमस्ते! यह बगीचा आपका और {name} का है। जब आप दोनों बात करते हैं, तो यह पट्टी भरती है और बगीचा खिलता है।',
+  'Hello! This garden belongs to you and {name}. When you two talk, this bar fills and it blooms.': 'नमस्ते! यह बगीचा आपका और {name} का है। जब आप दोनों बात करते हैं, तो यह पट्टी भरती है और बगीचा खिलता है।',
   'Start here. You each speak and hear your own language.': 'यहाँ से शुरू करें। दोनों अपनी-अपनी भाषा में बोलें और सुनें।',
   'Need something yourself? Just say it, and it becomes a quest for {name}.': 'आपको कुछ चाहिए? बस बोलिए, वह {name} के लिए एक काम बन जाएगा।',
   '{name} needs a small favour. Do it, and you earn XP while the garden warms up.': '{name} को एक छोटी सी मदद चाहिए। कर दीजिए, आपको XP मिलेंगे और बगीचा भी खिलेगा।',

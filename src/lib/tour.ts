@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /** What the garden cat says, in order, top to bottom of Home. `to` is the part of Home it is about; `by` are the Sarvam products behind it. Recordings are numbered by this list. */
 export const STOPS: { text: string; by: string; to: string }[] = [
-  { text: 'Meow, hello! This garden belongs to you and {name}. When you two talk, this bar fills and it blooms.', by: 'Bulbul', to: 'warmth' },
+  { text: 'Hello! This garden belongs to you and {name}. When you two talk, this bar fills and it blooms.', by: 'Bulbul', to: 'warmth' },
   { text: 'Start here. You each speak and hear your own language.', by: 'Saaras, Translate, Voice Cloning', to: '/call' },
   { text: 'Need something yourself? Just say it, and it becomes a quest for {name}.', by: 'Dictate, Prism, Token Factory', to: '/quest/new' },
   { text: 'Keep photos and stories here. Find them later in any language.', by: 'Embeddings', to: '/memories?add=1' },

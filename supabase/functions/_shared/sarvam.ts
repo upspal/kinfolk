@@ -166,11 +166,11 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
     },
 
     /** Bulbul, in the voice the listener chose. Returns base64 MP3. */
-    async speak(text: string, language: string, voice?: string | null): Promise<string> {
+    async speak(text: string, language: string, voice?: string | null, pace = 0.9): Promise<string> {
       const r = await post('/text-to-speech', {
         text: text.slice(0, 2500), language_code: language,
         model: env('SARVAM_TTS_MODEL') || 'bulbul:v4-flash', speaker: env('SARVAM_TTS_SPEAKER') || readerFor(language.slice(0, 2), voice),
-        pace: 0.9, output_audio_codec: 'mp3', speech_sample_rate: 24000,
+        pace, output_audio_codec: 'mp3', speech_sample_rate: 24000,
       }, 25_000);
       if (typeof r?.audios?.[0] !== 'string') throw new AiError('ai_bad_response', 'audio missing');
       return r.audios.join('');

@@ -6,7 +6,7 @@ import { api, AppError, rows } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { disablePush, enablePush, pushEnabled, pushSupported } from '@/lib/push';
 import { useCatalog, useFamily } from '@/lib/session';
-import { useSound } from '@/lib/audio';
+import { recording, useSound } from '@/lib/audio';
 import { againTour } from '@/lib/tour';
 import { supabase } from '@/lib/supabase';
 import type { Family } from '@/lib/types';
@@ -38,7 +38,7 @@ export default function Settings() {
       <Section title={t('The voice that reads to you')} />
       <Txt size="sm">{t('It reads quests, answers for the cat, and speaks on calls when your family has not turned on their own voice. Tap one to hear it.')}</Txt>
       <Choice value={readerFor(me.preferred_language, me.reading_voice)} options={READERS[me.preferred_language].map((v) => ({ value: v, label: voiceName(v) }))}
-        onChange={(v) => { if (Platform.OS === 'web') preview.playMade(async () => `/tour/voice-${me.preferred_language}-${voiceName(v).toLowerCase()}.mp3`).catch(() => {}); run('reader', async () => { await rows(supabase.from('users').update({ reading_voice: v }).eq('id', me.id)); await qc.invalidateQueries({ queryKey: ['me'] }); }); }} />
+        onChange={(v) => { if (Platform.OS === 'web') preview.playMade(async () => recording(`voice-${me.preferred_language}-${voiceName(v).toLowerCase()}`)).catch(() => {}); run('reader', async () => { await rows(supabase.from('users').update({ reading_voice: v }).eq('id', me.id)); await qc.invalidateQueries({ queryKey: ['me'] }); }); }} />
       {pushSupported ? <><Section title={t('Reminders on this phone')} /><Btn kind={push ? 'plain' : 'warm'} icon="bell" label={t(push ? 'On' : 'Turn on')} busy={busy === 'push'} onPress={() => run('push', async () => { if (push) { await disablePush(); setPush(false); } else setPush(await enablePush()); })} /></> : null}
       <Btn kind="quiet" label={t('Show the tutorial again')} onPress={() => { if (family) againTour(family.id).then(() => router.dismissTo('/')); }} />
       <Section title={t('Family')} />

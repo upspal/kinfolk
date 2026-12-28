@@ -17,7 +17,7 @@ try {
   const heard = p.waitForResponse((r) => r.url().includes('/tour/en-0.mp3')); await p.getByRole('button', { name: 'Listen', exact: true }).last().click(); assert.ok((await heard).ok()); await p.waitForTimeout(600);
   // Moving on in the middle of a line speaks the next one, and only that one.
   const following = p.waitForResponse((r) => r.url().includes('/tour/en-1.mp3')); await btn('Next').click(); assert.ok((await following).ok()); await p.waitForTimeout(500);
-  assert.deepEqual(await p.evaluate(() => window.sounds.filter((a) => !a.paused).map((a) => a.src.split('/').pop())), ['en-1.mp3']); await btn('Stop').click();
+  assert.deepEqual(await p.evaluate(() => window.sounds.filter((a) => !a.paused).map((a) => a.src.split('/').pop().split('?')[0])), ['en-1.mp3']); await btn('Stop').click();
   await see('Powered by Sarvam Saaras, Translate, Voice Cloning');
   const top = () => btn('Talk to Maa').evaluate((e) => e.getBoundingClientRect().top), tops = new Set(); await p.waitForTimeout(900); for (let i = 0; i < 12; i++) { tops.add(Math.round(await top())); await p.waitForTimeout(90); }
   assert.ok(tops.size > 2, 'the button she points at bounces'); await shot('call');

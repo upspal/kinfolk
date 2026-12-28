@@ -115,3 +115,5 @@ People who speak Hindi, Tamil or another Indian language but read English letter
 ## Which voice speaks
 
 Everyone chooses the voice that reads to them in Settings, from the Bulbul voices listed per language in `supabase/functions/_shared/voices.ts`. The server only accepts a voice that speaks the listener's language. The samples in Settings, the tutorial and the demo's Maa are recorded once into `public/tour/` (`scripts/tour-voices.mts`, `scripts/demo-voices.mts`), so playing them never calls the API.
+
+The cast: Maa is `shalini_hi_companion`, Rohan (demo video) is `aayan_hi_conversational`, the garden cat is `ritu_hi_kids` in English and Hindi, a little quick, and `sanchita_enhi_companion` reads to everyone who has not chosen another voice. Bulbul lists only male voices for Punjabi, so `simran_enhi_companion` speaks it there.

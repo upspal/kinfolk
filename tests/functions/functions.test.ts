@@ -327,7 +327,7 @@ test("a list can show just the title of a quest in the reader's language", async
 test('people hear the voice they chose, and a choice from another language is not misused', async () => {
   const { mum, kid, family } = await pair('Maa', 'Rohan', { preferred_language: 'hi' }), q = await quest(mum, kid, family.id);
   const voice = async () => { state.calls = []; assert.equal((await call(kid, 'read-aloud', { kind: 'quest', id: q.id })).status, 200); return state.calls.find((c) => c.path === '/text-to-speech')!.body.speaker; };
-  assert.equal(await voice(), 'simran_enhi_companion');
+  assert.equal(await voice(), 'sanchita_enhi_companion');
   await ok(kid.c.from('users').update({ reading_voice: 'shubh_enhi_companion' }).eq('id', kid.id).select()); assert.equal(await voice(), 'shubh_enhi_companion');
   await ok(kid.c.from('users').update({ preferred_language: 'ta' }).eq('id', kid.id).select()); assert.equal(await voice(), 'nila_ta_customer');
   assert.ok((await kid.c.from('users').update({ reading_voice: 'x; drop' }).eq('id', kid.id)).error);

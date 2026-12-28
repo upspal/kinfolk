@@ -1,7 +1,7 @@
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Animated, Easing, Platform, Pressable, View } from 'react-native';
-import { stopSound, useSound } from '@/lib/audio';
+import { recording, stopSound, useSound } from '@/lib/audio';
 import { blip, boing } from '@/lib/blip';
 import { translate, useT } from '@/lib/i18n';
 import { letters } from '@/lib/letters-of';
@@ -65,7 +65,7 @@ export function Tour({ stops, step, name, recorded, next: go, end }: { stops: nu
   // Recorded once with Bulbul (scripts/tour-voices.mts), so listening costs nothing. The recordings say "Maa", so other families hear the device's voice.
   useEffect(() => {
     if (!aloud) return;
-    if (Platform.OS === 'web' && recorded) sound.playMade(async () => `/tour/${lang}-${at}.mp3`).catch(() => {});
+    if (Platform.OS === 'web' && recorded) sound.playMade(async () => recording(`${lang}-${at}`)).catch(() => {});
     else Speech.speak(translate(lang, stop.text, { name }, true), { language: locale, rate: 0.95 });
     return () => { stopSound(); Speech.stop(); };
   }, [at, aloud]); // eslint-disable-line react-hooks/exhaustive-deps
