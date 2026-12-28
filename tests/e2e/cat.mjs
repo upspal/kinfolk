@@ -8,20 +8,24 @@ const BASE = process.env.KINFOLK_WEB ?? 'http://localhost:8099', LIVE = Boolean(
 const stopMock = LIVE ? () => {} : await start(), browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), step = (m) => console.log('ok -', m), problems = [];
 const none = { person: 0, quest: 0, text: '', screen: 'none', language: 'none' };
 const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['microphone'], timezoneId: 'Asia/Kolkata', locale: 'en-IN' })).newPage(); p.setDefaultTimeout(LIVE ? 25000 : 12000);
+await p.addInitScript(() => { window.sounds = []; const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!window.sounds.includes(this)) window.sounds.push(this); return play.call(this); }; });
 p.on('pageerror', (e) => { problems.push(e.message); console.log('page error at', p.url(), e.message.slice(0, 300), (e.stack ?? '').slice(0, 500)); });
 const btn = (n) => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), see = (t) => p.getByText(t).filter({ visible: true }).first().waitFor(), shot = (n) => p.screenshot({ path: `${OUT}/cat-${n}.png` });
 const say = async (text, llm) => { const { reply, steps = [llm], ...extra } = llm; state.llm = { reply, steps: steps.map((x) => ({ ...none, ...x })), ...extra }; await btn('Ask the cat for help').click(); await p.getByLabel('Type it').fill(text); await p.getByLabel('Type it').press('Enter'); };
 try {
   await p.goto(`${BASE}/join/demo`); await see('this bar fills'); await p.waitForTimeout(1700); await shot('hello');
-  const heard = p.waitForResponse((r) => r.url().includes('/tour/en-0.mp3')); await p.getByRole('button', { name: 'Listen', exact: true }).last().click(); assert.ok((await heard).ok()); await btn('Stop').click();
-  await btn('Next').click(); await see('Powered by Sarvam Saaras, Translate, Voice Cloning');
+  const heard = p.waitForResponse((r) => r.url().includes('/tour/en-0.mp3')); await p.getByRole('button', { name: 'Listen', exact: true }).last().click(); assert.ok((await heard).ok()); await p.waitForTimeout(600);
+  // Moving on in the middle of a line speaks the next one, and only that one.
+  const following = p.waitForResponse((r) => r.url().includes('/tour/en-1.mp3')); await btn('Next').click(); assert.ok((await following).ok()); await p.waitForTimeout(500);
+  assert.deepEqual(await p.evaluate(() => window.sounds.filter((a) => !a.paused).map((a) => a.src.split('/').pop())), ['en-1.mp3']); await btn('Stop').click();
+  await see('Powered by Sarvam Saaras, Translate, Voice Cloning');
   const top = () => btn('Talk to Maa').evaluate((e) => e.getBoundingClientRect().top), tops = new Set(); await p.waitForTimeout(900); for (let i = 0; i < 12; i++) { tops.add(Math.round(await top())); await p.waitForTimeout(90); }
   assert.ok(tops.size > 2, 'the button she points at bounces'); await shot('call');
   await btn('Talk to Maa').click(); await btn('Talk in your own languages').waitFor(); await btn('Go back').click(); // the real button counts too
   await see('it becomes a quest'); await p.waitForTimeout(900); await shot('quest'); await btn('Next').click(); await see('any language'); await btn('Next').click();
   await see('you earn XP'); await p.waitForTimeout(1000); await shot('waiting'); await btn('Next').click(); await see('hear it in your own language'); await p.waitForTimeout(1000); await shot('note');
   await btn('Next').click(); await p.waitForTimeout(1200); await shot('last');
-  await btn('Start exploring').click(); await see('You are Kabir'); await p.waitForTimeout(500); const still = await top(); await p.waitForTimeout(300); assert.equal(await top(), still); await p.reload(); await see('You are Kabir'); await p.waitForTimeout(600);
+  await btn('Start exploring').click(); await see('You are Rohan'); await p.waitForTimeout(500); const still = await top(); await p.waitForTimeout(300); assert.equal(await top(), still); await p.reload(); await see('You are Rohan'); await p.waitForTimeout(600);
   assert.equal(await btn('Skip tutorial').count(), 0);
   step('the cat greets a visitor once, bounces what she talks about, and lets them wander off at any point');
 
@@ -55,6 +59,9 @@ try {
     state.prism = ['task', 0.95, 0.03]; step('medicines get a second look, unclear words are asked again, and the cat opens the recorder for a message');
   }
   if (!LIVE) { await p.goto(BASE); await p.waitForTimeout(500); await say('blah', { action: 'finish_quest', quest: 99, reply: 'Done!' }); await see('I did not catch that'); step('when she is not sure, she says so'); }
+  await p.goto(`${BASE}/settings`); const tried = p.waitForResponse((r) => r.url().includes('/tour/voice-en-shubh.mp3')); await p.getByRole('radio', { name: 'Shubh' }).click(); assert.ok((await tried).ok());
+  await p.waitForTimeout(1200); await p.reload(); await p.getByRole('radio', { name: 'Shubh', checked: true }).waitFor(); await p.getByRole('radio', { name: 'Shubh' }).scrollIntoViewIfNeeded(); await shot('voices');
+  step('the voice that reads aloud can be heard, chosen and is remembered');
   await p.goto(BASE); await btn(/^Switch to Maa/).click(); await see('आप'); await p.goto(`${BASE}/settings`);
   await p.getByRole('radio', { name: 'Namaste' }).click(); await see('Sirf likhawat'); await p.waitForTimeout(400); await shot('letters-settings'); await p.goto(BASE); await see(/Maa/); await p.waitForTimeout(1500); await shot('letters-home');
   const shown = async () => (await p.locator('#root').innerText()).replace(/[^\u0900-\u097F]/g, '');

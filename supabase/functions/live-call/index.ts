@@ -13,7 +13,7 @@ serve(async (body, db, token) => {
   const id = uuid(body.call_id), call = await db.one(`live_calls?id=eq.${id}&select=*`); // RLS: only the two of them
   if (call.status !== 'live') throw new HttpError(409, 'call_ended');
   const mine = await me(db, token), other = call.caller_id === mine.id ? call.callee_id : call.caller_id;
-  const people = await db.select(`users?id=in.(${mine.id},${other})&select=id,display_name,preferred_language,voice_clone`);
+  const people = await db.select(`users?id=in.(${mine.id},${other})&select=id,display_name,preferred_language,voice_clone,reading_voice`);
   const self = people.find((p) => p.id === mine.id), them = people.find((p) => p.id === other);
   if (!self || !them) throw new HttpError(404, 'not_found');
   return body.prompts === true ? await prompts(db, call, self, them) : await say(body, db, id, self, them);
@@ -38,7 +38,7 @@ async function say(body: any, db: Db, call: string, self: any, them: any) {
   if (!same) {
     const like = self.voice_clone && file.size > 48_000 // too short a sample does not sound like anyone
       ? await sarvam.speakLike(file, name, heard, target).catch((e) => { console.error('call voice', e.message); return ''; }) : '';
-    const made = like || await sarvam.speak(heard, target).catch((e) => { console.error('call speak', e.message); return ''; });
+    const made = like || await sarvam.speak(heard, target, them.reading_voice).catch((e) => { console.error('call speak', e.message); return ''; });
     if (made) sound = `data:audio/mpeg;base64,${made}`;
   }
   if (sound) {

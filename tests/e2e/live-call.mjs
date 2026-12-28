@@ -35,38 +35,38 @@ async function phone(name, voice) {
   return p;
 }
 try {
-  const [kabir, maa] = await Promise.all([phone('kabir', process.env.VOICE_A ?? buzz(`${OUT}/a.wav`, 120)), phone('maa', process.env.VOICE_B ?? buzz(`${OUT}/b.wav`, 210))]);
-  await kabir.goto(`${BASE}/join/demo`);
-  await kabir.btn('Talk to Maa').click();
-  await kabir.btn('Talk in your own languages').click();
-  await kabir.see('Calling Maa'); await kabir.shot('ringing');
-  const [opened] = await Promise.all([kabir.context().waitForEvent('page'), kabir.btn("Open Maa's phone").click()]);
+  const [rohan, maa] = await Promise.all([phone('rohan', process.env.VOICE_A ?? buzz(`${OUT}/a.wav`, 120)), phone('maa', process.env.VOICE_B ?? buzz(`${OUT}/b.wav`, 210))]);
+  await rohan.goto(`${BASE}/join/demo`);
+  await rohan.btn('Talk to Maa').click();
+  await rohan.btn('Talk in your own languages').click();
+  await rohan.see('Calling Maa'); await rohan.shot('ringing');
+  const [opened] = await Promise.all([rohan.context().waitForEvent('page'), rohan.btn("Open Maa's phone").click()]);
   await opened.waitForURL(/\?as=|\/$/); // the same browser would share a microphone, so a second one stands in for her phone
   const link = opened.url(); await opened.getByRole('button', { name: 'कॉल उठाएँ' }).waitFor({ timeout: 25000 });
-  assert.equal(await kabir.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('auth-token') || k.includes('own-tab')).length), 1, 'her sign-in stays in her tab');
+  assert.equal(await rohan.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('auth-token') || k.includes('own-tab')).length), 1, 'her sign-in stays in her tab');
   step(`the other phone opens in its own tab and rings (${new URL(link).pathname})`);
   const session = await opened.evaluate(() => sessionStorage.getItem('kinfolk-own-tab')); await opened.close();
   await maa.addInitScript((s) => { sessionStorage.setItem('kinfolk.tab', '1'); if (!sessionStorage.getItem('kinfolk-own-tab')) sessionStorage.setItem('kinfolk-own-tab', s); }, session);
   await maa.goto(BASE); await maa.btn('कॉल उठाएँ').waitFor(); await maa.shot('rings');
   await maa.btn('कॉल उठाएँ').click();
-  await Promise.all([kabir.see('Just talk. Maa will hear you.'), maa.btn('कॉल ख़त्म करें').waitFor()]);
+  await Promise.all([rohan.see('Just talk. Maa will hear you.'), maa.btn('कॉल ख़त्म करें').waitFor()]);
   step('she answers in Hindi and both microphones listen without anyone pressing anything');
 
   const bubble = (p, own) => p.locator(own ? 'div[style*="flex-end"]' : 'div[style*="flex-start"]');
-  await Promise.all([maa.see('Kabir बोल रहे हैं'), LIVE ? kabir.see('Maa is speaking') : kabir.see('[en-IN]')]); // the mock's English "voice" is not playable await kabir.shot('talking'); await maa.shot('talking');
-  if (!LIVE) { await kabir.see('[en-IN]'); await kabir.see('Maa, what colour was the hibiscus?'); }
+  await Promise.all([maa.see('Rohan बोल रहे हैं'), LIVE ? rohan.see('Maa is speaking') : rohan.see('[en-IN]')]); // the mock's English "voice" is not playable await rohan.shot('talking'); await maa.shot('talking');
+  if (!LIVE) { await rohan.see('[en-IN]'); await rohan.see('Maa, what colour was the hibiscus?'); }
   step('each hears and reads the other in their own language');
   if (!LIVE) {
     // Silence for a while: the question on screen speaks up.
-    await kabir.btn('Mute').click(); await maa.btn('माइक बंद करें').click();
-    await kabir.see('Gone quiet? Ask Maa:'); await kabir.shot('prompt');
-    await kabir.btn('Something else').click(); await kabir.see('Who taught you about flowers?');
+    await rohan.btn('Mute').click(); await maa.btn('माइक बंद करें').click();
+    await rohan.see('Gone quiet? Ask Maa:'); await rohan.shot('prompt');
+    await rohan.btn('Something else').click(); await rohan.see('Who taught you about flowers?');
     step('when the talk goes quiet, a question from their own memories comes forward');
-  } else { await kabir.waitForTimeout(18000); await kabir.shot('later'); await maa.shot('later'); console.log((await kabir.locator('body').innerText()).slice(0, 1500)); console.log('---- maa\n', (await maa.locator('body').innerText()).slice(0, 1500)); }
+  } else { await rohan.waitForTimeout(18000); await rohan.shot('later'); await maa.shot('later'); console.log((await rohan.locator('body').innerText()).slice(0, 1500)); console.log('---- maa\n', (await maa.locator('body').innerText()).slice(0, 1500)); }
 
-  await kabir.btn('End call').click(); await kabir.see('Lovely to hear you two.'); await maa.see('आप दोनों की बातें'); await kabir.shot('after');
-  await kabir.btn('Keep this').click(); await kabir.see('Kept in your memories');
-  await kabir.btn('See what grew').click(); await kabir.see('+10'); await kabir.waitForTimeout(400); await kabir.shot('grew');
+  await rohan.btn('End call').click(); await rohan.see('Lovely to hear you two.'); await maa.see('आप दोनों की बातें'); await rohan.shot('after');
+  await rohan.btn('Keep this').click(); await rohan.see('Kept in your memories');
+  await rohan.btn('See what grew').click(); await rohan.see('+10'); await rohan.waitForTimeout(400); await rohan.shot('grew');
   step('hanging up ends it for both, a line is kept as a memory and the garden grows');
   assert.deepEqual(problems, []);
 } catch (e) { let i = 0; for (const b of browsers) for (const c of b.contexts()) for (const p of c.pages()) await p.screenshot({ path: `${OUT}/call-failed-${i++}.png` }).catch(() => {}); console.log(problems); throw e; } finally { await Promise.all(browsers.map((b) => b.close())); stopMock(); }

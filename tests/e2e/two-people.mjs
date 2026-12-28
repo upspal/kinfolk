@@ -38,8 +38,8 @@ async function register(p, name, comfort) {
   await p.see('Find your family');
 }
 try {
-  const [maa, kabir] = await Promise.all([phone('maa'), phone('kabir')]);
-  await Promise.all([register(maa, 'Maa', true), register(kabir, 'Kabir', false)]);
+  const [maa, rohan] = await Promise.all([phone('maa'), phone('rohan')]);
+  await Promise.all([register(maa, 'Maa', true), register(rohan, 'Rohan', false)]);
   step('two people register independently');
 
   await maa.getByLabel('Family name').fill('Sharma nest');
@@ -48,11 +48,11 @@ try {
   await maa.shot('invite');
   const stranger = await phone('stranger'); // signed out: the link must lead to sign-in, not a blank page
   await stranger.goto(`${BASE}/join/${code}`); await stranger.btn('Create account').waitFor(); await stranger.context().close();
-  await kabir.goto(`${BASE}/join/${code}`);
-  await kabir.btn('Join family').waitFor();
-  assert.equal((await kabir.getByLabel('Invitation code').inputValue()).replace(/\W/g, ''), code.replace(/\W/g, ''));
-  await kabir.btn('Join family').click();
-  await kabir.see('Warmth 30/100');
+  await rohan.goto(`${BASE}/join/${code}`);
+  await rohan.btn('Join family').waitFor();
+  assert.equal((await rohan.getByLabel('Invitation code').inputValue()).replace(/\W/g, ''), code.replace(/\W/g, ''));
+  await rohan.btn('Join family').click();
+  await rohan.see('Warmth 30/100');
   await maa.see('Warmth 30/100'); // arrives live, no reload
   step('they join one family and see the same world');
 
@@ -66,30 +66,30 @@ try {
   assert.equal(await maa.getByLabel('Quest title').inputValue(), 'मेरी दवाइयाँ ले आना');
   await maa.shot('voice-draft');
   await maa.btn('Send quest').click();
-  await maa.see('Quest sent to Kabir');
+  await maa.see('Quest sent to Rohan');
   step('a spoken request becomes a confirmed quest (Saaras + LLM contract, mocked models)');
 
-  await kabir.see('मेरी दवाइयाँ ले आना'); // live
-  await kabir.btn(/^Notifications, 1$/).click();
-  await kabir.see('Maa sent you a quest'); await kabir.shot('notification');
-  await kabir.getByText('Maa sent you a quest').click();
+  await rohan.see('मेरी दवाइयाँ ले आना'); // live
+  await rohan.btn(/^Notifications, 1$/).click();
+  await rohan.see('Maa sent you a quest'); await rohan.shot('notification');
+  await rohan.getByText('Maa sent you a quest').click();
   // Hold back the reply to "accept": the quest updates live, and the next button must already work.
   let release; const held = new Promise((ok) => { release = ok; });
-  await kabir.route('**/rpc/accept_quest', async (route) => { const r = await route.fetch(); await held; await route.fulfill({ response: r }).catch(() => {}); });
-  await kabir.btn('I will do it').click();
-  await kabir.see('Accepted');
+  await rohan.route('**/rpc/accept_quest', async (route) => { const r = await route.fetch(); await held; await route.fulfill({ response: r }).catch(() => {}); });
+  await rohan.btn('I will do it').click();
+  await rohan.see('Accepted');
   await maa.see('Accepted').catch(async () => { await maa.goto(`${BASE}/quests`); await maa.getByRole('radio', { name: 'I asked' }).click(); await maa.see('Accepted'); });
   step('the recipient is notified and accepts');
 
-  await kabir.btn('Mark as done').click();
-  await kabir.getByLabel('Add a note (optional)').fill('On the kitchen shelf');
-  await kabir.btn('Finish quest').click();
-  await kabir.see('Lovely!'); release(); await kabir.see('+5', true); await kabir.see('+2', true);
-  await kabir.waitForTimeout(500); await kabir.shot('celebrate');
-  await kabir.btn('Back to the garden').click();
-  await kabir.see('Warmth 32/100');
+  await rohan.btn('Mark as done').click();
+  await rohan.getByLabel('Add a note (optional)').fill('On the kitchen shelf');
+  await rohan.btn('Finish quest').click();
+  await rohan.see('Lovely!'); release(); await rohan.see('+5', true); await rohan.see('+2', true);
+  await rohan.waitForTimeout(500); await rohan.shot('celebrate');
+  await rohan.btn('Back to the garden').click();
+  await rohan.see('Warmth 32/100');
   await maa.goto(BASE); await maa.see('Warmth 32/100');
-  await maa.see('Kabir finished "मेरी दवाइयाँ ले आना"');
+  await maa.see('Rohan finished "मेरी दवाइयाँ ले आना"');
   step('rewards arrive once and both see warmth and history change');
 
   await maa.btn('आवाज़ का संदेश').or(maa.btn('Voice note')).first().click(); // recording starts by itself
@@ -97,17 +97,17 @@ try {
   await maa.btn('Tap to finish').click();
   await maa.btn('Send').click();
   await maa.see('Lovely!');
-  await kabir.see('Warmth 36/100');
-  await kabir.see('[en-IN]'); // translated for the English reader
-  await kabir.shot('home');
-  await kabir.btn('Listen').click(); await kabir.btn('Stop').waitFor();
-  assert.equal(await kabir.getByRole('button', { name: "Hear it in Maa's voice" }).count(), 0, 'off until she allows it');
+  await rohan.see('Warmth 36/100');
+  await rohan.see('[en-IN]'); // translated for the English reader
+  await rohan.shot('home');
+  await rohan.btn('Listen').click(); await rohan.btn('Stop').waitFor();
+  assert.equal(await rohan.getByRole('button', { name: "Hear it in Maa's voice" }).count(), 0, 'off until she allows it');
   step('an asynchronous voice message is sent, transcribed, translated and played');
 
   await maa.goto(`${BASE}/settings`); await maa.btn('Turn on').click(); await maa.btn('Turn off').waitFor();
-  await kabir.goto(`${BASE}/together`); await kabir.see('A translation spoken by AI. Maa allowed it.');
-  await kabir.btn("Hear it in Maa's voice").click(); await kabir.waitForTimeout(1500);
-  assert.ok(calls().includes('/voices/clone')); await kabir.shot('own-voice');
+  await rohan.goto(`${BASE}/together`); await rohan.see('A translation spoken by AI. Maa allowed it.');
+  await rohan.btn("Hear it in Maa's voice").click(); await rohan.waitForTimeout(1500);
+  assert.ok(calls().includes('/voices/clone')); await rohan.shot('own-voice');
   step('a translation is spoken in her voice once she allows it');
 
   await maa.goto(BASE); await maa.see('Heard').catch(() => {}); await maa.waitForTimeout(800); await maa.shot('home');
@@ -116,26 +116,26 @@ try {
   await maa.goto(BASE); await maa.see('Warmth 36/100'); await maa.shot('playful');
   step('switching between Comfort and Playful keeps the same data');
 
-  await kabir.goto(`${BASE}/memories`);
-  await kabir.btn('Share a memory').click();
-  await kabir.btn('Say it instead').click(); await kabir.btn('Tap to finish').waitFor(); await kabir.waitForTimeout(1500); await kabir.btn('Tap to finish').click();
-  await kabir.waitForFunction(() => [...document.querySelectorAll('textarea')].some((x) => x.value.includes('medicines'))); await kabir.shot('caption');
-  await kabir.getByLabel('Write a memory').fill('Rain on the tin roof');
-  await kabir.btn('Add to the wall').click(); await kabir.see('Lovely!');
+  await rohan.goto(`${BASE}/memories`);
+  await rohan.btn('Share a memory').click();
+  await rohan.btn('Say it instead').click(); await rohan.btn('Tap to finish').waitFor(); await rohan.waitForTimeout(1500); await rohan.btn('Tap to finish').click();
+  await rohan.waitForFunction(() => [...document.querySelectorAll('textarea')].some((x) => x.value.includes('medicines'))); await rohan.shot('caption');
+  await rohan.getByLabel('Write a memory').fill('Rain on the tin roof');
+  await rohan.btn('Add to the wall').click(); await rohan.see('Lovely!');
   await maa.goto(`${BASE}/memories`); await maa.see('Rain on the tin roof');
   await maa.btn('Hug').click(); await maa.btn('Hug, 1').waitFor();
   await maa.goto(BASE); await maa.goto(`${BASE}/memories?add=1`); await maa.getByLabel('Write a memory').fill('आज आँगन में गुड़हल खिला'); await maa.btn('Add to the wall').click(); await maa.see('Lovely!');
-  await kabir.goto(`${BASE}/memories`); await kabir.see('गुड़हल'); await kabir.getByLabel('Find a memory').fill('flower'); await kabir.btn('Search').click();
-  await kabir.see('Closest first'); await kabir.getByText('Rain on the tin roof').waitFor({ state: 'detached' }); await kabir.see('गुड़हल'); await kabir.waitForTimeout(700); await kabir.shot('search');
-  await kabir.btn('Show all').click(); await kabir.see('Rain on the tin roof');
+  await rohan.goto(`${BASE}/memories`); await rohan.see('गुड़हल'); await rohan.getByLabel('Find a memory').fill('flower'); await rohan.btn('Search').click();
+  await rohan.see('Closest first'); await rohan.getByText('Rain on the tin roof').waitFor({ state: 'detached' }); await rohan.see('गुड़हल'); await rohan.waitForTimeout(700); await rohan.shot('search');
+  await rohan.btn('Show all').click(); await rohan.see('Rain on the tin roof');
   step('a caption is spoken, a memory is shared and answered, and found by meaning in another language');
 
-  await kabir.goto(`${BASE}/settings`);
-  await kabir.getByRole('radio', { name: 'தமிழ்' }).click();
-  await kabir.btn('Save').click();
-  await kabir.waitForTimeout(800);
-  await kabir.goto(BASE); await kabir.see('நெருக்கம்'); await kabir.waitForTimeout(800); await kabir.shot('tamil');
-  await kabir.goto(`${BASE}/notifications`); await kabir.see('வேலை அனுப்பியுள்ளார்'); await kabir.shot('tamil-notices');
+  await rohan.goto(`${BASE}/settings`);
+  await rohan.getByRole('radio', { name: 'தமிழ்' }).click();
+  await rohan.btn('Save').click();
+  await rohan.waitForTimeout(800);
+  await rohan.goto(BASE); await rohan.see('நெருக்கம்'); await rohan.waitForTimeout(800); await rohan.shot('tamil');
+  await rohan.goto(`${BASE}/notifications`); await rohan.see('வேலை அனுப்பியுள்ளார்'); await rohan.shot('tamil-notices');
   step('the whole app, notifications included, switches to Tamil');
 
   await maa.goto(BASE); await maa.btn('New quest').click();
@@ -149,9 +149,9 @@ try {
   await maa.getByLabel('Current password').fill('wrong-one'); await maa.getByLabel('New password').fill('garden-gate-43');
   await maa.getByRole('button', { name: 'Change password' }).last().click(); await maa.see('That is not your current password.');
   await maa.getByLabel('Current password').fill('garden-gate-42'); await maa.getByRole('button', { name: 'Change password' }).last().click(); await maa.see('Your password is changed.');
-  await kabir.goto(`${BASE}/settings`); await kabir.btn('இந்தக் குடும்பத்தை விட்டு விலகுங்கள்').click(); await kabir.waitForTimeout(500); await kabir.shot('leave');
-  await kabir.getByRole('button', { name: 'இந்தக் குடும்பத்தை விட்டு விலகுங்கள்' }).last().click(); await kabir.getByLabel(/./).first().waitFor();
-  await maa.goto(`${BASE}/notifications`); await maa.see('Kabir has left the family');
+  await rohan.goto(`${BASE}/settings`); await rohan.btn('இந்தக் குடும்பத்தை விட்டு விலகுங்கள்').click(); await rohan.waitForTimeout(500); await rohan.shot('leave');
+  await rohan.getByRole('button', { name: 'இந்தக் குடும்பத்தை விட்டு விலகுங்கள்' }).last().click(); await rohan.getByLabel(/./).first().waitFor();
+  await maa.goto(`${BASE}/notifications`); await maa.see('Rohan has left the family');
   step('a password can be changed and a family can be left');
 
   await maa.goto(`${BASE}/settings`); await maa.btn('Sign out').click(); await maa.btn('Create account').waitFor();
@@ -159,12 +159,12 @@ try {
 
   const judge = await phone('judge');
   await judge.goto(BASE); await judge.btn('Try the demo').click();
-  await judge.see('Warmth 62/100'); await judge.see('Kabir, I missed you a lot today. Did you eat?'); await judge.see('You are Kabir'); await judge.waitForTimeout(800); await judge.shot('demo');
+  await judge.see('Warmth 62/100'); await judge.see('Rohan, I missed you a lot today. Did you eat?'); await judge.see('You are Rohan'); await judge.waitForTimeout(800); await judge.shot('demo');
   await judge.btn('Listen').click(); await judge.btn('Stop').waitFor();
   await judge.goto(`${BASE}/quest/new`); await judge.btn('Type it').click(); await judge.getByLabel('Quest title').fill('Send the pickle recipe'); await judge.btn('Send quest').click(); await judge.see('Quest sent to Maa');
-  await judge.goto(BASE); await judge.btn('Switch to Maa').click(); await judge.btn('कबीर बनें (Switch to Kabir)').waitFor(); await judge.see('Send the pickle recipe'); await judge.waitForTimeout(800); await judge.shot('maa-view');
+  await judge.goto(BASE); await judge.btn('Switch to Maa').click(); await judge.btn('रोहन बनें (Switch to Rohan)').waitFor(); await judge.see('Send the pickle recipe'); await judge.waitForTimeout(800); await judge.shot('maa-view');
   await judge.goto(`${BASE}/quests`); await judge.getByRole('radio', { name: 'मेरे लिए' }).waitFor(); await judge.see('Send the pickle recipe');
-  await judge.goto(BASE); await judge.btn('कबीर बनें (Switch to Kabir)').click(); await judge.btn('Switch to Maa').waitFor(); await judge.see('Weekend groceries');
+  await judge.goto(BASE); await judge.btn('रोहन बनें (Switch to Rohan)').click(); await judge.btn('Switch to Maa').waitFor(); await judge.see('Weekend groceries');
   await judge.goto(`${BASE}/memories`); await judge.see('Did I get the swing right?');
   await judge.goto(BASE); await judge.btn('Leave demo').click(); await judge.btn('Create account').waitFor();
   await judge.goto(BASE); await judge.btn('Create account').waitFor(); // and it stays that way
@@ -173,10 +173,10 @@ try {
   const bg = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await visitor.goto(`${BASE}/settings`); await visitor.getByRole('radio', { name: 'Dark' }).click(); assert.equal(await bg(visitor), 'rgb(19, 26, 46)');
   await visitor.waitForTimeout(500); await visitor.shot('dark-settings');
-  for (const [path, words] of [['', 'Warmth 62/100'], ['/quests', 'Weekend groceries'], ['/memories', 'Did I get the swing right?'], ['/together', 'Maa'], ['/me', 'Kabir'], ['/quest/new', 'Tap to speak']]) {
+  for (const [path, words] of [['', 'Warmth 62/100'], ['/quests', 'Weekend groceries'], ['/memories', 'Did I get the swing right?'], ['/together', 'Maa'], ['/me', 'Rohan'], ['/quest/new', 'Tap to speak']]) {
     await visitor.goto(BASE + path); await visitor.see(words); await visitor.waitForTimeout(900); await visitor.shot(`dark${path.replaceAll('/', '-')}`);
   }
-  await visitor.goto(BASE); await visitor.btn('Switch to Maa').click(); await visitor.btn('कबीर बनें (Switch to Kabir)').waitFor(); await visitor.waitForTimeout(900); await visitor.shot('dark-maa');
+  await visitor.goto(BASE); await visitor.btn('Switch to Maa').click(); await visitor.btn('रोहन बनें (Switch to Rohan)').waitFor(); await visitor.waitForTimeout(900); await visitor.shot('dark-maa');
   step('dark mode is remembered and works on every tab');
   step('a judge gets a living garden from the button or the demo link');
 

@@ -78,7 +78,7 @@ function Detail({ q }: { q: Quest }) {
         <Txt role="header" display size="lg">{tr('Checklist')}</Txt>
         <View style={{ marginVertical: 8 }}><Bar value={steps.filter((s) => s.is_completed).length} max={steps.length} color={t.c.primary} /></View>
         {steps.map((s) => (
-          <Pressable key={s.id} disabled={!mine || !active || q.status === 'expired'} accessibilityRole="checkbox" accessibilityLabel={s.description} accessibilityState={{ checked: s.is_completed }} onPress={() => tick(s)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: t.touch }}>
+          <Pressable key={s.id} disabled={!mine || !active || q.status === 'expired'} accessibilityRole="checkbox" accessibilityLabel={s.description} aria-checked={s.is_completed} onPress={() => tick(s)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: t.touch }}>
             <Panel pad={false} fill={s.is_completed ? t.c.primary : t.c.card}><View style={{ width: t.icon + 6, height: t.icon + 6, alignItems: 'center', justifyContent: 'center' }}>{s.is_completed ? <Icon name="check" color="#FFF" /> : null}</View></Panel>
             <Txt style={{ flex: 1, textDecorationLine: s.is_completed ? 'line-through' : 'none' }} color={s.is_completed ? t.c.muted : t.c.ink}>{s.description}</Txt>
           </Pressable>

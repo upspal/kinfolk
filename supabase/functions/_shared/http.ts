@@ -125,5 +125,5 @@ export async function spendQuota(db: Db) {
 /** The signed-in user's id. PostgREST has already verified this token by the time it is used. */
 export async function me(db: Db, token: string) {
   const { sub } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-  return await db.one(`users?id=eq.${uuid(sub)}&select=id,display_name,preferred_language`);
+  return await db.one(`users?id=eq.${uuid(sub)}&select=id,display_name,preferred_language,reading_voice`);
 }

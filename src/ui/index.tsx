@@ -52,7 +52,7 @@ export function Btn({ label, icon, onPress, kind = 'primary', busy, disabled, bi
     </View>
   );
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} aria-disabled={off} aria-busy={busy} disabled={off} onPress={onPress}
       style={({ pressed }) => [{ opacity: off && !busy ? 0.5 : 1, transform: [{ translateY: pressed ? 2 : 0 }] }, style]}>
       {kind === 'quiet' ? inner : <Panel pad={false} fill={bg} edge={kind === 'danger' ? t.c.danger : t.mode === 'playful' ? t.c.edge : kind === 'plain' ? t.c.line : bg}>{inner}</Panel>}
     </Pressable>
@@ -94,7 +94,7 @@ export function Choice<V extends string>({ label, options, value, onChange }: { 
         {options.map((o) => {
           const on = o.value === value;
           return (
-            <Pressable key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }} onPress={() => onChange(o.value)}>
+            <Pressable key={o.value} accessibilityRole="radio" accessibilityLabel={o.label} aria-checked={on} onPress={() => onChange(o.value)}>
               <Panel pad={false} fill={on ? t.c.soft : t.c.card} edge={on ? t.c.ink : t.c.idle}>
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: t.touch - 8, paddingHorizontal: 12 }}>
                   {o.icon ? <Icon name={o.icon} size={t.icon} accent={on ? t.c.hibiscus : t.c.marigold} /> : null}

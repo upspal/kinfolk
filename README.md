@@ -22,7 +22,7 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 | During that call, questions worth asking appear, taken from the two people's own quests, memories and messages | Sarvam 105B, with DeepSeek on Token Factory as backup |
 | Someone photographs a handwritten shopping list or a prescription, and it becomes a checklist | Document AI (Sarvam Vision) |
 | A one-minute tutorial from the same cat, spoken in all ten languages, with a skip button | Written with Token Factory, recorded once with Bulbul |
-| **The garden cat**: tap her on any main screen, say what you want in your own words ("call Kabir", "make the text bigger", "what do I have to do today?"), or several things in one breath, and she does the tapping. She asks before anything is sent or changed | Dictate, DeepSeek on Token Factory, Bulbul |
+| **The garden cat**: tap her on any main screen, say what you want in your own words ("call Rohan", "make the text bigger", "what do I have to do today?"), or several things in one breath, and she does the tapping. She asks before anything is sent or changed | Dictate, DeepSeek on Token Factory, Bulbul |
 | A parent speaks a request in any of the ten languages, or a mix, and changes their mind halfway ("tomorrow, no, Saturday") | Dictate, with Saaras as backup |
 | A voice message is written down exactly as it was said | Saaras (speech to text) |
 | The words become a quest with a day, time and checklist | DeepSeek on Sarvam's Token Factory, with Sarvam 105B as backup |
@@ -30,7 +30,7 @@ Built with Expo (React Native, TypeScript), Supabase, and Sarvam AI.
 | A voice message is read in the other person's language | Sarvam Translate, with Mayura as backup |
 | **Hinglish, and the same for all nine languages**: one switch writes everything in English letters ("Aaj tumhari bahut yaad aayi") while people still speak and hear their own language | The app's text by Token Factory, checked by sound; family messages converted on the phone |
 | "Listen" on any quest or message | Bulbul (text to speech), with a native voice for each language |
-| Maa speaks Hindi and Kabir hears it in English, in a voice like hers, if she allows it | Instant Voice Cloning |
+| Maa speaks Hindi and Rohan hears it in English, in a voice like hers, if she allows it | Instant Voice Cloning |
 | Searching memories for "flower" finds "गुड़हल खिला" | EmbeddingGemma 2 on Token Factory |
 
 **To try the call alone:** open the demo, tap *Call*, then *Talk in your own languages*, then *Open Maa's phone*. She answers in a second tab. Speak from either one.
@@ -49,7 +49,7 @@ npm run seed                       # optional demo family
 npm run web                        # or: npm start, then open on a phone
 ```
 
-Demo accounts (password `kinfolk-demo`): `maa@kinfolk.demo` (Hindi, Comfort Mode) and `kabir@kinfolk.demo` (English, Playful Mode). Open them in two browsers to watch changes arrive live.
+Demo accounts (password `kinfolk-demo`): `maa@kinfolk.demo` (Hindi, Comfort Mode) and `rohan@kinfolk.demo` (English, Playful Mode). Open them in two browsers to watch changes arrive live.
 
 On a real phone, set `EXPO_PUBLIC_SUPABASE_URL` to your computer's LAN address.
 

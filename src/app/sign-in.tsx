@@ -14,10 +14,10 @@ import { Columns, Home, PlaySample, Rule, TextLink, useWide } from '@/ui/Front';
 import { Avatar, Icon } from '@/world/Pixel';
 import { WorldView } from '@/world/WorldView';
 
-const COUPLE = [{ id: 'a', display_name: 'Maa', avatar_key: 'dadi', accessory_key: null }, { id: 'b', display_name: 'Kabir', avatar_key: 'indigo', accessory_key: null }];
+const COUPLE = [{ id: 'a', display_name: 'Maa', avatar_key: 'dadi', accessory_key: null }, { id: 'b', display_name: 'Rohan', avatar_key: 'indigo', accessory_key: null }];
 const MOMENTS = [
-  { who: 'dadi', said: 'I miss you, beta.', then: 'That is a message, not a chore. It goes to Kabir as her own voice.', by: 'Sarvam Prism' },
-  { who: 'dadi', said: 'Bring my BP medicine.', then: 'That becomes a quest. She checks the details first. Kabir does it, earns XP, and the garden warms up.', by: 'Dictate, Prism, Token Factory' },
+  { who: 'dadi', said: 'I miss you, beta.', then: 'That is a message, not a chore. It goes to Rohan as her own voice.', by: 'Sarvam Prism' },
+  { who: 'dadi', said: 'Bring my BP medicine.', then: 'That becomes a quest. She checks the details first. Rohan does it, earns XP, and the garden warms up.', by: 'Dictate, Prism, Token Factory' },
   { who: 'indigo', said: 'What was that flower photo?', then: 'Kinfolk finds it, though Maa wrote about it in Hindi.', by: 'Sarvam Embeddings' },
 ];
 /** The front door: what Kinfolk does, in one breath, with the demo first. */
@@ -59,8 +59,8 @@ export default function SignIn() {
               <WorldView width={inside} warmth={82} people={COUPLE} items={['cat', 'swing', 'fountain', 'marigolds', 'lantern', 'mailbox']} crop={wide ? 42 : 30} />
               <View style={{ borderTopWidth: theme.border, borderColor: theme.c.line, padding: 14, gap: 12 }}>
                 <View accessible accessibilityLabel={`${t('Warmth')} 62/100. 6 ${t('days together')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon name="heart" size={28} accent="#F0507F" /><View style={{ flex: 1 }}><Bar value={62} max={100} color="#F0507F" /></View><Icon name="flame" size={28} accent={theme.c.marigold} /><Txt size="sm" bold>6</Txt></View>
-                <Panel fill={theme.c.pink}><Txt size="xs" bold color={theme.c.muted}>{t('Maa says')}</Txt><Txt bold style={{ marginBottom: 8 }}>कबीर, आज तुम्हारी बहुत याद आई। खाना खा लिया?</Txt><PlaySample id="hi" label={t('Play in Hindi')} /></Panel>
-                <Panel fill={theme.c.soft}><Txt size="xs" bold color={theme.c.muted}>{t('Kabir hears')}</Txt><Txt bold style={{ marginBottom: 8 }}>Kabir, I missed you a lot today. Did you eat?</Txt><PlaySample id="en" kind="warm" label={t('Hear it in English')} /></Panel>
+                <Panel fill={theme.c.pink}><Txt size="xs" bold color={theme.c.muted}>{t('Maa says')}</Txt><Txt bold style={{ marginBottom: 8 }}>रोहन, आज तुम्हारी बहुत याद आई। खाना खा लिया?</Txt><PlaySample id="hi" label={t('Play in Hindi')} /></Panel>
+                <Panel fill={theme.c.soft}><Txt size="xs" bold color={theme.c.muted}>{t('Rohan hears')}</Txt><Txt bold style={{ marginBottom: 8 }}>Rohan, I missed you a lot today. Did you eat?</Txt><PlaySample id="en" kind="warm" label={t('Hear it in English')} /></Panel>
                 <Txt size="xs" color={theme.c.muted}>{t('A sample voice made by AI. A real person has to say yes before their voice is used.')}</Txt>
               </View>
             </Panel>

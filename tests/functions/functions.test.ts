@@ -28,7 +28,7 @@ test('voice request becomes a draft, creates nothing, and the recording is remov
   assert.deepEqual([r.body.draft.title, r.body.draft.xp_reward, r.body.draft.assigned_to], ['Pick up medicines', undefined, undefined]);
   const spoken = state.calls[0];
   assert.deepEqual([spoken.path, JSON.parse(spoken.body.style).preset], ['/v2/dictate', 'clean']);
-  assert.deepEqual(JSON.parse(spoken.body.vocabulary).map((w: any) => w.word).sort(), ['Asha', 'Kabir']);
+  assert.deepEqual(JSON.parse(spoken.body.vocabulary).map((w: any) => w.word).sort(), ['Asha', 'Rohan']);
   assert.equal((await sql('select 1 from quests where family_id=$1', [family.id])).length, 0);
   assert.equal((await sql('select 1 from storage.objects where name=$1', [audio_path])).length, 0);
 });
@@ -58,10 +58,10 @@ test('Prism says whether it is a message and about medicine; unsure or unreachab
   // The cat looks twice at favours too.
   const none = { person: 0, quest: 0, text: '', screen: 'none', language: 'none' };
   state.llm = { reply: 'Shall I ask her?', steps: [{ ...none, action: 'ask_favour', person: 1, text: 'I miss you' }] };
-  let cat = (await call(mum, 'helper', { family_id: family.id, text: 'tell Kabir I miss him' })).body;
+  let cat = (await call(mum, 'helper', { family_id: family.id, text: 'tell Rohan I miss him' })).body;
   assert.deepEqual([cat.action, cat.person, cat.text, cat.audio, cat.steps], ['record_voice', kid.id, undefined, null, [{ action: 'record_voice', person: kid.id, instead: true }]]);
   state.fail.add('/v2/systemone');
-  cat = (await call(mum, 'helper', { family_id: family.id, text: 'tell Kabir I miss him' })).body; assert.equal(cat.action, 'ask_favour');
+  cat = (await call(mum, 'helper', { family_id: family.id, text: 'tell Rohan I miss him' })).body; assert.equal(cat.action, 'ask_favour');
   state.llm = good; const down = await say('bring milk'); assert.deepEqual([down.meaning, down.understood], [null, true]);
 });
 
@@ -99,7 +99,7 @@ test('a failed transcription leaves the message playable', async () => {
 });
 
 test('an English quest is read aloud in Hindi to a Hindi speaker', async () => {
-  const { mum, kid, family } = await pair('Kabir', 'Asha', { preferred_language: 'hi' });
+  const { mum, kid, family } = await pair('Rohan', 'Asha', { preferred_language: 'hi' });
   const q = await quest(mum, kid, family.id, { p_objectives: ['Tomatoes'] });
   const r = await call(kid, 'read-aloud', { kind: 'quest', id: q.id });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -107,11 +107,11 @@ test('an English quest is read aloud in Hindi to a Hindi speaker', async () => {
   assert.match(r.body.text, /^\[hi-IN\] Buy vegetables\. Tomatoes/);
   const tts = state.calls.find((c) => c.path === '/text-to-speech')!.body;
   assert.equal(tts.language_code, 'hi-IN');
-  assert.match(tts.text, /^Kabir की तरफ़ से/);
+  assert.match(tts.text, /^Rohan की तरफ़ से/);
 });
 
 test('a Hindi quest is read to a Tamil speaker in Tamil', async () => {
-  const { mum, kid, family } = await pair('Maa', 'Kabir', { preferred_language: 'ta' });
+  const { mum, kid, family } = await pair('Maa', 'Rohan', { preferred_language: 'ta' });
   const q = await quest(mum, kid, family.id, { p_title: 'दवाइयाँ ले आना' });
   assert.equal((await call(kid, 'read-aloud', { kind: 'quest', id: q.id })).status, 200);
   const [t, s] = state.calls.map((c) => c.body);
@@ -145,7 +145,7 @@ test('a new notification travels from the database trigger to the push service',
     await quest(mum, kid, family.id);
     for (let i = 0; i < 80 && !state.pushes.length; i++) await new Promise((r) => setTimeout(r, 100));
     const p = state.pushes.find((x) => x.to.includes(kid.id));
-    assert.deepEqual([p?.title, p?.body, p?.data.type], ['Kabir sent you a quest'.replace('Kabir', 'Asha'), 'Buy vegetables', 'quest_new']);
+    assert.deepEqual([p?.title, p?.body, p?.data.type], ['Rohan sent you a quest'.replace('Rohan', 'Asha'), 'Buy vegetables', 'quest_new']);
     const r = await fetch(`${env.FUNCTIONS_URL}/send-push`, { method: 'POST', headers: { 'x-push-secret': 'wrong' }, body: '{}' });
     assert.equal(r.status, 403);
   } finally { await sql('delete from private.settings'); }
@@ -319,7 +319,16 @@ test('call prompts come from what the two share, never from a surprise or anothe
 });
 
 test("a list can show just the title of a quest in the reader's language", async () => {
-  const { mum, kid, family } = await pair('Maa', 'Kabir', { preferred_language: 'ta' });
+  const { mum, kid, family } = await pair('Maa', 'Rohan', { preferred_language: 'ta' });
   const q = await quest(mum, kid, family.id, { p_title: 'दवाइयाँ ले आना', p_objectives: ['पर्ची साथ रखना'] });
   assert.deepEqual(await call(kid, 'read-aloud', { kind: 'quest', id: q.id, audio: false, translate: true, title_only: true }), { status: 200, body: { text: '[ta-IN] दवाइयाँ ले आना' } });
+});
+
+test('people hear the voice they chose, and a choice from another language is not misused', async () => {
+  const { mum, kid, family } = await pair('Maa', 'Rohan', { preferred_language: 'hi' }), q = await quest(mum, kid, family.id);
+  const voice = async () => { state.calls = []; assert.equal((await call(kid, 'read-aloud', { kind: 'quest', id: q.id })).status, 200); return state.calls.find((c) => c.path === '/text-to-speech')!.body.speaker; };
+  assert.equal(await voice(), 'simran_enhi_companion');
+  await ok(kid.c.from('users').update({ reading_voice: 'shubh_enhi_companion' }).eq('id', kid.id).select()); assert.equal(await voice(), 'shubh_enhi_companion');
+  await ok(kid.c.from('users').update({ preferred_language: 'ta' }).eq('id', kid.id).select()); assert.equal(await voice(), 'nila_ta_customer');
+  assert.ok((await kid.c.from('users').update({ reading_voice: 'x; drop' }).eq('id', kid.id)).error);
 });

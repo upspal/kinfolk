@@ -36,7 +36,7 @@ export default function How() {
         <Step name="Dictate" note="1.1 seconds"><Txt bold>बेटा, परसों शाम को मेरी BP की दवा ले आना।</Txt><Txt>The "umm" and the wrong day are gone. She meant the day after tomorrow.</Txt></Step>
         <Step name="Prism" note="0.3 seconds"><Sure what="Quest" percent={97} /><Sure what="Medicine" percent={95} /><Txt>So the app asks her to check the details before anything is sent.</Txt></Step>
         <Step name="Token Factory" note="2.3 seconds"><Txt bold>Pick up BP medicine. Day after tomorrow, 6:00 pm.</Txt><Txt>DeepSeek names the day. Our own code works out the date and sets the reward, so a model never can.</Txt></Step>
-        <Step name="Bulbul" note="1.9 seconds"><Txt>Kabir taps Listen and hears it. Maa pressed send, not the AI.</Txt></Step>
+        <Step name="Bulbul" note="1.9 seconds"><Txt>Rohan taps Listen and hears it. Maa pressed send, not the AI.</Txt></Step>
         <Rule />
       </View>
       <Txt role="header" display size="xl">The rest of the family</Txt>

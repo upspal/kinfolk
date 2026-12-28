@@ -34,5 +34,5 @@ serve(async (body, db, token) => {
   const text = source !== lang || (body.translate === true && source === 'en') ? await sarvam.translate(content, target, source === 'en' ? 'auto' : toBcp47(source)) : content;
   if (body.audio === false) return { text };
   const spoken = `${from ? (FROM[lang] ?? FROM.en)(from) : ''} ${text}`.trim();
-  return { text, audio: await sarvam.speak(spoken, target), mime: 'audio/mpeg' };
+  return { text, audio: await sarvam.speak(spoken, target, user.reading_voice), mime: 'audio/mpeg' };
 });

@@ -29,11 +29,11 @@ export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: Prof
     <>
       <Choice label={t('Language')} options={[...LANGUAGES]} value={draft.lang} onChange={(lang) => up({ lang })} />
       <Letters lang={draft.lang} />
-      <Field label={t('Your name at home')} value={draft.name} onChangeText={(name) => up({ name })} placeholder={t('Amma, Kabir, Dadi...')} maxLength={40} />
+      <Field label={t('Your name at home')} value={draft.name} onChangeText={(name) => up({ name })} placeholder={t('Amma, Rohan, Dadi...')} maxLength={40} />
       <Txt bold size="sm">{t('Pick your character')}</Txt>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {AVATARS.map((a) => (
-          <Pressable key={a} accessibilityRole="radio" accessibilityLabel={a} accessibilityState={{ checked: draft.avatar === a }} onPress={() => up({ avatar: a })}>
+          <Pressable key={a} accessibilityRole="radio" accessibilityLabel={a} aria-checked={draft.avatar === a} onPress={() => up({ avatar: a })}>
             <Panel pad={false} fill={draft.avatar === a ? theme.c.soft : theme.c.card} edge={draft.avatar === a ? theme.c.ink : theme.c.idle}>
               <View style={{ width: 70, height: 84, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 }}><Avatar avatar={a} accessory={draft.avatar === a ? draft.accessory : null} scale={3.4} /></View>
             </Panel>
@@ -43,7 +43,7 @@ export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: Prof
       <Txt bold size="sm">{t('How should Kinfolk look?')}</Txt>
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {([['playful', 'Playful Mode', 'A pixel garden, characters and quest cards'], ['comfort', 'Comfort Mode', 'Large text, big buttons, voice first']] as const).map(([mode, title, about]) => (
-          <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={t(title)} accessibilityState={{ checked: draft.mode === mode }} onPress={() => up({ mode })}>
+          <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={t(title)} aria-checked={draft.mode === mode} onPress={() => up({ mode })}>
             <Panel fill={draft.mode === mode ? theme.c.soft : theme.c.card} edge={draft.mode === mode ? theme.c.ink : theme.c.idle}>
               <Txt style={{ fontFamily: !latin && draft.lang !== 'en' ? theme.font.displayHi : themes[mode].font.display, fontSize: mode === 'comfort' ? 26 : !latin && draft.lang !== 'en' ? 21 : 27, lineHeight: 34 }}>{t(title)}</Txt>
               <Txt size="sm" color={theme.c.muted}>{t(about)}</Txt>

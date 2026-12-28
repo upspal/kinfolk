@@ -3,6 +3,7 @@
 // Auth header: `api-subscription-key`. The key never leaves the server.
 import { carefulPrompt, carefulSchema, dayIn, keepsDay } from './days.ts';
 import { inScript, NAMES } from './languages.ts';
+import { readerFor } from './voices.ts';
 
 export type AiErrorCode = 'ai_not_configured' | 'ai_unavailable' | 'ai_busy' | 'ai_bad_response';
 export class AiError extends Error {
@@ -15,12 +16,6 @@ type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 /** Languages both Mayura and Bulbul accept. */
 export const LANGUAGES = ['bn-IN', 'en-IN', 'gu-IN', 'hi-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od-IN', 'pa-IN', 'ta-IN', 'te-IN'];
-
-/** A warm native voice for each language. English and Hindi share one that handles both. */
-const VOICES: Record<string, string> = {
-  'bn-IN': 'roopa_bn_conversational', 'mr-IN': 'ishita_mr_conversational', 'te-IN': 'sravani_te_companion', 'ta-IN': 'nila_ta_customer',
-  'gu-IN': 'pooja_gu_conversational', 'kn-IN': 'chaitra_kn_conversation', 'ml-IN': 'anagha_ml_companion', 'pa-IN': 'anand_pa_conversation',
-};
 
 export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
   const key = env('SARVAM_API_KEY');
@@ -170,11 +165,11 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
       return first;
     },
 
-    /** Bulbul. Returns base64 MP3. */
-    async speak(text: string, language: string): Promise<string> {
+    /** Bulbul, in the voice the listener chose. Returns base64 MP3. */
+    async speak(text: string, language: string, voice?: string | null): Promise<string> {
       const r = await post('/text-to-speech', {
         text: text.slice(0, 2500), language_code: language,
-        model: env('SARVAM_TTS_MODEL') || 'bulbul:v4-flash', speaker: env('SARVAM_TTS_SPEAKER') || VOICES[language] || 'simran_enhi_companion',
+        model: env('SARVAM_TTS_MODEL') || 'bulbul:v4-flash', speaker: env('SARVAM_TTS_SPEAKER') || readerFor(language.slice(0, 2), voice),
         pace: 0.9, output_audio_codec: 'mp3', speech_sample_rate: 24000,
       }, 25_000);
       if (typeof r?.audios?.[0] !== 'string') throw new AiError('ai_bad_response', 'audio missing');

@@ -44,7 +44,7 @@ test('every language can be written in English letters, with nothing left in ano
 });
 
 test('what the family says is written the way people text it', () => {
-  assert.equal(romanize('कबीर, आज तुम्हारी बहुत याद आई। खाना खा लिया?'), 'Kabir, aaj tumhari bahut yaad aayi. Khana kha liya?');
+  assert.equal(romanize('रोहन, आज तुम्हारी बहुत याद आई। खाना खा लिया?'), 'Rohan, aaj tumhari bahut yaad aayi. Khana kha liya?');
   assert.equal(romanize('मैं २ बजे से इंतज़ार कर रही हूँ।'), 'Main 2 baje se intazar kar rahi hoon.');
   assert.equal(romanize('இன்னைக்கு நான் என்ன செய்யணும்?'), 'Innaikku naan enna seyyanum?');
   assert.equal(romanize('Milk and दूध at 5'), 'Milk and doodh at 5');

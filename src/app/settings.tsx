@@ -1,21 +1,23 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { api, AppError, rows } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { disablePush, enablePush, pushEnabled, pushSupported } from '@/lib/push';
 import { useCatalog, useFamily } from '@/lib/session';
+import { useSound } from '@/lib/audio';
 import { againTour } from '@/lib/tour';
 import { supabase } from '@/lib/supabase';
 import type { Family } from '@/lib/types';
 import { Btn, Choice, Field, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
 import { useLook, type Look } from '@/theme';
+import { READERS, readerFor, voiceName } from '../../supabase/functions/_shared/voices';
 import { ProfileForm, saveProfile, useProfileDraft } from '@/ui/ProfileForm';
 
 export default function Settings() {
   const { me, progress, family } = useFamily(), { t, say } = useT(), qc = useQueryClient(), { busy, run } = useAction(), [draft, set] = useProfileDraft(me);
-  const [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast(), { look, setLook } = useLook();
+  const [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast(), preview = useSound('voice-preview'), { look, setLook } = useLook();
   const [sheet, setSheet] = useState<'password' | 'leave' | 'delete' | null>(null), [old, setOld] = useState(''), [fresh, setFresh] = useState('');
   const open = (s: typeof sheet) => { setOld(''); setFresh(''); setSheet(s); };
   // Phones get passed around at home, so both of these ask for the password again.
@@ -33,6 +35,10 @@ export default function Settings() {
       <Section title={t('Your voice in other languages')} />
       <Txt size="sm">{t('When your voice message is translated, your family can hear the translation in a voice like yours, made by AI.')} {t('It is also used when you talk in two languages on a call.')} {t('Kinfolk saves no copy of your voice, and your own recording is always there too.')}</Txt>
       <Btn kind={me.voice_clone ? 'plain' : 'warm'} icon="mic" label={t(me.voice_clone ? 'Turn off' : 'Turn on')} busy={busy === 'voice'} onPress={() => run('voice', async () => { await rows(supabase.from('users').update({ voice_clone: !me.voice_clone }).eq('id', me.id)); await reload(); })} />
+      <Section title={t('The voice that reads to you')} />
+      <Txt size="sm">{t('It reads quests, answers for the cat, and speaks on calls when your family has not turned on their own voice. Tap one to hear it.')}</Txt>
+      <Choice value={readerFor(me.preferred_language, me.reading_voice)} options={READERS[me.preferred_language].map((v) => ({ value: v, label: voiceName(v) }))}
+        onChange={(v) => { if (Platform.OS === 'web') preview.playMade(async () => `/tour/voice-${me.preferred_language}-${voiceName(v).toLowerCase()}.mp3`).catch(() => {}); run('reader', async () => { await rows(supabase.from('users').update({ reading_voice: v }).eq('id', me.id)); await qc.invalidateQueries({ queryKey: ['me'] }); }); }} />
       {pushSupported ? <><Section title={t('Reminders on this phone')} /><Btn kind={push ? 'plain' : 'warm'} icon="bell" label={t(push ? 'On' : 'Turn on')} busy={busy === 'push'} onPress={() => run('push', async () => { if (push) { await disablePush(); setPush(false); } else setPush(await enablePush()); })} /></> : null}
       <Btn kind="quiet" label={t('Show the tutorial again')} onPress={() => { if (family) againTour(family.id).then(() => router.dismissTo('/')); }} />
       <Section title={t('Family')} />

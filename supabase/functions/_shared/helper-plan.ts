@@ -20,7 +20,7 @@ export const planSchema = {
 
 const list = (rows: string[]) => rows.map((r, i) => `${i + 1}. ${r.replace(/\s+/g, ' ').slice(0, 160)}`).join('\n') || '(none)';
 export const planPrompt = (h: Home) => `You are the helpful cat in Kinfolk, an app where a family that lives apart shares a garden that grows when they keep in touch.
-${h.me} tells you what they want. Many people who ask are elderly. They may ask for one thing or several in one breath ("make it dark and ask Kabir to bring milk"). Put every thing they asked for in steps, one action each, in the order they said them, at most ${MAX_STEPS}. Leave nothing out, and add nothing they did not ask for. The app then does it, so never say it is already done.
+${h.me} tells you what they want. Many people who ask are elderly. They may ask for one thing or several in one breath ("make it dark and ask Rohan to bring milk"). Put every thing they asked for in steps, one action each, in the order they said them, at most ${MAX_STEPS}. Leave nothing out, and add nothing they did not ask for. The app then does it, so never say it is already done.
 
 Actions:
 - call: phone a family member. Set person.

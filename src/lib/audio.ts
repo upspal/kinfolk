@@ -45,47 +45,52 @@ export function useRecorder(onAutoStop?: (uri: string, seconds: number) => void)
   return { recording, seconds, start, stop };
 }
 
-// One sound at a time across the app.
-let current: { player?: AudioPlayer; id: string; done: () => void } | null = null;
+// One sound at a time across the app. Whoever asks last owns `current`; anything still loading for someone else gives up when it arrives.
+type Turn = { player?: AudioPlayer; id: string; done: () => void };
+let current: Turn | null = null;
 export function stopSound() {
   if (!current) return;
   const c = current; current = null;
   Speech.stop(); c.player?.pause(); c.player?.remove(); c.done();
 }
-async function play(uri: string, id: string, done: () => void) {
+function take(id: string, done: () => void): Turn {
   stopSound();
+  return (current = { id, done });
+}
+async function play(uri: string, turn: Turn) {
   await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+  if (current !== turn) return;
   const player = createAudioPlayer({ uri });
-  current = { player, id, done };
-  player.addListener('playbackStatusUpdate', (s) => { if (s.didJustFinish && current?.player === player) stopSound(); });
+  turn.player = player;
+  player.addListener('playbackStatusUpdate', (s) => { if (s.didJustFinish && current === turn) stopSound(); });
   player.play();
 }
 
 /** Plays something to the end. */
-export const playThrough = (uri: string) => new Promise<void>((done, fail) => { play(uri, 'call', done).catch(fail); });
+export const playThrough = (uri: string) => new Promise<void>((done, fail) => { play(uri, take('call', done)).catch(fail); });
 
-/** Plays a recording, or reads something aloud with Bulbul (device voice if unavailable). */
+/** Plays a recording, or reads something aloud with Bulbul (device voice if unavailable). Pressing again stops it. */
 export function useSound(id: string) {
   const [state, setState] = useState<'idle' | 'loading' | 'playing'>('idle');
   useEffect(() => () => { if (current?.id === id) stopSound(); }, [id]);
-  const run = async (task: () => Promise<void>) => {
-    if (state !== 'idle') { stopSound(); setState('idle'); return; }
+  const run = async (task: (turn: Turn) => Promise<void>) => {
+    // Asks what is really playing: `state` may be from before the last redraw.
+    if (current?.id === id) { stopSound(); return; }
+    const turn = take(id, () => setState('idle'));
     setState('loading');
-    try { await task(); setState('playing'); } catch (e) { setState('idle'); throw e; }
+    try { await task(turn); if (current === turn) setState('playing'); } catch (e) { if (current !== turn) return; stopSound(); throw e; }
   };
-  const done = () => setState('idle');
   return {
     state,
-    playFile: (path: string) => run(async () => play(/^(file|blob|data):/.test(path) ? path : await signedUrl(path), id, done)),
-    playMade: (make: () => Promise<string>) => run(async () => play(await make(), id, done)),
-    read: (kind: string, ref: string, fallback: string, locale: string) => run(async () => {
+    playFile: (path: string) => run(async (turn) => play(/^(file|blob|data):/.test(path) ? path : await signedUrl(path), turn)),
+    playMade: (make: () => Promise<string>) => run(async (turn) => play(await make(), turn)),
+    read: (kind: string, ref: string, fallback: string, locale: string) => run(async (turn) => {
       try {
         const r = await api.readAloud(kind, ref);
-        await play(`data:${r.mime};base64,${r.audio}`, id, done);
+        await play(`data:${r.mime};base64,${r.audio}`, turn);
       } catch {
-        stopSound();
-        current = { id, done };
-        const ended = () => { if (current?.id === id) stopSound(); };
+        if (current !== turn) return;
+        const ended = () => { if (current === turn) stopSound(); };
         Speech.speak(fallback, { language: locale, rate: 0.9, onDone: ended, onError: ended });
       }
     }),

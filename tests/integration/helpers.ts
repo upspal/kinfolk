@@ -34,7 +34,7 @@ export async function fails(p: PromiseLike<{ data: unknown; error: any }>, match
   if (!error) throw new Error(`expected ${match} but got ${JSON.stringify(data)}`);
   if (!match.test(`${error.code} ${error.message}`)) throw new Error(`expected ${match} but got ${error.code} ${error.message}`);
 }
-export async function pair(a = 'Asha', b = 'Kabir', bProps = {}) {
+export async function pair(a = 'Asha', b = 'Rohan', bProps = {}) {
   const [mum, kid] = await Promise.all([person(a), person(b, bProps)]);
   const family = await ok<any>(mum.c.rpc('create_family', { p_name: 'Test Nest', p_timezone: 'Asia/Kolkata' }));
   await ok(kid.c.rpc('join_family', { p_code: family.invite_code }));

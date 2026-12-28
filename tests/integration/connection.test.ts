@@ -89,7 +89,7 @@ test('weekly ritual warms the family only when both have answered', async () => 
 });
 
 test('notifications arrive in the reader\'s language', async () => {
-  const { mum, kid, family } = await pair('Asha', 'Kabir', { preferred_language: 'hi' });
+  const { mum, kid, family } = await pair('Asha', 'Rohan', { preferred_language: 'hi' });
   await quest(mum, kid, family.id);
   const n = await ok<any>(kid.c.from('notifications').select('*').eq('type', 'quest_new').single());
   assert.match(n.title, /आपको एक काम/);

@@ -176,14 +176,14 @@ function EasyQuest({ q }: { q: Quest }) {
 }
 /** Always at the top of a demo: who you are, and the way to the other side. */
 function DemoBar() {
-  const t = useTheme(), { t: tr } = useT(), { me, family } = useFamily(), { lang, swapDemo } = useMe(), { busy, run } = useAction(), kabir = family?.created_by === me.id, comfort = t.mode === 'comfort';
+  const t = useTheme(), { t: tr } = useT(), { me, family } = useFamily(), { lang, swapDemo } = useMe(), { busy, run } = useAction(), rohan = family?.created_by === me.id, comfort = t.mode === 'comfort';
   // A visitor may not read Maa's language, so the way back is in English too.
   const both = (s: string) => lang === 'en' ? s : `${tr(s)} (${s})`;
   return (
     <Panel fill={t.c.soft}>
       <Txt size="sm" bold>{tr('You are {name}, in a demo garden.', { name: me.display_name })}</Txt>
       <View style={{ flexDirection: comfort ? 'column' : 'row', gap: 8, marginTop: 8 }}>
-        <Btn style={comfort ? null : { flex: 1.3 }} kind="warm" label={both(kabir ? 'Switch to Maa' : 'Switch to Kabir')} busy={busy === 'view'} onPress={() => run('view', swapDemo)} />
+        <Btn style={comfort ? null : { flex: 1.3 }} kind="warm" label={both(rohan ? 'Switch to Maa' : 'Switch to Rohan')} busy={busy === 'view'} onPress={() => run('view', swapDemo)} />
         <Btn style={comfort ? null : { flex: 1 }} kind="plain" label={both('Leave demo')} busy={busy === 'exit'} onPress={() => run('exit', async () => { await supabase.auth.signOut(); })} />
       </View>
     </Panel>

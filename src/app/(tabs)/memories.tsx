@@ -84,7 +84,7 @@ function Card({ m, onGone }: { m: Memory; onGone: () => void }) {
           {by?.id === me.id ? <IconBtn icon="close" label={tr('Delete')} onPress={() => setAsking(true)} /> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 6 }}>{REACTIONS.map(([k, col, label]) => { const n = m.memory_reactions.filter((r) => r.emoji === k).length; return (
-          <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${label}${n ? `, ${n}` : ''}`} accessibilityState={{ selected: mine === k }} onPress={() => react(k)} style={{ flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', minWidth: t.touch, minHeight: t.touch - 4, backgroundColor: mine === k ? t.c.soft : t.c.sunk, paddingHorizontal: 8 }}><Icon name={k} accent={n ? col : t.c.card} />{n ? <Txt size="xs" bold>{n}</Txt> : null}</Pressable>); })}</View>
+          <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${label}${n ? `, ${n}` : ''}`} aria-selected={mine === k} onPress={() => react(k)} style={{ flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', minWidth: t.touch, minHeight: t.touch - 4, backgroundColor: mine === k ? t.c.soft : t.c.sunk, paddingHorizontal: 8 }}><Icon name={k} accent={n ? col : t.c.card} />{n ? <Txt size="xs" bold>{n}</Txt> : null}</Pressable>); })}</View>
       </View>
       <Sheet open={asking} onClose={() => setAsking(false)} title={tr('Delete this memory?')}><Btn kind="danger" label={tr('Delete')} onPress={remove} /><Btn kind="plain" label={tr('Keep it')} onPress={() => setAsking(false)} /></Sheet>
     </Panel>

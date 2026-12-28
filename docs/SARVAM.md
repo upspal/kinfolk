@@ -41,7 +41,7 @@ Once a request is written down, `_shared/meaning.ts` asks Prism two fixed questi
 - **Medicine, at least 50% likely:** the app shows the details once more before sending. A needless check costs one tap, so the bar is lower.
 - **Anything else, or Prism unreachable:** the quest form opens as usual.
 
-The garden cat uses the same check on favours, so "tell Kabir I miss him" opens the voice recorder. Prism never creates, sends or rewards anything.
+The garden cat uses the same check on favours, so "tell Rohan I miss him" opens the voice recorder. Prism never creates, sends or rewards anything.
 
 In a live check on 27 December 2026 with 30 short sentences written for it, in nine Indian languages, English and Hinglish, 27 of the 28 with a clear answer were sorted correctly, no task was mistaken for a message, and 29 of 30 health answers were right (it missed a physiotherapy reminder). The median was about 0.4 seconds. These are the project's own sentences, not a benchmark.
 
@@ -111,3 +111,7 @@ People who speak Hindi, Tamil or another Indian language but read English letter
 - The app's own text is written by the Token Factory model with `scripts/draft-roman.mts`. Each line is compared by sound with a rule-based reading, because a model may quietly swap a word; lines that differ are redone.
 - Family messages, captions and calls are converted on the device by `src/lib/roman.ts`, which costs nothing and works at once. It borrows spellings from the app's own text. Tamil and Bengali spellings are the roughest.
 - Sarvam's Transliterate was tried first on 27 December 2026. It was good for Hindi, but replaced words in the Tamil and Bengali samples, so it is not used.
+
+## Which voice speaks
+
+Everyone chooses the voice that reads to them in Settings, from the Bulbul voices listed per language in `supabase/functions/_shared/voices.ts`. The server only accepts a voice that speaks the listener's language. The samples in Settings, the tutorial and the demo's Maa are recorded once into `public/tour/` (`scripts/tour-voices.mts`, `scripts/demo-voices.mts`), so playing them never calls the API.
