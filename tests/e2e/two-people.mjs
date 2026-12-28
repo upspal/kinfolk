@@ -84,7 +84,7 @@ try {
   await rohan.btn('Mark as done').click();
   await rohan.getByLabel('Add a note (optional)').fill('On the kitchen shelf');
   await rohan.btn('Finish quest').click();
-  await rohan.see('Lovely!'); release(); await rohan.see('+5', true); await rohan.see('+2', true);
+  await rohan.see('Lovely!'); release(); await rohan.see('+4', true); await rohan.see('+2', true);
   await rohan.waitForTimeout(500); await rohan.shot('celebrate');
   await rohan.btn('Back to the garden').click();
   await rohan.see('Warmth 32/100');

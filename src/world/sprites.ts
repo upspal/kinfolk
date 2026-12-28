@@ -75,10 +75,21 @@ export function personArt(key: string, accessory?: string | null): PixelArt {
 }
 
 /* ---------- Pets and garden things ---------- */
+const CALL = ['..PPP.PPP..', '.PPPPPPPPP.', '.PPPDPDPPP.', '..PPDYDPP..', '.PPDYYYDPP.', '.PPPDYDPPP.', '.PPPPDPPPP.', '..PPP.PPP..', '.....G.....', '.GG..G..GG.', '..GG.G.GG..', '...GGGGG...', '.....G.....'];
+const LILY = ['.P..P..P.', '.PP.P.PP.', '.PPPPPPP.', '.PPDYDPP.', '..PDYDP..', '..PPPPP..', '...PPP...', '....G....', '.GG.G....', '..GGG.GG.', '....GGG..', '....G....'];
+const BUD = ['.........', '....P....', '...PPP...', '..PPDPP..', '..PPDPP..', '..GPPPG..', '...GGG...', '....G....', '.GG.G....', '..GGG.GG.', '....GGG..', '....G....'];
 const things: Record<string, { rows: string[]; pal: Record<string, string> }> = {
   cat: { rows: ['O...O.....', 'OO.OO....O', 'OOOOO....O', 'OEOEO...OO', 'OOPOOOOOO.', '.OOOOWOOO.', '..OWWOOOO.', '..OO..OO..'], pal: { O: '#EE9238', W: '#FFE9CC', E: INK, P: '#C92F62' } },
   dog: { rows: ['BB.BBB.BB..', 'BBWWWWWBB..', 'BBWEWEWBB.W', '.BWWWWWB..W', '..WWEWWWWWW', '...WWWWWWB.', '...WWBWWWW.', '...WW..WW..'], pal: { B: '#8A5A3C', W: '#F3DFC1', E: INK } },
   parrot: { rows: ['..GGG...', '.GGEGG..', '.GGGGRR.', '..GGGR..', '.LGGGG..', '.LLGGG..', '..LLG...', '..LL....', '.LL.....'], pal: { G: '#3FBF5F', L: '#1F8A48', R: '#E4234F', E: INK } },
+  // Flowers that remember: a big one for a call, a lily for a voice note, a bud for one not heard yet.
+  'call-0': { rows: CALL, pal: { P: '#E4234F', D: '#A3163B', Y: '#FFE066', G: '#2B7A47' } },
+  'call-1': { rows: CALL, pal: { P: '#FF8A3D', D: '#D05A14', Y: '#FFE066', G: '#2B7A47' } },
+  'call-2': { rows: CALL, pal: { P: '#B06BE0', D: '#7C3FB0', Y: '#FFE066', G: '#2B7A47' } },
+  'voice-0': { rows: LILY, pal: { P: '#FFD0DC', D: '#F0709A', Y: '#FFF3B0', G: '#2B7A47' } },
+  'voice-1': { rows: LILY, pal: { P: '#FFF6D8', D: '#E9B030', Y: '#FFF3B0', G: '#2B7A47' } },
+  'voice-2': { rows: LILY, pal: { P: '#BFE6FF', D: '#4C93DA', Y: '#FFF3B0', G: '#2B7A47' } },
+  bud: { rows: BUD, pal: { P: '#FF8FAB', D: '#D23C6E', G: '#2B7A47' } },
   marigolds: { rows: ['.YY..OO..YY.', 'YOOYOYYOYOOY', '.YY..OO..YY.', '.G.YY.G.OO..', '.GYOOYGOYYO.', 'GG.YYGG.OOG.', '.GG.G.GG.GG.'], pal: { Y: '#FFC93C', O: '#F28A1C', G: '#2B7A47' } },
   lantern: { rows: ['..K..', '.KKK.', 'KYYYK', 'KYWYK', 'KYYYK', '.KKK.', '..K..', '..K..', '..K..', '..K..', '.KKK.'], pal: { K: '#4A3A44', Y: '#FFC93C', W: '#FFF6D0' } },
   tulsi: { rows: ['...G.G...', '.GLGGGL..', 'GGGLGGGG.', '.GGGGLGG.', '..LGGGG..', '....S....', 'RRRRRRRRR', '.RWRWRWR.', '.RRRRRRR.', 'RRRRRRRRR'], pal: { G: '#2F8F4E', L: '#5BBF6A', S: '#7A5238', R: '#C2562F', W: '#FFF3DC' } },

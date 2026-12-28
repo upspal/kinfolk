@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View } from 'react-native';
+import { BEDS } from '@/lib/flowers';
 import type { Profile } from '@/lib/types';
 import { Avatar, Icon, Pixels, Thing } from './Pixel';
 import { dayPart, paintScene, SCENE, seasonOf, SPOTS } from './scene';
@@ -59,9 +60,9 @@ function Hearts({ px, run }: { px: number; run: number }) {
   return <Animated.View style={{ pointerEvents: 'none', position: 'absolute', top: -8 * px, alignSelf: 'center', opacity: t.interpolate({ inputRange: [0, 0.01, 0.99, 1], outputRange: [0, 1, 0.3, 0] }), transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -12 * px] }) }] }}><Icon name="heart" size={11 * Math.max(1, Math.round(px * 0.7))} color="#8E1F45" accent="#F0507F" /></Animated.View>;
 }
 
-export function WorldView({ width, warmth, people, items, crop = 0, still = false, now = new Date() }: {
+export function WorldView({ width, warmth, people, items, crop = 0, still = false, now = new Date(), flowers = [], onFlower }: {
   width: number; warmth: number; people: Pick<Profile, 'id' | 'display_name' | 'avatar_key' | 'accessory_key'>[];
-  items: string[]; crop?: number; still?: boolean; now?: Date;
+  items: string[]; crop?: number; still?: boolean; now?: Date; flowers?: { id: string; art: string; label: string }[]; onFlower?: (id: string) => void;
 }) {
   const reduced = useReducedMotion() || still;
   const px = width / SCENE.w, height = SCENE.h * px;
@@ -79,6 +80,11 @@ export function WorldView({ width, warmth, people, items, crop = 0, still = fals
           const a = thingArt(k)!;
           return <View key={k} style={{ position: 'absolute', left: SPOTS[k][0] * px, top: (SPOTS[k][1] - (k === 'parrot' ? 0 : 0)) * px, width: a.w * px }}><Bob px={px} delay={400 + i * 350} still={reduced}><Thing name={k} scale={px} /></Bob></View>;
         })}
+        {flowers.slice(0, BEDS.length).map((f, i) => (
+          <Pressable key={f.id} onPress={() => onFlower?.(f.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={f.label} style={({ pressed }) => ({ position: 'absolute', left: (BEDS[i][0] - 1) * px, top: (BEDS[i][1] - 1) * px, transform: [{ translateY: pressed ? px : 0 }] })}>
+            <Bob px={i ? 0 : px} delay={900} still={reduced || i > 0}><Thing name={f.art} scale={px} /></Bob>
+          </Pressable>
+        ))}
         {people.slice(0, 5).map((p, i) => {
           const a = personArt(p.avatar_key, p.accessory_key), scale = px * 1.35;
           const x = 60 + (i - (Math.min(people.length, 5) - 1) / 2) * 21;

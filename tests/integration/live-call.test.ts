@@ -17,7 +17,7 @@ test('a call rings, is answered, and warms the garden once both have spoken', as
   assert.equal(await ok(mum.c.rpc('answer_live_call', { p_call: id })) as unknown, true);
   await say(id, kid.id); await say(id, mum.id);
   const r = await ok<any>(kid.c.rpc('end_live_call', { p_call: id }));
-  assert.deepEqual([r.xp, r.warmth], [10, 10]);
+  assert.deepEqual([r.xp, r.warmth], [25, 10]);
   assert.equal((await ok<any>(mum.c.rpc('end_live_call', { p_call: id }))).duplicate, true);
   assert.equal((await rel(family.id)).warmth_score, before + 10);
 });

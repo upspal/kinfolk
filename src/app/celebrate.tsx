@@ -55,6 +55,7 @@ export default function Celebrate() {
           </View>
           {r.warmth > 0 ? <Bar value={score} max={100} color="#F0507F" /> : null}
         </Panel> : null}
+        {p.icon === 'phone' || p.icon === 'mic' ? <Panel><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={p.icon === 'phone' ? 'call-0' : 'voice-0'} scale={4} /><Txt bold style={{ flex: 1 }}>{tr('A new flower opened in your garden.')}</Txt><Btn kind="warm" label={tr('See it')} onPress={() => router.replace('/flowers')} /></View></Panel> : null}
         {r.unlocked?.map((u) => <Panel key={u.key} fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={u.key} scale={4} /><View style={{ flex: 1 }}><Txt size="xs" bold color={t.c.muted}>{tr('Unlocked')}</Txt><Txt display size="lg">{say(u.name)}</Txt></View><Use u={u} /></View></Panel>)}
       </Screen>
       {!still && !waiting ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>{Array.from({ length: t.mode === 'comfort' ? 14 : 40 }, (_, i) => <Petal key={i} i={i} h={height} />)}</View> : null}

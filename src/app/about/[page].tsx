@@ -1,12 +1,13 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useMe } from '@/lib/session';
 import { useTheme } from '@/theme';
 import { Bar, Btn, Txt, useAction } from '@/ui';
+import { Product } from '@/ui/Product';
 import { Columns, Home, PlaySample, Rule, useWide } from '@/ui/Front';
 
-/** /about/how. Not a fixed route, because a signed-out visitor to "/" would fall through to it.
+/** /about/how, and /about/kinfolk for the whole product. Not a fixed route, because a signed-out visitor to "/" would fall through to it.
  * For anyone who wonders what happens behind the garden. In English: it is about the models, and no family needs it to use Kinfolk. */
 function Step({ name, note, children }: { name: string; note: string; children: ReactNode }) {
   const t = useTheme(), wide = useWide();
@@ -24,7 +25,8 @@ const REST: [string, string][] = [
   ['Embeddings', 'Search "flower" and find a memory written in Hindi.'],
   ['The garden cat', 'Tell her what you need, in ten languages. Dictate hears it, and Token Factory does it for you.'],
 ];
-export default function How() {
+export default function About() { return useLocalSearchParams<{ page: string }>().page === 'how' ? <How /> : <Product />; }
+function How() {
   const t = useTheme(), { session, startDemo } = useMe(), { busy, run } = useAction();
   const cta = session ? <Btn label="Back to the garden" icon="home" onPress={() => router.replace('/')} /> : <Btn label="Try the demo" icon="sun" busy={busy === 'demo'} onPress={() => run('demo', startDemo)} />;
   return (
@@ -41,6 +43,7 @@ export default function How() {
       </View>
       <Txt role="header" display size="xl">The rest of the family</Txt>
       {[REST.slice(0, 3), REST.slice(3)].map((row) => <Columns key={row[0][0]}>{row.map(([a, b]) => <View key={a} style={{ gap: 2 }}><Txt bold>{a}</Txt><Txt size="sm">{b}</Txt></View>)}</Columns>)}
+      <Btn kind="plain" style={{ alignSelf: 'flex-start' }} icon="leaf" label="See the whole product" onPress={() => router.push('/about/kinfolk')} />
     </ScrollView>
   );
 }

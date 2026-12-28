@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { api, AppError, rows } from './api';
+import { flowersOf } from './flowers';
 import { translate } from './i18n';
 import { isLang, type Lang } from './languages';
 import { supabase } from './supabase';
@@ -116,16 +117,24 @@ const LISTS = {
   voices: (f: string) => rows<VoiceMessage[]>(supabase.from('voice_messages').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(40)),
   items: async (f: string) => (await rows<{ item_key: string }[]>(supabase.from('family_world_items').select('item_key').eq('family_id', f))).map((x) => x.item_key),
 };
-function useFamilyQuery<T>(key: string, run: (family: string) => Promise<T>) {
+function useFamilyQuery<T>(key: string, run: (family: string) => Promise<T>, on = true) {
   const { profile } = useMe();
   const id = profile?.active_family_id;
-  return useQuery({ queryKey: [key, id], enabled: Boolean(id), queryFn: () => run(id!) });
+  return useQuery({ queryKey: [key, id], enabled: on && Boolean(id), queryFn: () => run(id!) });
 }
 export const useQuests = () => useFamilyQuery('quests', LISTS.quests);
 export const useNotices = () => useFamilyQuery('notices', LISTS.notices);
 export const useActivity = () => useFamilyQuery('activity', LISTS.activity);
+/** Only the talks themselves, so a busy week of errands never hides a call. */
+const useTalks = () => useFamilyQuery('talks', (f) => rows<Activity[]>(supabase.from('activity_events').select('*').eq('family_id', f).in('type', ['call', 'voice_message']).order('created_at', { ascending: false }).limit(200)));
+/** `whole`: with the lines kept from calls, for the page about them. The garden only needs the flowers. */
+export function useFlowers(whole = false) {
+  const talks = useTalks(), voices = useVoices(), memories = useMemories(whole), { me, nameOf, members } = useFamily(), kept = whole ? memories.data : undefined;
+  const data = useMemo(() => (talks.data && voices.data && me && (!whole || kept || memories.isError) ? flowersOf(talks.data, voices.data, me.id, nameOf, kept) : undefined), [talks.data, voices.data, kept, whole, me?.id, members, memories.isError]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { data, isPending: !data, isError: talks.isError || voices.isError, refetch: () => Promise.all([talks.refetch(), voices.refetch(), whole ? memories.refetch() : null]) };
+}
 export const useVoices = () => useFamilyQuery('voices', LISTS.voices);
-export const useMemories = () => useFamilyQuery('memories', (f) => rows<Memory[]>(supabase.from('memories').select('*, memory_reactions(user_id, emoji)').eq('family_id', f).order('created_at', { ascending: false }).limit(80)));
+export const useMemories = (on = true) => useFamilyQuery('memories', (f) => rows<Memory[]>(supabase.from('memories').select('*, memory_reactions(user_id, emoji)').eq('family_id', f).order('created_at', { ascending: false }).limit(80)), on);
 export const useItems = () => useFamilyQuery('items', LISTS.items);
 export const useRituals = () => useFamilyQuery('rituals', async (f) => {
   const rituals = await rows<Ritual[]>(supabase.rpc('current_rituals', { p_family: f }));
@@ -141,7 +150,7 @@ export const useCatalog = () => useQuery({ queryKey: ['catalog'], staleTime: Inf
 export const useRules = () => useQuery({ queryKey: ['rules'], staleTime: Infinity, queryFn: async () => Object.fromEntries((await rows<RewardRule[]>(supabase.from('reward_rules').select('*'))).map((r) => [r.key, r])) });
 
 const TOUCHES: Record<string, string[]> = {
-  quests: ['quests'], quest_objectives: ['quests'], relationships: ['family', 'warmth'], activity_events: ['activity', 'family'], voice_messages: ['voices'],
+  quests: ['quests'], quest_objectives: ['quests'], relationships: ['family', 'warmth'], activity_events: ['activity', 'talks', 'family'], voice_messages: ['voices'],
   memories: ['memories'], memory_reactions: ['memories'], ritual_completions: ['rituals'], family_world_items: ['items'], family_members: ['family'], notifications: ['notices'], live_calls: ['ringing', 'live-call'],
 };
 /** Live updates: any change in the family refreshes just the affected lists. */

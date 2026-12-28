@@ -9,7 +9,7 @@ import { useSound } from '@/lib/audio';
 import { glide } from '@/lib/glide';
 import { useT } from '@/lib/i18n';
 import { LANGUAGES, speechLocale } from '@/lib/languages';
-import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices, useMe } from '@/lib/session';
+import { useActivity, useFamily, useFlowers, useItems, useNotices, useQuests, useRituals, useVoices, useMe } from '@/lib/session';
 import { ownTab, supabase } from '@/lib/supabase';
 import { setEnglishLetters } from '@/lib/letters';
 import { endTour, STOPS, tourSeen } from '@/lib/tour';
@@ -19,7 +19,7 @@ import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, Panel, Screen, Section, She
 import { ActivityRow, QuestCard, VoiceRow } from '@/ui/bits';
 import { Spot } from '@/ui/Spot';
 import { Dim, Tour } from '@/ui/Tour';
-import { Icon } from '@/world/Pixel';
+import { Icon, Thing } from '@/world/Pixel';
 import { warmthWord } from '@/world/scene';
 import { WorldView } from '@/world/WorldView';
 
@@ -63,9 +63,17 @@ function WarmthStrip({ rel }: { rel: Relationship }) {
   );
 }
 
+function FlowerRow({ n, art, open }: { n: number; art: string; open: () => void }) {
+  const t = useTheme(), { t: tr } = useT(), title = tr('Flowers that remember');
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${n}`} onPress={open} style={({ pressed }) => ({ transform: [{ translateY: pressed ? 2 : 0 }] })}>
+      <Panel><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Thing name={art} scale={t.mode === 'comfort' ? 4 : 3} /><View style={{ flex: 1 }}><Txt bold>{title}</Txt><Txt size="xs" color={t.c.muted}>{tr('One for every call and voice note.')}</Txt></View><Txt display size="xl">{n}</Txt></View></Panel>
+    </Pressable>
+  );
+}
 export default function Home() {
   const t = useTheme(), { t: tr, say, lang, latin } = useT(), f = useFamily(), inset = useSafeAreaInsets();
-  const quests = useQuests(), notices = useNotices(), activity = useActivity(), items = useItems(), voices = useVoices(), rituals = useRituals();
+  const quests = useQuests(), notices = useNotices(), activity = useActivity(), items = useItems(), voices = useVoices(), rituals = useRituals(), flowers = useFlowers(), seeFlower = (at?: string) => router.push(at ? `/flowers?at=${at}` : '/flowers');
   const width = Math.min(useWindowDimensions().width, 560), comfort = t.mode === 'comfort';
   // A message stays here while you listen to it, and moves on once you leave Home.
   const [opened, setOpened] = useState(() => new Set<string>());
@@ -138,11 +146,13 @@ export default function Home() {
   return (<View style={{ flex: 1 }}>
     <Screen edges={[]} scroller={scroller} refresh={async () => { await Promise.all([f.refetch(), quests.refetch(), activity.refetch(), voices.refetch(), notices.refetch(), rituals.refetch()]); }}>
       <View style={{ marginHorizontal: -t.pad, marginTop: -t.pad }}>
-        <WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 40 : 34} />
+        <WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 40 : 34} onFlower={seeFlower}
+          flowers={flowers.data?.map((x) => ({ ...x, label: `${tr('Flowers that remember')}. ${tr(x.kind === 'call' ? '{name} called {x}' : '{name} left {x} a voice message', { name: x.by, x: x.to })}` }))} />
       </View>
       {f.family.is_demo ? <DemoBar /> : null}
       {rel ? <Spot on={spot === 'warmth'}><WarmthStrip rel={rel} /></Spot> : <Invite code={f.family.invite_code} />}
       {quick}{waiting}
+      {flowers.data?.length ? <FlowerRow n={flowers.data.length} art={flowers.data[0].art} open={() => seeFlower()} /> : null}
       {partner && ritual ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
       {activity.data?.length ? <>
         <Section title={tr('Lately')} right={<Btn kind="quiet" label={tr('See all')} onPress={() => router.push('/history')} />} />

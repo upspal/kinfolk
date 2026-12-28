@@ -13,7 +13,7 @@ test('a voice message reaches only its receiver and warms the pair', async () =>
   await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
   const path = await upload(mum, family.id, 'm4a', 'audio/mp4');
   const r = await ok<any>(mum.c.rpc('send_voice_message', { p_family: family.id, p_receiver: kid.id, p_audio: path, p_duration: 6 }));
-  assert.deepEqual([r.xp, r.warmth], [3, 4]);
+  assert.deepEqual([r.xp, r.warmth], [8, 4]);
   assert.ok((await ok<any>(kid.c.storage.from('family-media').createSignedUrl(path, 60) as any)).signedUrl);
   assert.equal((await ok<any[]>(kid.c.from('voice_messages').select('*'))).length, 1);
   assert.equal((await ok<any[]>(dadi.c.from('voice_messages').select('*'))).length, 0);
@@ -95,6 +95,12 @@ test('notifications arrive in the reader\'s language', async () => {
   assert.match(n.title, /आपको एक काम/);
 });
 
+test('a talk is worth more than any errand', async () => {
+  const rule = Object.fromEntries((await sql('select key, xp, warmth from reward_rules')).map((r: any) => [r.key, r]));
+  for (const k of ['quest_easy', 'quest_medium', 'quest_hard']) { assert.ok(rule.call.xp >= 2 * rule[k].xp); assert.ok(rule.call.warmth > rule[k].warmth); }
+  assert.ok(rule.voice_message.xp >= rule.quest_medium.xp);
+});
+
 test('daily warmth and XP caps hold across different kinds of activity', async () => {
   const { mum, kid, family } = await pair();
   await ok(mum.c.rpc('log_call', { p_family: family.id, p_with: kid.id }));
@@ -103,6 +109,6 @@ test('daily warmth and XP caps hold across different kinds of activity', async (
     await ok(from.c.rpc('send_voice_message', { p_family: family.id, p_receiver: to.id, p_audio: p, p_duration: 5 }));
   }
   assert.equal((await rel(family.id)).warmth_score, 60);
-  assert.equal(await xp(kid.id), 9);
+  assert.equal(await xp(kid.id), 24);
 });
 

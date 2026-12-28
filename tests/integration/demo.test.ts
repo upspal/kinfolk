@@ -15,7 +15,7 @@ async function demo() {
   return { c, ...d };
 }
 
-test('a demo is lived in, adds up, and its waiting quest opens the swing', async () => {
+test('a demo is lived in, adds up, and its waiting quest opens the swing and the letterbox', async () => {
   const d = await demo(), r = await rel(d.family);
   assert.equal(r.warmth_score, 62);
   assert.equal(await ledger(r.id), 62);
@@ -24,7 +24,7 @@ test('a demo is lived in, adds up, and its waiting quest opens the swing', async
   assert.ok(Date.parse(q.due_date) > Date.now());
   await ok(d.c.rpc('accept_quest', { p_quest: q.id }));
   const done = await ok<any>(d.c.rpc('complete_quest', { p_quest: q.id }));
-  assert.deepEqual([done.warmth_score, done.unlocked.map((u: any) => u.key)], [65, ['swing']]);
+  assert.deepEqual([done.warmth_score, done.unlocked.map((u: any) => u.key)], [65, ['swing', 'mailbox']]);
   assert.equal((await rel(d.family)).current_streak, 7);
 });
 

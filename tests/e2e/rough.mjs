@@ -11,6 +11,14 @@ const ok = (s) => console.log('ok -', s);
 
 await p.goto(`${B}/join/demo`); await p.getByText('this bar fills').first().waitFor(); await button(/^Skip/).click(); await p.waitForTimeout(500);
 
+await p.goto(B); await button(/^Flowers that remember\. 4$/).waitFor(); await p.getByRole('button', { name: /^Flowers that remember\. Rohan called Maa$/ }).first().click();
+await p.waitForURL(/\/flowers\?at=/); await p.getByText('I made rajma today').first().waitFor(); await button('Older').click(); await p.getByText('Maa left Rohan a voice message').first().waitFor();
+await button('Newer').click(); await p.getByText('I made rajma today').first().waitFor();
+ok('a flower in the garden goes back to the day of the call, with the line that was kept');
+await p.goto(`${B}/about/kinfolk`); await p.getByText('The garden pays you to talk').waitFor(); await p.waitForTimeout(1500);
+assert.ok(await p.evaluate(() => [...document.images].filter((i) => i.src.includes('/shots/')).length >= 8 && [...document.images].every((i) => !i.complete || i.naturalWidth > 0)), 'every picture is there');
+ok('the page about Kinfolk shows its pictures');
+
 for (const u of ['/quest/not-a-uuid', '/live/abc', '/celebrate?r=null', '/celebrate?r=%7Bbad', '/celebrate?r=%7B%22unlocked%22%3A5%7D', '/voice?to=zzz', '/about/zzz', '/nowhere/at/all']) {
   await p.goto(B + u); await p.waitForTimeout(2200); assert.ok((await text()).length > 20, `${u} shows something`);
 }

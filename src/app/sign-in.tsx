@@ -42,7 +42,7 @@ export default function SignIn() {
       <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 1120, alignSelf: 'center', padding: 20, paddingTop: inset.top + (wide ? 20 : 8), paddingBottom: 56 + inset.bottom, gap: wide ? 40 : 28 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 20 }}>
           <Home />
-          <View style={{ flexDirection: 'row', columnGap: 20, flexWrap: 'wrap' }}><TextLink label={t('How it works')} onPress={() => router.push('/about/how')} /><TextLink label={t('Sign in')} onPress={() => { setNew(false); glide(page, form.current - 20); }} /></View>
+          <View style={{ flexDirection: 'row', columnGap: 20, flexWrap: 'wrap' }}><TextLink label={t('How it works')} onPress={() => router.push('/about/kinfolk')} /><TextLink label={t('Sign in')} onPress={() => { setNew(false); glide(page, form.current - 20); }} /></View>
         </View>
         <Columns gap={wide ? 48 : 24} center>
           <View style={{ gap: 14 }}>
@@ -50,7 +50,7 @@ export default function SignIn() {
             <Txt>{t('A small shared world for families who live apart. Everyone talks in their own language, and every call and voice note makes your garden grow.')}</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
               <Btn big icon="sun" label={t('Try the demo')} busy={busy === 'demo'} onPress={demo} style={wide ? null : { flexGrow: 1 }} />
-              <Btn big kind="plain" label={t('See how it works')} onPress={() => router.push('/about/how')} style={wide ? null : { flexGrow: 1 }} />
+              <Btn big kind="plain" label={t('See how it works')} onPress={() => router.push('/about/kinfolk')} style={wide ? null : { flexGrow: 1 }} />
             </View>
             <Txt size="sm" color={theme.c.muted}>{t('No sign-up. Ten languages. Built on {x}.', { x: 'Sarvam AI' })}</Txt>
           </View>

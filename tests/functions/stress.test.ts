@@ -42,7 +42,7 @@ test('every database action refuses nonsense and changes nothing', async () => {
 });
 test('thirty taps at once count once', async () => {
   const { mum, kid, family } = await pair(), q = await quest(mum, kid, family.id), many = (f: () => PromiseLike<any>) => Promise.all(Array.from({ length: 30 }, f));
-  await many(() => kid.c.rpc('accept_quest', { p_quest: q.id })); await many(() => kid.c.rpc('complete_quest', { p_quest: q.id, p_note: null, p_proof: null })); assert.equal(await xp(kid.id), 5);
+  await many(() => kid.c.rpc('accept_quest', { p_quest: q.id })); await many(() => kid.c.rpc('complete_quest', { p_quest: q.id, p_note: null, p_proof: null })); assert.equal(await xp(kid.id), 4);
   await many(() => mum.c.rpc('log_call', { p_family: family.id, p_with: kid.id })); const r = await rel(family.id); assert.equal(await ledger(r.id), r.warmth_score, 'the score is the sum of its events');
   assert.equal((await sql("select count(*)::int n from activity_events where family_id=$1 and type like '%call%'", [family.id]))[0].n, 1);
   const calls = await many(() => mum.c.rpc('start_live_call', { p_family: family.id, p_with: kid.id })); assert.ok(new Set(calls.map((c) => c.data).filter(Boolean)).size <= 1, 'one ringing call');

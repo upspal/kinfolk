@@ -18,11 +18,11 @@ test('full journey: create, notify, accept, tick, complete, reward, history', as
   assert.equal((await ok<any>(mum.c.from('quests').select('*').single())).status, 'in_progress');
 
   const r = await ok<any>(kid.c.rpc('complete_quest', { p_quest: q.id, p_note: 'Got extra coriander' }));
-  assert.deepEqual([r.xp, r.warmth, r.warmth_score], [10, 3, 33]);
-  assert.equal(await xp(kid.id), 10);
+  assert.deepEqual([r.xp, r.warmth, r.warmth_score], [8, 3, 33]);
+  assert.equal(await xp(kid.id), 8);
   for (const p of [mum, kid]) {
     const h = await ok<any[]>(p.c.from('activity_events').select('*').eq('type', 'quest_completed'));
-    assert.deepEqual([h.length, h[0].xp, h[0].warmth], [1, 10, 3]);
+    assert.deepEqual([h.length, h[0].xp, h[0].warmth], [1, 8, 3]);
     assert.equal((await ok<any>(p.c.from('relationships').select('*').single())).warmth_score, 33);
   }
   assert.equal((await ok<any[]>(mum.c.from('notifications').select('*').eq('type', 'quest_done'))).length, 1);
@@ -32,10 +32,10 @@ test('twelve simultaneous completions pay out exactly once', async () => {
   const { mum, kid, family } = await pair();
   const q = await quest(mum, kid, family.id, { p_difficulty: 'hard' });
   const rs = await Promise.all(Array.from({ length: 12 }, () => ok<any>(kid.c.rpc('complete_quest', { p_quest: q.id }))));
-  assert.equal(rs.filter((r) => r.xp === 20).length, 1);
+  assert.equal(rs.filter((r) => r.xp === 12).length, 1);
   assert.equal(rs.filter((r) => r.duplicate).length, 11);
   const r = await rel(family.id);
-  assert.deepEqual([await xp(kid.id), r.warmth_score, await ledger(r.id)], [20, 35, 35]);
+  assert.deepEqual([await xp(kid.id), r.warmth_score, await ledger(r.id)], [12, 35, 35]);
 });
 
 test('confirmation quests pay on approval, once, and can be handed back', async () => {
@@ -48,8 +48,8 @@ test('confirmation quests pay on approval, once, and can be handed back', async 
   await ok(mum.c.rpc('verify_quest', { p_quest: q.id, p_approve: false }));
   await ok(kid.c.rpc('complete_quest', { p_quest: q.id }));
   const v = await Promise.all([1, 2, 3].map(() => ok<any>(mum.c.rpc('verify_quest', { p_quest: q.id }))));
-  assert.equal(v.filter((x) => x.xp === 5).length, 1);
-  assert.equal(await xp(kid.id), 5);
+  assert.equal(v.filter((x) => x.xp === 4).length, 1);
+  assert.equal(await xp(kid.id), 4);
 });
 
 test('unconfirmed quests settle themselves after the waiting time', async () => {
@@ -59,7 +59,7 @@ test('unconfirmed quests settle themselves after the waiting time', async () => 
   await sql("update quests set completed_at = now() - interval '80 hours' where id=$1", [q.id]);
   await mum.c.rpc('refresh_family', { p_family: family.id });
   await mum.c.rpc('refresh_family', { p_family: family.id });
-  assert.equal(await xp(kid.id), 5);
+  assert.equal(await xp(kid.id), 4);
 });
 
 test('only the right person can act, and only in a valid state', async () => {
@@ -84,7 +84,7 @@ test('postponing is always fine; an overdue quest expires but can still be done'
   await sql("update quests set due_date = now() - interval '30 hours' where id=$1", [q.id]);
   await kid.c.rpc('refresh_family', { p_family: family.id });
   assert.equal((await ok<any>(kid.c.from('quests').select('*').single())).status, 'expired');
-  assert.equal((await ok<any>(kid.c.rpc('complete_quest', { p_quest: q.id }))).xp, 5);
+  assert.equal((await ok<any>(kid.c.rpc('complete_quest', { p_quest: q.id }))).xp, 4);
 });
 
 test('daily limits stop farming but never block the quest itself', async () => {
@@ -94,7 +94,7 @@ test('daily limits stop farming but never block the quest itself', async () => {
     const q = await quest(mum, kid, family.id);
     results.push(await ok(kid.c.rpc('complete_quest', { p_quest: q.id })));
   }
-  assert.deepEqual(results.map((r) => r.xp), [5, 5, 5, 5, 5, 5, 0, 0]);
+  assert.deepEqual(results.map((r) => r.xp), [4, 4, 4, 4, 4, 4, 0, 0]);
   assert.equal(results[7].limited, true);
   assert.equal(results[7].status, 'completed');
   const r = await rel(family.id);
@@ -105,7 +105,7 @@ test('daily limits stop farming but never block the quest itself', async () => {
 test('together quests are warmer, but warmth stays below XP', async () => {
   const { mum, kid, family } = await pair();
   const get = async (d: string) => { const q = await quest(mum, kid, family.id, { p_category: 'together', p_difficulty: d }); return [q.xp_reward, q.warmth_reward]; };
-  assert.deepEqual([await get('easy'), await get('medium')], [[5, 4], [10, 5]]);
+  assert.deepEqual([await get('easy'), await get('medium')], [[4, 3], [8, 5]]);
 });
 
 test('a weekly quest comes back with its checklist', async () => {

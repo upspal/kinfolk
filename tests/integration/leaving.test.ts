@@ -11,7 +11,7 @@ test('leaving keeps the family, hands it over and closes the door', async () => 
   await ok(mum.c.rpc('share_memory', { p_family: family.id, p_media: null, p_caption: 'Rain' }));
   await ok(mum.c.rpc('leave_family', { p_family: family.id }));
 
-  assert.equal(await xp(kid.id), 5, 'finished work is rewarded');
+  assert.equal(await xp(kid.id), 4, 'finished work is rewarded');
   const quests = await sql('select id, status from quests where family_id=$1', [family.id]);
   assert.equal(quests.find((q) => q.id === open.id)!.status, 'cancelled');
   assert.equal(quests.filter((q) => ['pending', 'accepted'].includes(q.status)).length, 0, 'the weekly repeat stops too');
