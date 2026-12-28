@@ -184,7 +184,7 @@ export default function Home() {
       {touring ? <View style={{ height: comfort ? 380 : 250 }} /> : null}
       <View style={{ position: 'absolute', zIndex: spot === 'cat' ? 2 : 0, top: inset.top + 8, left: 12, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ opacity: spot === 'cat' ? 0.45 : 1, backgroundColor: t.c.glass, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1, borderRadius: t.radius / 2 }}><Txt role="header" display size="md" lines={1}>{f.family.name}</Txt></View>
-        <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius, flexDirection: 'row' }}><Spot on={spot === 'cat'}><CatBtn /></Spot><LookBtn /><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
+        <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius, flexDirection: 'row' }}><Spot on={spot === 'cat'}><CatBtn /></Spot><LookBtn /><IconBtn big icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
       </View>
       <Dim on={touring} />
     </Screen>

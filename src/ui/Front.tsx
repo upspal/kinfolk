@@ -28,5 +28,5 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
 export const Rule = () => { const t = useTheme(); return <View style={{ height: t.border, backgroundColor: t.c.line }} />; };
 export function Home() {
   const { session } = useMe();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Pressable accessibilityRole="link" accessibilityLabel="Kinfolk" onPress={() => router.replace(session ? '/' : '/sign-in')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}><Icon name="heart" size={28} accent="#F0507F" /><Txt display size="xl">Kinfolk</Txt></Pressable><LookBtn /></View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Pressable accessibilityRole="link" accessibilityLabel="Kinfolk" onPress={() => router.replace(session ? '/' : '/sign-in')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}><Icon name="heart" size={28} accent="#F0507F" /><Txt display size="xl">Kinfolk</Txt></Pressable><LookBtn size={33} /></View>;
 }

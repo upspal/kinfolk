@@ -61,12 +61,13 @@ export function Btn({ label, icon, onPress, kind = 'primary', busy, disabled, bi
   );
 }
 
-export function IconBtn({ icon, label, onPress, badge }: { icon: string; label: string; onPress: () => void; badge?: number }) {
+/** `big`: drawn with the same size of pixel as the cat it stands beside. */
+export function IconBtn({ icon, label, onPress, badge, big }: { icon: string; label: string; onPress: () => void; badge?: number; big?: boolean | number }) {
   const t = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge}` : label} onPress={onPress} hitSlop={6} style={{ minWidth: t.touch, minHeight: t.touch, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} />
-      {badge ? <View style={{ position: 'absolute', top: 3, right: 1, backgroundColor: t.c.hibiscus, minWidth: 20, paddingHorizontal: 4, borderRadius: t.radius ? 12 : 0 }}><Txt size="xs" bold center color="#FFF" style={{ lineHeight: 20 }}>{badge > 9 ? '9+' : badge}</Txt></View> : null}
+      <Icon name={icon} size={typeof big === 'number' ? big : big ? 11 * catScale(t) : undefined} />
+      {badge ? <View style={{ position: 'absolute', top: big ? -3 : 3, right: big ? -3 : 1, backgroundColor: t.c.hibiscus, minWidth: 20, paddingHorizontal: 4, borderRadius: t.radius ? 12 : 0 }}><Txt size="xs" bold center color="#FFF" style={{ lineHeight: 20 }}>{badge > 9 ? '9+' : badge}</Txt></View> : null}
     </Pressable>
   );
 }
@@ -142,16 +143,18 @@ export function Letters({ lang }: { lang: Lang }) {
   </View>;
 }
 
+/** Screen pixels to one drawn pixel, for the cat and the buttons beside her. */
+const catScale = (t: Theme) => (t.mode === 'comfort' ? 4 : 3);
 /** Always in the same corner: tap the cat and say what you need. */
 export function CatBtn() {
   const t = useTheme(), { t: tr } = useT(), call = useCallCat();
-  return call ? <Pressable accessibilityRole="button" accessibilityLabel={tr('Ask the cat for help')} onPress={call} hitSlop={4} style={{ minWidth: t.touch, minHeight: t.touch, alignItems: 'center', justifyContent: 'center' }}><Thing name="cat" scale={t.mode === 'comfort' ? 5 : 4} /></Pressable> : null;
+  return call ? <Pressable accessibilityRole="button" accessibilityLabel={tr('Ask the cat for help')} onPress={call} hitSlop={4} style={{ minWidth: t.touch, minHeight: t.touch, alignItems: 'center', justifyContent: 'center' }}><Thing name="cat" scale={catScale(t)} /></Pressable> : null;
 }
 
 /** A moon by day and a sun by night: one tap changes the look. */
-export function LookBtn() {
+export function LookBtn({ size = true }: { size?: true | number }) {
   const { dark } = useTheme(), { setLook } = useLook(), { t: tr } = useT();
-  return <IconBtn icon={dark ? 'sun' : 'moon'} label={tr('Light or dark')} onPress={() => setLook(dark ? 'light' : 'dark')} />;
+  return <IconBtn big={size} icon={dark ? 'sun' : 'moon'} label={tr('Light or dark')} onPress={() => setLook(dark ? 'light' : 'dark')} />;
 }
 
 /** Back to where they came from, or home when the page was opened directly from a link. */
