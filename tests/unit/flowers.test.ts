@@ -13,6 +13,8 @@ test('every talk is one flower, newest first, and an unheard note is a bud only 
   assert.deepEqual(f.map((x) => x.id), ['y', 'v1', 'c1']);
   assert.deepEqual([f[1].bud, f[1].art, f[1].by, f[1].to], [true, 'bud', 'Maa', 'Rohan']);
   assert.equal(flowersOf(talks, [note('v1', 5, null)], 'm', name)[1].bud, false);
+  // Somebody else's call is only an event; the ones the reader was on are theirs.
+  assert.deepEqual([f[0].ours, f[2].ours, flowersOf(talks, [], 'm', name)[2].ours, flowersOf(talks, [], 'isha', name)[2].ours], [false, true, true, false]);
 });
 test('a kept line goes to the call it came from, and an ordinary note to none', () => {
   const lines = (m: Parameters<typeof flowersOf>[4]) => Object.fromEntries(flowersOf([call('a', 1), call('b', 3)], [], 'r', name, m).map((x) => [x.id, x.lines.map((l) => `${l.who}|${l.text}`)]));

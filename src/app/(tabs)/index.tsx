@@ -17,7 +17,7 @@ import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, LookBtn, Panel, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
 import { ActivityRow, QuestCard, VoiceRow } from '@/ui/bits';
-import { Spot } from '@/ui/Spot';
+import { Spot, Wave } from '@/ui/Spot';
 import { Dim, Tour } from '@/ui/Tour';
 import { Avatar, Icon, Thing } from '@/world/Pixel';
 import { warmthWord } from '@/world/scene';
@@ -65,17 +65,17 @@ function WarmthStrip({ rel }: { rel: Relationship }) {
 }
 
 /** Everyone else in the garden. Choosing one shows the warmth you share with them, and makes the big buttons theirs. */
-function People() {
+function People({ wave }: { wave: boolean }) {
   const t = useTheme(), { t: tr, say } = useT(), { others, partner, withMe, choose } = useFamily(), comfort = t.mode === 'comfort';
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={tr('Family')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-      {others.map((o) => { const on = o.id === partner?.id, warmth = withMe(o.id)?.warmth_score ?? 0; return (
-        <Pressable key={o.id} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.display_name}. ${tr('Warmth')} ${warmth}. ${say(warmthWord(warmth)[0])}`} onPress={() => choose(o.id)} style={{ flexGrow: 1, flexBasis: '28%' }}>
+      {others.map((o, i) => { const on = o.id === partner?.id, warmth = withMe(o.id)?.warmth_score ?? 0; return (
+        <Wave key={o.id} on={wave} i={i} of={others.length} style={{ flexGrow: 1, flexBasis: '28%' }}><Pressable accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.display_name}. ${tr('Warmth')} ${warmth}. ${say(warmthWord(warmth)[0])}`} onPress={() => choose(o.id)}>
           <Panel pad={false} fill={on ? t.c.soft : t.c.card} edge={on ? t.c.ink : t.c.idle}><View style={{ alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 8 }}>
             <Avatar avatar={o.avatar_key} accessory={o.accessory_key} scale={comfort ? 3 : 2} /><Txt bold size="sm" lines={1}>{o.display_name}</Txt>
             <View style={{ alignSelf: 'stretch' }}><Bar value={warmth} max={100} color="#F0507F" height={10} /></View>
           </View></Panel>
-        </Pressable>); })}
+        </Pressable></Wave>); })}
     </View>
   );
 }
@@ -109,23 +109,28 @@ export default function Home() {
   const ritual = (rituals.data ?? []).find((r) => !r.answers.some((a) => a.user_id === me?.id));
   const unread = (notices.data ?? []).filter((n) => !n.is_read).length;
   // The cat shows only what is really on this screen.
-  const loaded = Boolean(quests.data && voices.data), stops = STOPS.flatMap((s, i) => (s.to === 'quest' && !mine.some((q) => q.assigned_to === me?.id)) || (s.to === 'voice' && !fresh.length) ? [] : [i]);
+  const loaded = Boolean(quests.data && voices.data), stops = STOPS.flatMap((s, i) => (s.to === 'quest' && !mine.some((q) => q.assigned_to === me?.id)) || (s.to === 'voice' && !fresh.length) || (s.to === 'people' && f.others.length < 2) ? [] : [i]);
   const touring = guest && step !== undefined && loaded, now = Math.min(step ?? 0, stops.length - 1), spot = touring ? STOPS[stops[now]].to : undefined;
-  const endNow = () => { setStep(undefined); endTour(family!); }, onward = () => (now + 1 < stops.length ? setStep(now + 1) : endNow());
+  const endNow = () => { setStep(undefined); endTour(family!); }, onward = () => {
+    if (spot === 'people' && f.closest) f.choose(f.closest.id); // trying a face is only a look: the rest is told about the same person
+    if (now + 1 < stops.length) setStep(now + 1); else endNow();
+  };
   // Bring what she is talking about clear of her.
   const scroller = useRef<ScrollViewInstance>(null), row = useRef(0), spots = useRef<Record<string, number>>({});
   const place = (id: string) => (e: LayoutChangeEvent) => { spots.current[id] = e.nativeEvent.layout.y; };
   useEffect(() => {
     if (!touring || !spot) return;
     const inRow = spot === '/quest/new' || spot === '/memories?add=1', y = spot === 'cat' || spot === 'warmth' ? 0 : inRow ? row.current + (spots.current[spot] ?? 0) : spots.current[spot] ?? 0;
-    return glide(scroller, Math.max(0, y - (spot === 'quest' ? 60 : spot === 'voice' ? 40 : 150)));
+    return glide(scroller, Math.max(0, y - (spot === 'people' ? 90 : spot === 'quest' ? 60 : spot === 'voice' ? 40 : 150)));
   }, [touring, spot]);
   if (f.isError && !f.family) return <Screen><Failed retry={f.refetch} /></Screen>;
   if (!f.family) return <Loading />;
   const theirs = partner && partner.preferred_language !== me.preferred_language ? tr('You speak {a}. {name} hears {b}.', { a: languageName(me.preferred_language, lang, latin), b: languageName(partner.preferred_language, lang, latin), name }) : null;
+  // With more than one person to choose from, the buttons say whose they are.
+  const whose = f.others.length > 1 ? tr('For {name}', { name }) : undefined;
   const actions = [
-    { icon: 'mic', label: tr('Voice note'), to: '/voice?auto=1', tint: t.c.pink }, { icon: 'scroll', label: tr('New quest'), to: '/quest/new', tint: t.c.apricot },
-    { icon: 'camera', label: tr(comfort ? 'Share a memory' : 'Memory'), to: '/memories?add=1', tint: t.c.blue },
+    { icon: 'mic', label: tr('Voice note'), whose, to: '/voice?auto=1', tint: t.c.pink }, { icon: 'scroll', label: tr('New quest'), whose, to: '/quest/new', tint: t.c.apricot },
+    { icon: 'camera', label: tr(comfort ? 'Share a memory' : 'Memory'), whose: whose && tr('For everyone'), to: '/memories?add=1', tint: t.c.blue },
   ];
   const open = (to: string) => { if (to === spot) onward(); router.push(to as never); };
   const inRow = actions.some((a) => a.to === spot);
@@ -141,10 +146,10 @@ export default function Home() {
     <View onLayout={(e) => { row.current = e.nativeEvent.layout.y; }} style={{ zIndex: inRow ? 2 : 0, flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
       {actions.map((a) => (
         <Spot key={a.to} on={a.to === spot} dim={inRow && a.to !== spot} place={place(a.to)} style={comfort ? null : { flex: 1 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={a.label} onPress={() => open(a.to)} style={({ pressed }) => ({ flexGrow: 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
+          <Pressable accessibilityRole="button" accessibilityLabel={a.label} accessibilityHint={a.whose} onPress={() => open(a.to)} style={({ pressed }) => ({ flexGrow: 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
             <Panel pad={false} fill={a.tint} style={{ flexGrow: 1 }}>
               <View style={comfort ? { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 76, paddingHorizontal: 20 } : { alignItems: 'center', paddingVertical: 11, gap: 5 }}>
-                <Icon name={a.icon} size={comfort ? 44 : 33} accent={t.c.paper} /><Txt bold size={comfort ? 'lg' : 'sm'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
+                <Icon name={a.icon} size={comfort ? 44 : 33} accent={t.c.paper} /><View style={comfort ? { flex: 1 } : null}><Txt bold size={comfort ? 'lg' : 'sm'} center={!comfort} lines={2}>{a.label}</Txt>{a.whose ? <Txt size="xs" center={!comfort} color={t.c.muted} lines={1}>{a.whose}</Txt> : null}</View>
               </View>
             </Panel>
           </Pressable>
@@ -168,7 +173,7 @@ export default function Home() {
           flowers={flowers.data?.map((x) => ({ ...x, label: `${tr('Flowers that remember')}. ${tr(x.kind === 'call' ? '{name} called {x}' : '{name} left {x} a voice message', { name: x.by, x: x.to })}` }))} />
       </View>
       {f.family.is_demo ? <DemoBar /> : null}
-      {rel ? <Spot on={spot === 'warmth'}>{f.others.length > 1 ? <People /> : null}<WarmthStrip rel={rel} /></Spot> : <Invite code={f.family.invite_code} />}
+      {rel ? <>{f.others.length > 1 ? <Spot calm on={spot === 'people'} place={place('people')}><People wave={spot === 'people'} /></Spot> : null}<Spot calm={spot === 'people'} on={spot === 'warmth' || spot === 'people'}><WarmthStrip rel={rel} /></Spot></> : <Invite code={f.family.invite_code} />}
       {quick}{waiting}
       {flowers.data?.length ? <FlowerRow n={flowers.data.length} art={flowers.data[0].art} open={() => seeFlower()} /> : null}
       {partner && ritual && !mine.length && !fresh.length ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
@@ -197,7 +202,7 @@ function EasyQuest({ q }: { q: Quest }) {
         <Btn style={{ flex: 1.4 }} icon="check" busy={busy === 'go'} label={t(isNew ? 'I will do it' : 'Mark as done')} onPress={() => run('go', async () => {
           if (isNew) { await api.accept(q.id); await qc.invalidateQueries({ queryKey: ['quests'] }); return; }
           const r = await api.complete(q.id); qc.invalidateQueries();
-          router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title: q.title, icon: 'scroll', who: nameOf(q.created_by) } });
+          router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title: q.title, quest: q.id, icon: 'scroll', who: nameOf(q.created_by) } });
         })} />
       </View>
     </View>

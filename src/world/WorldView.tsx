@@ -70,7 +70,10 @@ export function WorldView({ width, warmth, people, items, crop = 0, still = fals
   const key = items.slice().sort().join();
   const art = useMemo(() => paintScene({ warmth, part, season, items: key.split(',') }), [warmth, part, season, key]);
   const [hearts, setHearts] = useState<Record<string, number>>({});
-  const feet = 98, crowd = Math.min(people.length, 6), beds = crowd > 3 ? BEDS.slice(1) : BEDS; // a fourth person stands on the first bed
+  const feet = 98, crowd = Math.min(people.length, 6), many = crowd > 2;
+  // From three people on, the outer two stand where the pets and two of the beds were.
+  const spot = (k: string) => (many && k === 'cat' ? 12 : many && k === 'dog' ? 105 : SPOTS[k][0]);
+  const beds = many ? BEDS.filter(([x]) => x !== 84 && x !== 12 && !(x === 107 && items.includes('dog'))) : BEDS;
   return (
     <View style={{ width, height: height - crop * px, overflow: 'hidden' }} accessible={false}>
       <View style={{ marginTop: -crop * px }}>
@@ -78,7 +81,7 @@ export function WorldView({ width, warmth, people, items, crop = 0, still = fals
         {!reduced && part !== 'night' && <><Cloud top={9} px={px} width={width} seconds={95} start={0.25} /><Cloud top={21} px={px} width={width} seconds={130} start={0.62} /></>}
         {['parrot', 'cat', 'dog'].filter((k) => items.includes(k)).map((k, i) => {
           const a = thingArt(k)!;
-          return <View key={k} style={{ position: 'absolute', left: SPOTS[k][0] * px, top: (SPOTS[k][1] - (k === 'parrot' ? 0 : 0)) * px, width: a.w * px }}><Bob px={px} delay={400 + i * 350} still={reduced}><Thing name={k} scale={px} /></Bob></View>;
+          return <View key={k} style={{ position: 'absolute', left: spot(k) * px, top: SPOTS[k][1] * px, width: a.w * px }}><Bob px={px} delay={400 + i * 350} still={reduced}><Thing name={k} scale={px} /></Bob></View>;
         })}
         {flowers.slice(0, beds.length).map((f, i) => (
           <Pressable key={f.id} onPress={() => onFlower?.(f.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={f.label} style={({ pressed }) => ({ position: 'absolute', left: (beds[i][0] - 1) * px, top: (beds[i][1] - 1) * px, transform: [{ translateY: pressed ? px : 0 }] })}>

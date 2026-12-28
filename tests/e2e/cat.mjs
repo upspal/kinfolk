@@ -18,11 +18,18 @@ try {
   // Moving on in the middle of a line speaks the next one, and only that one.
   const following = p.waitForResponse((r) => r.url().includes('/tour/en-1.mp3')); await btn('Next').click(); assert.ok((await following).ok()); await p.waitForTimeout(500);
   assert.deepEqual(await p.evaluate(() => window.sounds.filter((a) => !a.paused).map((a) => a.src.split('/').pop().split('?')[0])), ['en-1.mp3']); await btn('Stop').click();
+  // The faces hop one after another. Trying Papa changes the bar and the buttons, and moving on brings Maa back.
+  await see('Tap a face to switch'); const faces = ['Maa', 'Papa', 'Isha'].map((n) => p.getByRole('radio', { name: new RegExp(`^${n}`) })), high = [0, 0, 0], rest = [1e9, 1e9, 1e9], peak = [0, 0, 0]; await p.waitForTimeout(700);
+  const began = Date.now();
+  for (let i = 0; i < 60; i++) { const y = await p.evaluate(() => [...document.querySelectorAll('[role=radio]')].map((e) => e.getBoundingClientRect().top)); y.forEach((v, k) => { if (v < rest[k]) { rest[k] = v; peak[k] = Date.now() - began; } high[k] = Math.max(high[k], v); }); await p.waitForTimeout(16); }
+  assert.ok(high.every((h, k) => h - rest[k] > 6), 'each face hops'); assert.equal(new Set(peak).size, 3, 'and not together'); await shot('people');
+  await faces[1].click(); await btn('Talk to Papa').waitFor(); assert.equal(await p.getByText('For Papa', { exact: true }).count(), 2); await see('For everyone'); await shot('papa');
+  await btn('Next').click(); await btn('Talk to Maa').waitFor(); assert.equal(await p.getByText('For Maa', { exact: true }).count(), 2);
   await see('Powered by Sarvam Saaras, Translate, Voice Cloning');
   const top = () => btn('Talk to Maa').evaluate((e) => e.getBoundingClientRect().top), tops = new Set(); await p.waitForTimeout(900); for (let i = 0; i < 12; i++) { tops.add(Math.round(await top())); await p.waitForTimeout(90); }
   assert.ok(tops.size > 2, 'the button she points at bounces'); await shot('call');
   await btn('Talk to Maa').click(); await btn('Talk in your own languages').waitFor(); await btn('Go back').click(); // the real button counts too
-  await see('it becomes a quest'); await p.waitForTimeout(900); await shot('quest'); await btn('Next').click(); await see('any language'); await btn('Next').click();
+  await see('it becomes a quest for Maa.'); await p.waitForTimeout(900); await shot('quest'); await btn('Next').click(); await see('any language'); await btn('Next').click();
   await see('you earn XP'); await p.waitForTimeout(1000); await shot('waiting'); await btn('Next').click(); await see('hear it in your own language'); await p.waitForTimeout(1000); await shot('note');
   await btn('Next').click(); await p.waitForTimeout(1200); await shot('last');
   await btn('Start exploring').click(); await see('You are Rohan'); await p.waitForTimeout(500); const still = await top(); await p.waitForTimeout(300); assert.equal(await top(), still); await p.reload(); await see('You are Rohan'); await p.waitForTimeout(600);

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, AppError, signedUrl } from './api';
 
 /** A recording made once and shipped with the app (public/tour). Raise the number after recording again, or browsers keep playing yesterday's. */
-export const recording = (name: string) => `/tour/${name}.mp3?v=3`;
+export const recording = (name: string) => `/tour/${name}.mp3?v=4`;
 
 export const MAX_SECONDS = 30; // Saaras accepts up to 30 seconds per request
 

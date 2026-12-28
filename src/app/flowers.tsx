@@ -26,8 +26,7 @@ export default function Flowers() {
               <Txt role="header" display size="xl" center>{day(f.at, true)}</Txt>
               <Txt center bold>{tr(f.kind === 'call' ? '{name} called {x}' : '{name} left {x} a voice message', { name: f.by, x: f.to })}</Txt>
               {f.bud ? <Txt center size="sm">{tr('This bud opens when you listen.')}</Txt> : null}
-              {f.kind === 'voice' && !f.voice ? <Txt center size="sm" color={t.c.muted}>{tr('This note is just between {name} and {x}.', { name: f.by, x: f.to })}</Txt> : null}
-              {f.kind === 'call' && !f.lines.length ? <Txt center size="sm" color={t.c.muted}>{tr('No words were kept from this call, only that you talked.')}</Txt> : null}
+              {f.kind === 'call' && f.ours && !f.lines.length ? <Txt center size="sm" color={t.c.muted}>{tr('No words were kept from this call, only that you talked.')}</Txt> : null}
             </View>
           </Panel>
           {f.voice ? <VoiceRow ahead key={f.id} v={f.voice} /> : null}

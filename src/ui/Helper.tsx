@@ -54,7 +54,7 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
     return them.preferred_language === me.preferred_language && them.phone ? '/call' : `/live/${await api.startCall(family!.id, them.id)}`;
   };
   // Rewards get their own screen, unless there is more to do.
-  const party = (r: unknown, title: string, icon: string) => { if (steps.length === 1) { close(); router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title, icon } }); } };
+  const party = (r: unknown, title: string, icon: string, quest?: string) => { if (steps.length === 1) { close(); router.push({ pathname: '/celebrate', params: { r: JSON.stringify(r), title, icon, ...(quest ? { quest } : null) } }); } };
   // What each step is called, and what it does. The words on screen come from here, whatever the cat said.
   const known: Record<string, (s: CatStep) => [string, string, (() => unknown)?] | undefined> = {
     call: (s) => who(s) && ['phone', tr('Call {name}', { name: who(s)!.display_name })],
@@ -62,7 +62,7 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
     ask_favour: (s) => ['scroll', `${tr('New quest')}: ${s.text}`], find_memory: (s) => ['book', `${tr('Find a memory')}: ${s.text}`], open: (s) => ['home', tr(SCREENS[s.screen!]?.[1] ?? 'Home')],
     save_memory: (s) => ['book', `${tr('Add to the wall')}: ${s.text}`, async () => party(await api.shareMemory(family!.id, null, s.text!), s.text!, 'book')],
     accept_quest: (s) => quest(s) && ['check', `${tr('I will do it')}: ${quest(s)!.title}`, () => api.accept(s.quest!)],
-    finish_quest: (s) => quest(s) && ['check', `${tr('Mark as done')}: ${quest(s)!.title}`, async () => party(await api.complete(s.quest!), quest(s)!.title, 'scroll')],
+    finish_quest: (s) => quest(s) && ['check', `${tr('Mark as done')}: ${quest(s)!.title}`, async () => party(await api.complete(s.quest!), quest(s)!.title, 'scroll', s.quest!)],
     bigger_text: () => ['check', tr('Comfort Mode'), () => change({ interface_mode: 'comfort' })], playful_look: () => ['check', tr('Playful Mode'), () => change({ interface_mode: 'playful' })],
     dark: () => ['moon', tr('Dark'), () => setLook('dark')], light: () => ['sun', tr('Light'), () => setLook('light')],
     english_letters: () => ['check', 'Namaste (ABC)', () => setEnglishLetters(true)], own_letters: () => ['check', LANGUAGES.find((l) => l.value === me.preferred_language)!.hello, () => setEnglishLetters(false)],

@@ -26,23 +26,23 @@ export const questState = (q: Quest): string =>
     : { pending: 'New', accepted: 'Accepted', in_progress: 'In progress', completed: 'Finished', verified: 'Confirmed', cancelled: 'Cancelled', expired: 'Still welcome' }[q.status];
 export const isOpen = (q: Quest) => ['pending', 'accepted', 'in_progress', 'expired'].includes(q.status) || (q.status === 'completed' && q.requires_confirmation);
 
-export function celebrate(r: Reward, title: string, extra: { icon?: string; who?: string } = {}) {
+export function celebrate(r: Reward, title: string, extra: { icon?: string; who?: string; quest?: string } = {}) {
   router.replace({ pathname: '/celebrate', params: { r: JSON.stringify(r), title, ...extra } });
 }
 
 // The demo's own quest, so opening a demo does not cost a translation.
 const KNOWN: Record<string, string> = { 'कल शाम मेरी दवाइयाँ ले आना': 'Bring my medicines tomorrow evening', 'फ़ोन पर वीडियो कॉल करना सिखा देना': 'Teach me to make a video call' };
-/** An open quest written in another language, in the reader's own. Translated once per phone, then remembered. */
-function useOwnWords(q: Quest, on: boolean) {
-  const { lang } = useT(), { members } = useFamily(), writer = members.find((m) => m.id === q.created_by)?.preferred_language;
+/** A quest written in another language, in the reader's own. Translated once per phone, then remembered. */
+export function useOwnWords(q: Quest | undefined, on: boolean) {
+  const { lang } = useT(), { members } = useFamily(), writer = members.find((m) => m.id === q?.created_by)?.preferred_language;
   // The letters give the language away; Hindi and Marathi share theirs, so there the writer decides.
-  const seen = speechLocale(q.title, 'en-IN').slice(0, 2), from = seen === 'hi' && writer === 'mr' ? 'mr' : seen, known = lang === 'en' ? KNOWN[q.title] : undefined, key = `kinfolk.words.${q.id}.${lang}.${q.title}`;
+  const seen = speechLocale(q?.title ?? '', 'en-IN').slice(0, 2), from = seen === 'hi' && writer === 'mr' ? 'mr' : seen, known = lang === 'en' && q ? KNOWN[q.title] : undefined, key = `kinfolk.words.${q?.id}.${lang}.${q?.title}`;
   const { data } = useQuery({
-    queryKey: ['words', q.id, lang, q.title], enabled: on && !known && from !== lang, staleTime: Infinity, retry: false,
+    queryKey: ['words', q?.id, lang, q?.title], enabled: on && Boolean(q) && !known && from !== lang, staleTime: Infinity, retry: false,
     queryFn: async () => {
       const had = await AsyncStorage.getItem(key).catch(() => null);
       if (had) return had;
-      const { text } = await api.translate('quest', q.id, true);
+      const { text } = await api.translate('quest', q!.id, true);
       AsyncStorage.setItem(key, text).catch(() => {});
       return text;
     },

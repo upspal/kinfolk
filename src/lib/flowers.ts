@@ -1,7 +1,8 @@
 import type { Activity, Memory, VoiceMessage } from './types';
 
 /** One talk, remembered as a flower. Nothing extra is stored: it is read from the calls, voice notes and kept lines the family already has. */
-export type Flower = { id: string; kind: 'call' | 'voice'; at: string; by: string; to: string; voice?: VoiceMessage; bud: boolean; lines: Kept[]; art: string };
+/** `ours`: the reader was part of it. The rest of the family's talks only show that they happened. */
+export type Flower = { id: string; kind: 'call' | 'voice'; at: string; by: string; to: string; voice?: VoiceMessage; bud: boolean; ours: boolean; lines: Kept[]; art: string };
 
 /** A line somebody kept from a call. `other` is the same line in the other person's language, if there were two. */
 export type Kept = { who: string; text: string; other?: string };
@@ -24,11 +25,11 @@ export function flowersOf(talks: Activity[], voices: VoiceMessage[], me: string,
   return [
     ...calls.map((a, i): Flower => {
       const from = Date.parse(a.created_at), next = i ? Date.parse(calls[i - 1].created_at) : Infinity;
-      return { id: a.id, kind: 'call', at: a.created_at, by: nameOf(a.actor_id), to: a.detail, bud: false, art: `call-${colour(a.id)}`, lines: kept.filter((k) => k.at >= from && k.at < Math.min(next, from + 3 * HOUR)).reverse().map(({ at: _, ...line }) => line) };
+      return { id: a.id, kind: 'call', at: a.created_at, by: nameOf(a.actor_id), to: a.detail, bud: false, ours: a.actor_id === me || a.detail === nameOf(me), art: `call-${colour(a.id)}`, lines: kept.filter((k) => k.at >= from && k.at < Math.min(next, from + 3 * HOUR)).reverse().map(({ at: _, ...line }) => line) };
     }),
-    ...voices.map((v): Flower => { const bud = v.receiver_id === me && !v.heard_at; return { id: v.id, kind: 'voice', at: v.created_at, by: nameOf(v.sender_id), to: nameOf(v.receiver_id), voice: v, bud, lines: [], art: bud ? 'bud' : `voice-${colour(v.id)}` }; }),
+    ...voices.map((v): Flower => { const bud = v.receiver_id === me && !v.heard_at; return { id: v.id, kind: 'voice', at: v.created_at, by: nameOf(v.sender_id), to: nameOf(v.receiver_id), voice: v, bud, ours: true, lines: [], art: bud ? 'bud' : `voice-${colour(v.id)}` }; }),
     // Notes between two other people, or older than the list of recordings: only that they happened.
-    ...talks.filter((a) => a.type === 'voice_message' && !(a.reference_id && known.has(a.reference_id))).map((a): Flower => ({ id: a.id, kind: 'voice', at: a.created_at, by: nameOf(a.actor_id), to: a.detail, bud: false, lines: [], art: `voice-${colour(a.id)}` })),
+    ...talks.filter((a) => a.type === 'voice_message' && !(a.reference_id && known.has(a.reference_id))).map((a): Flower => ({ id: a.id, kind: 'voice', at: a.created_at, by: nameOf(a.actor_id), to: a.detail, bud: false, ours: false, lines: [], art: `voice-${colour(a.id)}` })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 

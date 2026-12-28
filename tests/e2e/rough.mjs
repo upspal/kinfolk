@@ -23,6 +23,8 @@ for (let i = 0; i < 8; i++) {
 }
 assert.deepEqual(played.sort(), ['isha-en', 'maa-sweater-hi', 'papa-hi']);
 ok('a flower in the garden goes back to the day of the call, with the line that was kept, and every voice note plays');
+await p.goto(`${B}/flowers`); await p.getByRole('button', { name: /Isha called Maa/ }).click(); await p.getByText('Isha called Maa').waitFor(); assert.equal(await p.getByText('No words were kept').count(), 0, 'nothing to say about somebody else\'s call');
+await p.goto(`${B}/together`); await p.getByText('Waiting for Maa, Papa, Isha, no rush').first().waitFor();
 await p.goto(`${B}/memories`); await p.getByText('Kept from a call').first().waitFor(); await p.getByText('सबसे आख़िर में एक चम्मच घी').first().waitFor();
 await p.goto(B); await p.getByRole('radio', { name: /^Papa\. Warmth 47/ }).click(); await button('Talk to Papa').click(); await p.getByText('only Rohan and Maa can pick up').waitFor();
 await p.goto(`${B}/warmth`); await p.getByText('47', { exact: true }).waitFor(); await p.goto(B); await p.getByRole('radio', { name: /^Maa/ }).click(); await button('Talk to Maa').waitFor();
@@ -53,5 +55,9 @@ await x.setOffline(false); await p.goto(`${B}/quest/new?say=bring%20curd`); awai
 await button('Send quest').click(); await p.getByText(/You seem to be offline/).first().waitFor(); assert.equal(await p.getByLabel('Quest title').inputValue(), 'bring curd', 'the words are kept');
 await x.setOffline(false); await button('Send quest').click(); await p.waitForURL(`${B}/`);
 ok('without a connection every tab opens, nothing typed is lost, and it can be sent when the line is back');
+
+await p.goto(`${B}/quests`); await button(/वीडियो कॉल/).click(); await p.getByText('Teach me to make a video call').last().waitFor(); await button('I will do it').click(); await button('Mark as done').click(); await button('Finish quest').click(); await p.waitForURL(/celebrate/);
+await p.getByText('Teach me to make a video call').last().waitFor(); await p.getByText('फ़ोन पर वीडियो कॉल करना सिखा देना').last().waitFor(); await p.goto(B);
+ok('a finished favour is named in both languages');
 
 assert.deepEqual(errors, []); ok('no page errors were raised'); await browser.close(); process.exit(0);

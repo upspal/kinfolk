@@ -98,14 +98,14 @@ export function useFamily() {
   const mine = d?.relationships.filter((r) => r.user_a === me?.id || r.user_b === me?.id) ?? [];
   // The person this phone last chose. Until then, the one with the most warmth.
   const withMe = (id: string) => mine.find((r) => r.user_a === id || r.user_b === id);
-  const partner = others.find((o) => o.id === near) ?? others.slice().sort((a, b) => (withMe(b.id)?.warmth_score ?? 0) - (withMe(a.id)?.warmth_score ?? 0))[0], rel = partner && withMe(partner.id);
+  const closest = others.slice().sort((a, b) => (withMe(b.id)?.warmth_score ?? 0) - (withMe(a.id)?.warmth_score ?? 0))[0], partner = others.find((o) => o.id === near) ?? closest, rel = partner && withMe(partner.id);
   // One garden, the same for everyone: how warm things are between each person and whoever they are closest to.
   const best = d?.members.map((m) => Math.max(0, ...d.relationships.filter((r) => r.user_a === m.id || r.user_b === m.id).map((r) => r.warmth_score))) ?? [];
   const garden = others.length ? Math.round(best.reduce((a, b) => a + b, 0) / best.length) : 30, peak = Math.max(0, ...(d?.relationships.map((r) => r.peak_warmth) ?? []));
   // In the demo only the first two people can be played.
   const sample = (id?: string) => Boolean(d?.family.is_demo && d.members.findIndex((m) => m.id === id) > 1);
   return {
-    ...q, id, me, family: d?.family, members: d?.members ?? [], others, partner, rel, withMe, garden, peak, sample, choose: setNear, relationships: mine, isOwner: d?.owner === me?.id,
+    ...q, id, me, family: d?.family, members: d?.members ?? [], others, partner, closest, rel, withMe, garden, peak, sample, choose: setNear, relationships: mine, isOwner: d?.owner === me?.id,
     progress: d?.progress.find((p) => p.user_id === me?.id), nameOf: (u: string) => d?.members.find((m) => m.id === u)?.display_name ?? t('Someone'),
   };
 }

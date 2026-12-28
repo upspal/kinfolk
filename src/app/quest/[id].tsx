@@ -10,7 +10,7 @@ import { useFamily, useQuests } from '@/lib/session';
 import type { Objective, Quest } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Bar, Btn, Chip, Empty, Field, Load, Panel, Screen, Sheet, Txt, useAction, useToast, leave } from '@/ui';
-import { CATEGORY, celebrate, DIFFICULTY, Photo, pickPhoto, questState } from '@/ui/bits';
+import { CATEGORY, celebrate, DIFFICULTY, Photo, pickPhoto, questState, useOwnWords } from '@/ui/bits';
 import { Avatar, Icon } from '@/world/Pixel';
 
 export default function QuestScreen() {
@@ -23,6 +23,7 @@ function Detail({ q }: { q: Quest }) {
   const { busy, run } = useAction(), sound = useSound(`quest-${q.id}`), c = CATEGORY[q.category];
   const [sheet, setSheet] = useState<'later' | 'done' | null>(null), [note, setNote] = useState(''), [photo, setPhoto] = useState<string | null>(null), [translated, setTranslated] = useState('');
   const mine = q.assigned_to === me.id, by = members.find((m) => m.id === q.created_by), steps = q.quest_objectives.slice().sort((a, b) => a.position - b.position);
+  const own = useOwnWords(q, mine);
   const active = ['pending', 'accepted', 'in_progress', 'expired'].includes(q.status), confirm = q.status === 'completed' && q.requires_confirmation;
   const refresh = () => qc.invalidateQueries({ queryKey: ['quests'] });
   const done = Array.isArray(q.quest_completions) ? q.quest_completions[0] : q.quest_completions;
@@ -35,7 +36,7 @@ function Detail({ q }: { q: Quest }) {
     const proof = photo ? await upload(photo, family!.id, me.id, 'jpg') : null;
     const r = await api.complete(q.id, note, proof);
     setSheet(null); qc.invalidateQueries();
-    celebrate(r, q.title, { icon: c.icon, who: nameOf(q.created_by) });
+    celebrate(r, q.title, { quest: q.id, icon: c.icon, who: nameOf(q.created_by) });
   });
   const later = (days: number) => run('later', async () => {
     const d = new Date();
@@ -60,7 +61,8 @@ function Detail({ q }: { q: Quest }) {
         </View>
         <View style={{ padding: t.pad, gap: 10, borderTopWidth: t.border, borderColor: t.c.line }}>
           <Txt size="sm" bold color={t.c.muted}>{mine ? tr('From {name}', { name: nameOf(q.created_by) }) : tr('For {name}', { name: nameOf(q.assigned_to) })}  ·  {tr(questState(q))}</Txt>
-          <Txt role="header" bold size="xl" style={{ lineHeight: t.size.xl * 1.25 }}>{q.title}</Txt>
+          <Txt role="header" bold size="xl" style={{ lineHeight: t.size.xl * 1.25 }}>{own ?? q.title}</Txt>
+          {own ? <Txt color={t.c.muted}>{q.title}</Txt> : null}
           {q.description ? <Txt>{q.description}</Txt> : null}
           {translated ? <View style={{ backgroundColor: t.c.sunk, padding: 12 }}><Txt>{translated}</Txt></View> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -69,7 +71,7 @@ function Detail({ q }: { q: Quest }) {
           </View>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Btn kind="plain" icon={sound.state === 'playing' ? 'stop' : 'speaker'} busy={sound.state === 'loading'} label={tr(sound.state === 'playing' ? 'Stop' : 'Listen')} onPress={() => sound.read('quest', q.id, spoken, speechLocale(spoken, locale))} />
-            {!translated && by && by.preferred_language !== lang ? <Btn kind="plain" label={tr('Translate')} busy={busy === 'tr'} onPress={() => run('tr', async () => setTranslated((await api.translate('quest', q.id)).text))} /> : null}
+            {!translated && !(own && spoken === q.title) && by && by.preferred_language !== lang ? <Btn kind="plain" label={tr('Translate')} busy={busy === 'tr'} onPress={() => run('tr', async () => setTranslated((await api.translate('quest', q.id)).text))} /> : null}
           </View>
         </View>
       </Panel>

@@ -37,7 +37,7 @@ export function useWords(lang: Lang) {
 const learnt: Partial<Record<Lang, Map<string, string>>> = {};
 /** Anything a person said or wrote, in English letters. */
 export const inLatin = (lang: Lang, text: string) => romanize(text, lang, lang === 'en' || !roman[lang] || !dictionaries[lang] ? undefined : learnt[lang] ??= learn(dictionaries[lang], roman[lang]));
-const fill = (s: string, vars: Record<string, string | number>) => Object.entries(vars).reduce((x, [k, v]) => x.replace(`{${k}}`, () => String(v)), s);
+const fill = (s: string, vars: Record<string, string | number>) => Object.entries(vars).reduce((x, [k, v]) => x.replaceAll(`{${k}}`, () => String(v)), s);
 /** English is the key. A missing entry falls back to English. `spoken` keeps the language's own script, which voices need. */
 export const translate = (lang: Lang, key: string, vars: Record<string, string | number> = {}, spoken = false) =>
   fill((lang === 'en' ? undefined : (inEnglishLetters() && !spoken ? roman : dictionaries)[lang]?.[key]) ?? (key.startsWith('err.') ? errors[key.slice(4)] ?? errors.generic : key), vars);
