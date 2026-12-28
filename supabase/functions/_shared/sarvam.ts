@@ -1,6 +1,8 @@
 // The ONLY place Kinfolk talks to Sarvam AI. Contracts verified against the
 // live OpenAPI spec and the official SDK (see docs/SARVAM.md).
 // Auth header: `api-subscription-key`. The key never leaves the server.
+import { carefulPrompt, carefulSchema, dayIn, keepsDay } from './days.ts';
+import { inScript, NAMES } from './languages.ts';
 
 export type AiErrorCode = 'ai_not_configured' | 'ai_unavailable' | 'ai_busy' | 'ai_bad_response';
 export class AiError extends Error {
@@ -135,6 +137,7 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
     /**
      * With a known source language, sarvam-translate is used first: in live checks it handled
      * mixed Hindi-English far better. Mayura covers unknown sources (romanised Hindi) and failures.
+     * A line that names "परसों" is checked, and translated again if the day was lost.
      */
     async translate(text: string, target: string, source = 'auto'): Promise<string> {
       const primary = env('SARVAM_TRANSLATE_MODEL') || 'sarvam-translate:v1';
@@ -149,11 +152,22 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
         }
         return out.join(' ');
       };
-      if (source === 'auto' || primary.startsWith('mayura')) return await run('mayura:v1');
-      try { return await run(primary); } catch (e) {
-        if (e instanceof AiError && e.code === 'ai_not_configured') throw e;
-        return await run('mayura:v1');
+      const usual = async () => {
+        if (source === 'auto' || primary.startsWith('mayura')) return await run('mayura:v1');
+        try { return await run(primary); } catch (e) {
+          if (e instanceof AiError && e.code === 'ai_not_configured') throw e;
+          return await run('mayura:v1');
+        }
+      };
+      const lang = target.slice(0, 2), day = text.length <= 600 ? dayIn(text) : null, first = await usual();
+      if (!day || !(lang in NAMES) || keepsDay(first, lang, day)) return first;
+      for (const model of ['deepseekv4.1-flash-1017', 'sarvam-105b']) {
+        try {
+          const line = (await this.structured(carefulPrompt(lang, day), text, 'line', carefulSchema, [model]) as { translation?: unknown })?.translation;
+          if (typeof line === 'string' && line.length <= text.length * 4 + 80 && inScript(line, lang) && keepsDay(line, lang, day)) return line.trim();
+        } catch (e) { console.error('day', model, (e as Error).message); }
       }
+      return first;
     },
 
     /** Bulbul. Returns base64 MP3. */

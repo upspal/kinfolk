@@ -30,6 +30,8 @@ A small live check on 25 December 2026 (8 requests, 3 runs each) decided them. D
 
 **Call questions.** On 27 December 2026 both models wrote five questions from the same notes, twice in each of ten languages (100 questions each). `sarvam-105b` was in the right script every time except for stray Hindi letters in up to 2 of 10 Punjabi questions, with a median of about 1 second. DeepSeek took 2 to 3 seconds and answered in Hindi for Telugu and Kannada (all 20), and in Hindi for Marathi in the samples read. So `sarvam-105b` writes them, lines with another language's letters are dropped, and DeepSeek steps in if fewer than three are left.
 
+**The day after tomorrow.** On 28 December 2026 `sarvam-translate` lost "परसों" and its equivalents in all nine Indian languages, mostly as "tomorrow evening" or "the evening after tomorrow". `_shared/days.ts` now checks that a translation names the same day. If not, DeepSeek and then `sarvam-105b` translate the line with the word's meaning spelled out, and that answer is checked too. In a live run of 46 lines (every language into and out of English, and Hindi into four others, about the future and the past) all 46 named the right day. Such a line takes about 1 to 2 seconds longer. A quest's date never depended on this: code works it out from the original words.
+
 ## Prism: what did they mean?
 
 Once a request is written down, `_shared/meaning.ts` asks Prism two fixed questions, at the same time as the quest is being drafted: is this a task, a message or neither, and is it about medicine or a health appointment? Prism returns a probability for each answer and writes no text.

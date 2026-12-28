@@ -120,6 +120,17 @@ test('a Hindi quest is read to a Tamil speaker in Tamil', async () => {
   assert.match(s.text, /^Maa கிட்ட/);
 });
 
+test('a translation that loses the day after tomorrow is done again, and only then', async () => {
+  const { mum, kid, family } = await pair(), ask = async (title: string): Promise<string> => { const q = await quest(mum, kid, family.id, { p_title: title, p_description: '' }); state.calls = []; return (await call(kid, 'read-aloud', { kind: 'quest', id: q.id, audio: false, translate: true })).body.text; };
+  state.llm = { translation: 'Bring my medicine the day after tomorrow.' };
+  assert.equal(await ask('परसों मेरी दवा ले आना'), 'Bring my medicine the day after tomorrow.');
+  assert.deepEqual(state.calls.map((c) => c.path), ['/translate', '/v2/chat/completions']);
+  assert.match(await ask('कल मेरी दवा ले आना'), /^\[en-IN\]/); assert.deepEqual(state.calls.map((c) => c.path), ['/translate']);
+  state.llm = { translation: 'Bring my medicine tomorrow.' };
+  assert.match(await ask('परसों दूध ले आना'), /^\[en-IN\]/, 'if nobody gets it right, the usual translation stays');
+  assert.equal(state.calls.length, 3);
+});
+
 test('the daily AI limit holds', async () => {
   const { mum, family } = await pair();
   await sql('insert into private.ai_usage values ($1, current_date, 60)', [mum.id]);
