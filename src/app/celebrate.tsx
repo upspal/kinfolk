@@ -35,7 +35,7 @@ function Use({ u }: { u: Unlocked }) {
 }
 
 export default function Celebrate() {
-  const p = useLocalSearchParams<{ r: string; title: string; icon?: string; who?: string }>(), t = useTheme(), { t: tr, say } = useT(), { members, rel } = useFamily(), { height } = useWindowDimensions(), still = useReducedMotion();
+  const p = useLocalSearchParams<{ r: string; title: string; icon?: string; who?: string }>(), t = useTheme(), { t: tr, say } = useT(), { me, members, rel } = useFamily(), { height } = useWindowDimensions(), still = useReducedMotion();
   const r = useMemo<Reward>(() => { try { const x = JSON.parse(p.r); return { ...x, xp: Number(x.xp) || 0, warmth: Number(x.warmth) || 0, unlocked: Array.isArray(x.unlocked) ? x.unlocked : [] }; } catch { return { xp: 0, warmth: 0 }; } }, [p.r]);
   useEffect(() => { if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, []);
   const waiting = r.awaiting_confirmation, score = r.warmth_score ?? rel?.warmth_score ?? 0;
@@ -43,10 +43,10 @@ export default function Celebrate() {
     <View style={{ flex: 1, backgroundColor: t.c.bg }}>
       <Screen footer={<Btn big icon="home" label={tr('Back to the garden')} onPress={() => router.dismissTo('/')} />}>
         <View style={{ alignItems: 'center', gap: 10, paddingTop: 36 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>{members.slice(0, 4).map((m) => <Avatar key={m.id} avatar={m.avatar_key} accessory={m.accessory_key} scale={7} />)}</View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>{(p.who ? members.filter((m) => m.id === me.id || m.display_name === p.who) : members).slice(0, 4).map((m) => <Avatar key={m.id} avatar={m.avatar_key} accessory={m.accessory_key} scale={7} />)}</View>
           <Txt role="header" display size="hero" center>{tr(waiting ? 'Sent for a yes' : 'Lovely!')}</Txt>
           <Txt center bold>{p.title}</Txt>
-          <Txt center color={t.c.muted}>{waiting ? tr('{name} will confirm it, then your rewards arrive.', { name: p.who ?? '' }) : r.limited ? tr("You have already collected today's rewards for this. It still counts to them.") : r.waiting_for ? tr('When {name} answers too, the garden warms up.', { name: p.who ?? '' }) : r.warmth ? tr('Your garden feels it.') : ''}</Txt>
+          <Txt center color={t.c.muted}>{waiting ? tr('{name} will confirm it, then your rewards arrive.', { name: p.who ?? '' }) : r.limited ? tr("You have already collected today's rewards for this. It still counts to them.") : r.waiting_for && !r.warmth ? tr('When {name} answers too, the garden warms up.', { name: p.who ?? '' }) : r.warmth ? tr('Your garden feels it.') : ''}</Txt>
         </View>
         {!waiting && (r.xp > 0 || r.warmth > 0) ? <Panel>
           <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', marginBottom: r.warmth ? 14 : 0 }}>

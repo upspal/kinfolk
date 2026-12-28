@@ -30,7 +30,7 @@ export const themes = { playful, comfort };
 export type Look = 'auto' | Scheme;
 const KEY = 'kinfolk.look';
 const LookCtx = createContext<{ look: Look; setLook: (l: Look) => void }>(null!);
-/** Light, dark, or whatever the phone is set to. It belongs to the device, not the account. */
+/** Light unless someone chooses dark, or whatever the phone is set to. It belongs to the device, not the account. */
 export const useLook = () => useContext(LookCtx);
 
 const Ctx = createContext<Theme>({ ...playful, c: palettes.light.playful, dark: false });
@@ -38,7 +38,7 @@ export function ThemeProvider({ mode, lang, children }: { mode: Mode; lang: Lang
   const font = useScriptFont(useEnglishLetters() ? 'en' : lang), bold = font?.bold, phone = useColorScheme();
   useEffect(() => { if (mode === 'comfort' && Platform.OS === 'web') loadAsync(COMFORT_FONTS).catch(() => {}); }, [mode]);
   const [look, choose] = useState<Look | null>(null);
-  useEffect(() => { AsyncStorage.getItem(KEY).catch(() => null).then((v) => choose((now) => now ?? (v === 'light' || v === 'dark' ? v : 'auto'))); }, []);
+  useEffect(() => { AsyncStorage.getItem(KEY).catch(() => null).then((v) => choose((now) => now ?? (v === 'auto' || v === 'dark' ? v : 'light'))); }, []);
   const scheme: Scheme = look === 'light' || look === 'dark' ? look : phone === 'dark' ? 'dark' : 'light', c = palettes[scheme][mode];
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -47,7 +47,7 @@ export function ThemeProvider({ mode, lang, children }: { mode: Mode; lang: Lang
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.bg);
   }, [scheme, c.bg]);
   const theme = useMemo<Theme>(() => ({ ...themes[mode], ...(font ? { font } : null), c, dark: scheme === 'dark' }), [mode, bold, scheme]); // eslint-disable-line react-hooks/exhaustive-deps
-  const looks = useMemo(() => ({ look: look ?? 'auto' as Look, setLook: (l: Look) => { choose(l); AsyncStorage.setItem(KEY, l).catch(() => {}); } }), [look]);
+  const looks = useMemo(() => ({ look: look ?? 'light' as Look, setLook: (l: Look) => { choose(l); AsyncStorage.setItem(KEY, l).catch(() => {}); } }), [look]);
   if (!look) return null; // a moment, so a dark choice never flashes white
   return <LookCtx.Provider value={looks}><Ctx.Provider value={theme}>{children}</Ctx.Provider></LookCtx.Provider>;
 }

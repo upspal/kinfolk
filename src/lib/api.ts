@@ -114,6 +114,7 @@ export const api = {
   sayOnCall: (id: string, sound: string) => fn<{ heard: boolean }>('live-call?forceFunctionRegion=eu-west-1', { call_id: id, sound }),
   callPrompts: async (id: string) => (await fn<{ prompts: ChatPrompt[] }>('live-call', { call_id: id, prompts: true })).prompts,
   askCat: (family: string, input: { sound?: string; text?: string }) => fn<CatPlan>('helper?forceFunctionRegion=eu-west-1', { family_id: family, ...input }),
+  removeMember: (family: string, user: string) => rpc<boolean>('remove_member', { p_family: family, p_user: user }),
   leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),
   deleteAccount: () => fn('goodbye', { account: true }).catch(plain),
   swapDemo: () => fn<{ key: string }>('demo', { swap: true }).catch(plain),

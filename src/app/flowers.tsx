@@ -6,7 +6,7 @@ import { dates, useT } from '@/lib/i18n';
 import { useFlowers } from '@/lib/session';
 import { useTheme } from '@/theme';
 import { Btn, Empty, Load, Panel, Screen, Txt } from '@/ui';
-import { VoiceRow } from '@/ui/bits';
+import { KeptLine, VoiceRow } from '@/ui/bits';
 import { Thing } from '@/world/Pixel';
 
 /** Every call and voice note grows a flower. Tapping one goes back to that day. */
@@ -26,11 +26,12 @@ export default function Flowers() {
               <Txt role="header" display size="xl" center>{day(f.at, true)}</Txt>
               <Txt center bold>{tr(f.kind === 'call' ? '{name} called {x}' : '{name} left {x} a voice message', { name: f.by, x: f.to })}</Txt>
               {f.bud ? <Txt center size="sm">{tr('This bud opens when you listen.')}</Txt> : null}
+              {f.kind === 'voice' && !f.voice ? <Txt center size="sm" color={t.c.muted}>{tr('This note is just between {name} and {x}.', { name: f.by, x: f.to })}</Txt> : null}
               {f.kind === 'call' && !f.lines.length ? <Txt center size="sm" color={t.c.muted}>{tr('No words were kept from this call, only that you talked.')}</Txt> : null}
             </View>
           </Panel>
           {f.voice ? <VoiceRow ahead key={f.id} v={f.voice} /> : null}
-          {f.lines.map((l) => <Panel key={l.text}><Txt size="xs" bold color={t.c.muted}>{tr('A line you kept')}</Txt><Txt size="lg" bold>{`“${l.text}”`}</Txt><Txt size="sm">{l.who}</Txt></Panel>)}
+          {f.lines.map((l) => <Panel key={l.text}><KeptLine l={l} /></Panel>)}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn kind="plain" style={{ flex: 1 }} label={tr('Older')} disabled={i === all.length - 1} onPress={() => pick(all[i + 1].id)} />
             <Btn kind="plain" style={{ flex: 1 }} label={tr('Newer')} disabled={i === 0} onPress={() => pick(all[i - 1].id)} />

@@ -11,10 +11,22 @@ const ok = (s) => console.log('ok -', s);
 
 await p.goto(`${B}/join/demo`); await p.getByText('this bar fills').first().waitFor(); await button(/^Skip/).click(); await p.waitForTimeout(500);
 
-await p.goto(B); await button(/^Flowers that remember\. 4$/).waitFor(); await p.getByRole('button', { name: /^Flowers that remember\. Rohan called Maa$/ }).first().click();
-await p.waitForURL(/\/flowers\?at=/); await p.getByText('I made rajma today').first().waitFor(); await button('Older').click(); await p.getByText('Maa left Rohan a voice message').first().waitFor();
-await button('Newer').click(); await p.getByText('I made rajma today').first().waitFor();
-ok('a flower in the garden goes back to the day of the call, with the line that was kept');
+await p.goto(B); await button(/^Flowers that remember\. 8$/).waitFor(); await p.getByRole('button', { name: /^Flowers that remember\. Rohan called Maa$/ }).first().click();
+await p.waitForURL(/\/flowers\?at=/); await p.getByText('The secret of my rajma').first().waitFor(); 
+const days = p.getByRole('button', { name: / \w+\. (Maa|Papa|Isha|Rohan) (called|left)/ }), played = [];
+p.on('request', (r) => { const m = /tour\/(papa-hi|isha-en|maa-sweater-hi)\.mp3/.exec(r.url()); if (m) played.push(m[1]); });
+assert.equal(await days.count(), 8);
+for (let i = 0; i < 8; i++) {
+  const d = days.nth(i), left = / left /.test(await d.getAttribute('aria-label')); await d.click(); await p.waitForTimeout(300);
+  assert.equal(await p.getByRole('button', { name: 'Listen', exact: true }).filter({ visible: true }).count(), left ? 1 : 0, 'every voice note can be played');
+  if (left && i) { await button('Listen').click(); await p.waitForTimeout(500); }
+}
+assert.deepEqual(played.sort(), ['isha-en', 'maa-sweater-hi', 'papa-hi']);
+ok('a flower in the garden goes back to the day of the call, with the line that was kept, and every voice note plays');
+await p.goto(`${B}/memories`); await p.getByText('Kept from a call').first().waitFor(); await p.getByText('सबसे आख़िर में एक चम्मच घी').first().waitFor();
+await p.goto(B); await p.getByRole('radio', { name: /^Papa\. Warmth 47/ }).click(); await button('Talk to Papa').click(); await p.getByText('only Rohan and Maa can pick up').waitFor();
+await p.goto(`${B}/warmth`); await p.getByText('47', { exact: true }).waitFor(); await p.goto(B); await p.getByRole('radio', { name: /^Maa/ }).click(); await button('Talk to Maa').waitFor();
+ok('choosing Papa shows the warmth shared with him, and the choice is remembered');
 await p.goto(`${B}/about/kinfolk`); await p.getByText('The garden pays you to talk').waitFor(); await p.waitForTimeout(1500);
 assert.ok(await p.evaluate(() => [...document.images].filter((i) => i.src.includes('/shots/')).length >= 8 && [...document.images].every((i) => !i.complete || i.naturalWidth > 0)), 'every picture is there');
 ok('the page about Kinfolk shows its pictures');

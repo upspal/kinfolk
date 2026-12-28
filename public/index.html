@@ -16,6 +16,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#8FD3E8" />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <script>try { if (localStorage.getItem('kinfolk.look') === 'dark') document.documentElement.className = 'dark'; } catch (e) {}</script>
     <style id="expo-reset">
       /* These styles make the body full-height */
       html,
@@ -36,7 +37,7 @@
       #hello svg { width: 88px; height: 80px; animation: beat 0.9s steps(2) infinite; }
       #hello b { font-size: 40px; line-height: 1; }
       @keyframes beat { 50% { transform: translateY(-8px); } }
-      @media (prefers-color-scheme: dark) { #hello { background: #131A2E; color: #F4F1E4; } }
+      html.dark #hello { background: #131A2E; color: #F4F1E4; }
     </style>
     <script>
     // While a new version is being published, a page can ask for a file that has just moved. Try again shortly, a few times.

@@ -8,6 +8,7 @@ import { canListen, openEar, type Ear } from '@/lib/ear';
 import { useT } from '@/lib/i18n';
 import { useFamily } from '@/lib/session';
 import { ownTab, supabase } from '@/lib/supabase';
+import { keepLine } from '@/lib/flowers';
 import type { CallLine, ChatPrompt, LiveCall, Reward } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Btn, Failed, Loading, Panel, Screen, Txt, useAction, useToast } from '@/ui';
@@ -66,7 +67,7 @@ export default function Live() {
 type Them = ReturnType<typeof useFamily>['others'][number];
 
 function Waiting({ call, them, hangUp, mine }: { call: LiveCall; them: Them; hangUp: () => Promise<void>; mine: boolean }) {
-  const t = useTheme(), { t: tr } = useT(), { family } = useFamily(), { busy, run } = useAction(), [late, setLate] = useState(false);
+  const t = useTheme(), { t: tr } = useT(), { family, sample } = useFamily(), { busy, run } = useAction(), [late, setLate] = useState(false);
   const demo = Boolean(family?.is_demo) && Platform.OS === 'web' && !ownTab;
   useEffect(() => { const a = setTimeout(() => setLate(true), PATIENCE), b = setTimeout(() => hangUp().catch(() => {}), RINGS); return () => { clearTimeout(a); clearTimeout(b); }; }, [hangUp]);
   return (
@@ -76,7 +77,8 @@ function Waiting({ call, them, hangUp, mine }: { call: LiveCall; them: Them; han
         <Txt role="header" display size="hero" center>{tr('Calling {name}', { name: them.display_name })}</Txt>
         <Txt center color={t.c.muted}>{tr('You speak your language, {name} hears theirs.', { name: them.display_name })}</Txt>
       </View>
-      {demo && mine ? <Panel fill={t.c.soft}>
+      {sample(them.id) ? <Txt center>{tr('In this demo only Rohan and Maa can pick up. {name} is here so you can see a bigger family.', { name: them.display_name })}</Txt> : null}
+      {demo && mine && !sample(them.id) ? <Panel fill={t.c.soft}>
         <Txt bold>{tr("Answer as {name}", { name: them.display_name })}</Txt>
         <Txt size="sm" color={t.c.muted}>{tr('This opens their side in a new tab. Answer there, then talk from either tab. Whichever tab you are looking at listens and speaks.')}</Txt>
         <Btn kind="warm" icon="phone" style={{ marginTop: 10 }} label={tr("Open {name}'s phone", { name: them.display_name })} busy={busy === 'open'} onPress={() => {
@@ -87,7 +89,7 @@ function Waiting({ call, them, hangUp, mine }: { call: LiveCall; them: Them; han
         }} />
       </Panel> : null}
       {late ? <Panel><Txt>{tr('{name} may be busy. You can leave a voice message instead.', { name: them.display_name })}</Txt>
-        <Btn kind="plain" icon="mic" style={{ marginTop: 10 }} label={tr('Record a message')} busy={busy === 'voice'} onPress={() => run('voice', async () => { await hangUp(); router.replace('/voice'); })} /></Panel> : null}
+        <Btn kind="plain" icon="mic" style={{ marginTop: 10 }} label={tr('Record a message')} busy={busy === 'voice'} onPress={() => run('voice', async () => { await hangUp(); router.replace(`/voice?to=${them.id}`); })} /></Panel> : null}
     </Screen>
   );
 }
@@ -227,7 +229,7 @@ function After({ them, answered, lines, reward }: { them: Them; answered: boolea
           <Txt size="xs" bold color={t.c.muted}>{l.speaker_id === me.id ? tr('You') : them.display_name}</Txt><Txt>{words(l)}</Txt>
           {kept.includes(l.id) ? <Txt size="sm" bold color={t.c.primary}>{tr('Kept in your memories')}</Txt>
             : <Btn kind="quiet" icon="heart" label={tr('Keep this')} busy={busy === l.id} onPress={() => run(l.id, async () => {
-              await api.shareMemory(family!.id, null, `${l.speaker_id === me.id ? me.display_name : them.display_name}: “${words(l).slice(0, 440)}”`);
+              await api.shareMemory(family!.id, null, keepLine(l.speaker_id === me.id ? me.display_name : them.display_name, words(l), l.speaker_id === me.id ? l.heard : l.said));
               setKept((k) => [...k, l.id]); toast(tr('Kept in your memories'));
             })} />}
         </Panel>)}

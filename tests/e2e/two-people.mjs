@@ -164,13 +164,14 @@ try {
   await judge.goto(`${BASE}/quest/new`); await judge.btn('Type it').click(); await judge.getByLabel('Quest title').fill('Send the pickle recipe'); await judge.btn('Send quest').click(); await judge.see('Quest sent to Maa');
   await judge.goto(BASE); await judge.btn('Switch to Maa').click(); await judge.btn('Hindi letters (Devanagari)').click(); await judge.btn('रोहन बनें (Switch to Rohan)').waitFor(); await judge.see('Send the pickle recipe'); await judge.waitForTimeout(800); await judge.shot('maa-view');
   await judge.goto(`${BASE}/quests`); await judge.getByRole('radio', { name: 'मेरे लिए' }).waitFor(); await judge.see('Send the pickle recipe');
-  await judge.goto(BASE); await judge.btn('रोहन बनें (Switch to Rohan)').click(); await judge.btn('Switch to Maa').waitFor(); await judge.see('Weekend groceries');
+  await judge.goto(BASE); await judge.btn('रोहन बनें (Switch to Rohan)').click(); await judge.btn('Switch to Maa').waitFor(); await judge.see('Teach me to make a video call');
   await judge.goto(`${BASE}/memories`); await judge.see('Did I get the swing right?');
   await judge.goto(BASE); await judge.btn('Leave demo').click(); await judge.btn('Create account').waitFor();
   await judge.goto(BASE); await judge.btn('Create account').waitFor(); // and it stays that way
   const visitor = await phone('visitor'); await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
   await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
   const bg = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(await bg(visitor), 'rgb(217, 239, 226)', 'light to begin with, whatever the device prefers'); await visitor.btn('Light or dark').click(); assert.equal(await bg(visitor), 'rgb(19, 26, 46)'); await visitor.btn('Light or dark').click(); assert.equal(await bg(visitor), 'rgb(217, 239, 226)');
   await visitor.goto(`${BASE}/settings`); await visitor.getByRole('radio', { name: 'Dark' }).click(); assert.equal(await bg(visitor), 'rgb(19, 26, 46)');
   await visitor.waitForTimeout(500); await visitor.shot('dark-settings');
   for (const [path, words] of [['', 'Warmth 62/100'], ['/quests', 'Weekend groceries'], ['/memories', 'Did I get the swing right?'], ['/together', 'Maa'], ['/me', 'Rohan'], ['/quest/new', 'Tap to speak']]) {

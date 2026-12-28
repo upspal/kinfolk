@@ -15,23 +15,24 @@ import { setEnglishLetters } from '@/lib/letters';
 import { endTour, STOPS, tourSeen } from '@/lib/tour';
 import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
-import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, Panel, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
+import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, LookBtn, Panel, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
 import { ActivityRow, QuestCard, VoiceRow } from '@/ui/bits';
 import { Spot } from '@/ui/Spot';
 import { Dim, Tour } from '@/ui/Tour';
-import { Icon, Thing } from '@/world/Pixel';
+import { Avatar, Icon, Thing } from '@/world/Pixel';
 import { warmthWord } from '@/world/scene';
 import { WorldView } from '@/world/WorldView';
 
 // On the web, invitations point at whatever address the app is running on.
 const webAddress = process.env.EXPO_PUBLIC_WEB_URL || (Platform.OS === 'web' && typeof location !== 'undefined' ? location.origin : 'kinfolk:/');
 
-export function Invite({ code }: { code: string }) {
+/** `room`: how many more can still come, once somebody has. */
+export function Invite({ code, room = 0 }: { code: string; room?: number }) {
   const { t } = useT(), { c, mode } = useTheme(), toast = useToast(), pretty = `${code.slice(0, 4)}-${code.slice(4)}`;
   return (
     <Panel fill={c.soft}>
       <Txt role="header" display size="lg">{t('One more pair of footprints')}</Txt>
-      <Txt size="sm">{t('Share this code. Your garden starts growing when they arrive.')}</Txt>
+      <Txt size="sm">{room ? t('Share this code with your family. There is room for {n} more.', { n: room }) : t('Share this code. Your garden starts growing when they arrive.')}</Txt>
       <Txt display size="hero" center style={{ letterSpacing: 3, marginVertical: 8 }}>{pretty}</Txt>
       <View style={{ flexDirection: mode === 'comfort' ? 'column' : 'row', gap: 8 }}>
         <Btn style={mode === 'comfort' ? null : { flex: 1 }} icon="letter" label={t('Share invitation')} onPress={() => Share.share({ message: `Join our little world on Kinfolk. Our code: ${pretty}\n${webAddress}/join/${code}` }).catch(() => Clipboard.setStringAsync(pretty).then(() => toast(t('Copied'))))} />
@@ -54,12 +55,28 @@ function WarmthStrip({ rel }: { rel: Relationship }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 8 }}>
           <Icon name="heart" size={t.icon * 1.5} accent="#F0507F" />
           <View style={{ flexGrow: 1, minWidth: t.mode === 'comfort' ? '75%' : undefined }}><Txt display size="lg">{say(warmthWord(rel.warmth_score)[0])}</Txt><Txt size="xs" color={t.c.muted}>{tr('Warmth')} {rel.warmth_score}/100</Txt></View>
-          <Icon name="flame" size={t.icon * 1.5} accent={t.c.marigold} />
+          <Icon name="sun" size={t.icon * 1.5} accent={t.c.marigold} />
           <View><Txt display size="lg">{rel.current_streak}</Txt><Txt size="xs" color={t.c.muted}>{tr('days together')}</Txt></View>
         </View>
         <Bar value={rel.warmth_score} max={100} color="#F0507F" />
       </Panel>
     </Pressable>
+  );
+}
+
+/** Everyone else in the garden. Choosing one shows the warmth you share with them, and makes the big buttons theirs. */
+function People() {
+  const t = useTheme(), { t: tr, say } = useT(), { others, partner, withMe, choose } = useFamily(), comfort = t.mode === 'comfort';
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={tr('Family')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+      {others.map((o) => { const on = o.id === partner?.id, warmth = withMe(o.id)?.warmth_score ?? 0; return (
+        <Pressable key={o.id} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${o.display_name}. ${tr('Warmth')} ${warmth}. ${say(warmthWord(warmth)[0])}`} onPress={() => choose(o.id)} style={{ flexGrow: 1, flexBasis: '28%' }}>
+          <Panel pad={false} fill={on ? t.c.soft : t.c.card} edge={on ? t.c.ink : t.c.idle}><View style={{ alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 8 }}>
+            <Avatar avatar={o.avatar_key} accessory={o.accessory_key} scale={comfort ? 3 : 2} /><Txt bold size="sm" lines={1}>{o.display_name}</Txt>
+            <View style={{ alignSelf: 'stretch' }}><Bar value={warmth} max={100} color="#F0507F" height={10} /></View>
+          </View></Panel>
+        </Pressable>); })}
+    </View>
   );
 }
 
@@ -135,7 +152,8 @@ export default function Home() {
       ))}
     </View>
   </> : null;
-  const favours = mine.slice(0, 3).map((q) => q.assigned_to === me.id ? <EasyQuest key={q.id} q={q} /> : <QuestCard key={q.id} q={q} />), notes = fresh.slice(0, 2).map((v) => <VoiceRow ahead key={v.id} v={v} />);
+  // Never a wall of chores: two at most, and the rest wait in the journal.
+  const favours = mine.slice(0, 2).map((q) => q.assigned_to === me.id ? <EasyQuest key={q.id} q={q} /> : <QuestCard key={q.id} q={q} />), notes = fresh.slice(0, 2).map((v) => <VoiceRow ahead key={v.id} v={v} />);
   const waiting = partner ? <>
     <Section title={tr('Waiting for you')} />
     {loaded && !mine.length && !fresh.length ? <Txt color={t.c.muted}>{tr('All clear. Enjoy the garden.')}</Txt> : null}
@@ -146,14 +164,14 @@ export default function Home() {
   return (<View style={{ flex: 1 }}>
     <Screen edges={[]} scroller={scroller} refresh={async () => { await Promise.all([f.refetch(), quests.refetch(), activity.refetch(), voices.refetch(), notices.refetch(), rituals.refetch()]); }}>
       <View style={{ marginHorizontal: -t.pad, marginTop: -t.pad }}>
-        <WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 40 : 34} onFlower={seeFlower}
+        <WorldView width={width} warmth={f.garden} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 40 : 34} onFlower={seeFlower}
           flowers={flowers.data?.map((x) => ({ ...x, label: `${tr('Flowers that remember')}. ${tr(x.kind === 'call' ? '{name} called {x}' : '{name} left {x} a voice message', { name: x.by, x: x.to })}` }))} />
       </View>
       {f.family.is_demo ? <DemoBar /> : null}
-      {rel ? <Spot on={spot === 'warmth'}><WarmthStrip rel={rel} /></Spot> : <Invite code={f.family.invite_code} />}
+      {rel ? <Spot on={spot === 'warmth'}>{f.others.length > 1 ? <People /> : null}<WarmthStrip rel={rel} /></Spot> : <Invite code={f.family.invite_code} />}
       {quick}{waiting}
       {flowers.data?.length ? <FlowerRow n={flowers.data.length} art={flowers.data[0].art} open={() => seeFlower()} /> : null}
-      {partner && ritual ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
+      {partner && ritual && !mine.length && !fresh.length ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
       {activity.data?.length ? <>
         <Section title={tr('Lately')} right={<Btn kind="quiet" label={tr('See all')} onPress={() => router.push('/history')} />} />
         <View style={{ gap: 12 }}>{activity.data.slice(0, 3).map((a) => <ActivityRow key={a.id} a={a} />)}</View>
@@ -161,11 +179,11 @@ export default function Home() {
       {touring ? <View style={{ height: comfort ? 380 : 250 }} /> : null}
       <View style={{ position: 'absolute', zIndex: spot === 'cat' ? 2 : 0, top: inset.top + 8, left: 12, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ opacity: spot === 'cat' ? 0.45 : 1, backgroundColor: t.c.glass, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1, borderRadius: t.radius / 2 }}><Txt role="header" display size="md" lines={1}>{f.family.name}</Txt></View>
-        <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius, flexDirection: 'row' }}><Spot on={spot === 'cat'}><CatBtn /></Spot><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
+        <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius, flexDirection: 'row' }}><Spot on={spot === 'cat'}><CatBtn /></Spot><LookBtn /><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
       </View>
       <Dim on={touring} />
     </Screen>
-    {touring ? <Tour stops={stops} step={now} name={name} recorded={f.family.is_demo} next={onward} end={endNow} /> : null}
+    {touring ? <Tour stops={stops} step={now} name={(spot === 'quest' ? f.members.find((m) => m.id === mine[0]?.created_by) : spot === 'voice' ? f.members.find((m) => m.id === fresh[0]?.sender_id) : partner)?.display_name ?? name} recorded={f.family.is_demo} next={onward} end={endNow} /> : null}
   </View>);
 }
 /** Hear it, accept it, finish it and be thanked, without leaving Home. */

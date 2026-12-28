@@ -11,10 +11,10 @@ import { Icon, Thing } from '@/world/Pixel';
 import { WorldView } from '@/world/WorldView';
 
 export default function Garden() {
-  const t = useTheme(), { t: tr, say } = useT(), { me, others, rel, family, progress } = useFamily(), catalog = useCatalog(), flowers = useFlowers(), items = useItems(), qc = useQueryClient(), { busy, run } = useAction();
+  const t = useTheme(), { t: tr, say } = useT(), { me, others, garden, peak, family, progress } = useFamily(), catalog = useCatalog(), flowers = useFlowers(), items = useItems(), qc = useQueryClient(), { busy, run } = useAction();
   const width = Math.min(useWindowDimensions().width, 560), placed = items.data ?? [];
   const row = (u: Unlockable) => {
-    const have = u.unlock_by === 'warmth' ? rel?.peak_warmth ?? 0 : progress?.total_xp ?? 0, open = have >= u.threshold, on = placed.includes(u.key);
+    const have = u.unlock_by === 'warmth' ? peak : progress?.total_xp ?? 0, open = have >= u.threshold, on = placed.includes(u.key);
     return (
       <Panel key={u.key} fill={open ? t.c.card : t.c.sunk}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -27,10 +27,10 @@ export default function Garden() {
   };
   return (
     <Screen title={tr('Your garden')}>
-      <View style={{ marginHorizontal: -t.pad }}><WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...others]} items={placed} crop={14} onFlower={(at) => router.push(`/flowers?at=${at}`)} flowers={flowers.data?.map((x) => ({ ...x, label: tr('Flowers that remember') }))} /></View>
+      <View style={{ marginHorizontal: -t.pad }}><WorldView width={width} warmth={garden} people={[me, ...others]} items={placed} crop={14} onFlower={(at) => router.push(`/flowers?at=${at}`)} flowers={flowers.data?.map((x) => ({ ...x, label: tr('Flowers that remember') }))} /></View>
       {flowers.data?.length ? <Btn kind="warm" icon="leaf" label={tr('Flowers that remember')} onPress={() => router.push('/flowers')} /> : null}
       <Load q={catalog}>{(all) => { const things = all.filter((u) => u.kind !== 'accessory'); return <>
-        <Section title={tr('Warmth')} /><Txt size="sm" color={t.c.muted}>{tr('Shared warmth opens these for both of you.')}</Txt>{things.filter((u) => u.unlock_by === 'warmth').map(row)}
+        <Section title={tr('Warmth')} /><Txt size="sm" color={t.c.muted}>{tr('Shared warmth opens these for the whole family.')}</Txt>{things.filter((u) => u.unlock_by === 'warmth').map(row)}
         <Section title={tr('My XP')} /><Txt size="sm" color={t.c.muted}>{tr('Your own XP opens these.')}</Txt>{things.filter((u) => u.unlock_by === 'xp').map(row)}
       </>; }}</Load>
     </Screen>

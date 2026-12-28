@@ -20,13 +20,13 @@ export default function Me() {
         </View>
         <Btn kind="plain" icon="person" style={{ marginTop: 14 }} label={t('Change your character')} onPress={() => router.push('/character')} />
       </Panel>
-      <Panel><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="flame" size={44} /><View style={{ flex: 1 }}><Txt display size="lg">{streak} {t(streak === 1 ? 'day' : 'days')}</Txt><Txt size="sm" color={c.muted}>{t('My streak')}. {t('Longest')}: {progress?.longest_streak ?? 0}</Txt></View></View></Panel>
+      <Panel><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="sun" size={44} /><View style={{ flex: 1 }}><Txt display size="lg">{streak} {t(streak === 1 ? 'day' : 'days')}</Txt><Txt size="sm" color={c.muted}>{t('Days you kept in touch')}</Txt></View></View></Panel>
       <Btn kind="warm" icon="leaf" label={t('Your garden')} onPress={() => router.push('/garden')} />
       <Btn kind="plain" icon="heart" label={t('Warmth')} onPress={() => router.push('/warmth')} />
       <Btn kind="plain" icon="book" label={t('Family story')} onPress={() => router.push('/history')} />
       <Section title={family.name} />
       <View style={{ flexDirection: 'row', gap: 20, flexWrap: 'wrap' }}>{members.map((m) => <View key={m.id} style={{ alignItems: 'center', maxWidth: 130 }}><Avatar avatar={m.avatar_key} accessory={m.accessory_key} scale={4} /><Txt size="sm" bold center lines={2}>{m.display_name}</Txt></View>)}</View>
-      {!partner ? <Invite code={family.invite_code} /> : null}
+      {members.length < family.max_members ? <Invite code={family.invite_code} room={partner ? family.max_members - members.length : 0} /> : null}
     </Screen>
   );
 }

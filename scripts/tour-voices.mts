@@ -13,6 +13,7 @@ mkdirSync('public/tour', { recursive: true });
 await Promise.all(Object.entries(MAA).map(async ([lang, maa]) => {
   const words: Record<string, string> = lang === 'en' ? {} : lang === 'hi' ? hi : JSON.parse(readFileSync(`src/locales/${lang}.json`, 'utf8'));
   for (const [i, text] of TEXTS.entries()) {
+    if (process.argv[2] && Number(process.argv[2]) !== i) continue; // one line only: npx tsx scripts/tour-voices.mts 0
     const audio = await sarvam.speak((words[text] ?? text).replaceAll('{name}', maa), `${lang}-IN`, ...catVoice(lang)), out = `public/tour/${lang}-${i}.mp3`;
     writeFileSync(out, execFileSync('ffmpeg', ['-v', 'error', '-i', '-', '-ac', '1', '-b:a', '40k', '-f', 'mp3', '-'], { input: Buffer.from(audio, 'base64') }));
   }

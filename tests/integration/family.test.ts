@@ -22,15 +22,33 @@ test('codes are forgiving about case and dashes, bad and full ones are refused, 
   const { kid, family } = await pair();
   const stranger = await person('Stranger');
   await fails(stranger.c.rpc('join_family', { p_code: 'NOPE1234' }), /invite_not_found/);
+  await sql('update families set max_members=2 where id=$1', [family.id]);
   await fails(stranger.c.rpc('join_family', { p_code: family.invite_code }), /family_full/);
   const c = family.invite_code.toLowerCase();
   await ok(kid.c.rpc('join_family', { p_code: `${c.slice(0, 4)}-${c.slice(4)}` }));
   assert.equal((await rel(family.id)).warmth_score, 30);
 });
 
-test('a third member works once max_members is raised', async () => {
+test('a family has room for six, and a seventh is told it is full', async () => {
+  const { family } = await pair(), more = await Promise.all(['Papa', 'Isha', 'Nani', 'Chachu', 'Extra'].map((n) => person(n)));
+  for (const p of more.slice(0, 4)) await ok(p.c.rpc('join_family', { p_code: family.invite_code }));
+  await fails(more[4].c.rpc('join_family', { p_code: family.invite_code }), /family_full/);
+  assert.equal((await sql('select count(*)::int n from relationships where family_id=$1', [family.id]))[0].n, 15);
+});
+
+test('only the one who made the family can take someone out, and the code changes', async () => {
+  const { mum, kid, family } = await pair(), dadi = await person('Dadi');
+  await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
+  await fails(kid.c.rpc('remove_member', { p_family: family.id, p_user: dadi.id }), /not_allowed/);
+  await fails(mum.c.rpc('remove_member', { p_family: family.id, p_user: mum.id }), /not_allowed/);
+  await ok(mum.c.rpc('remove_member', { p_family: family.id, p_user: dadi.id }));
+  assert.equal((await ok<any[]>(dadi.c.from('memories').select('*'))).length, 0);
+  assert.equal((await ok<any[]>(dadi.c.from('families').select('*'))).length, 0);
+  await fails(dadi.c.rpc('join_family', { p_code: family.invite_code }), /invite_not_found/);
+});
+
+test('a third member shares a bond with each of the others', async () => {
   const { family } = await pair();
-  await sql('update families set max_members=3 where id=$1', [family.id]);
   const dadi = await person('Dadi');
   await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
   assert.equal((await ok<any[]>(dadi.c.from('relationships').select('*'))).length, 3);

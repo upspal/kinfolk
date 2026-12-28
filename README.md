@@ -1,19 +1,18 @@
 # Kinfolk
 
-**Kinfolk is an app that gets families to talk more.** You call, leave voice notes and ask small favours, each in your own language. Every time you talk, a garden you share grows.
+**Kinfolk is an app that gets families to talk more.** You call, leave voice notes and ask small favours, each in your own language. Every time you talk, the garden your family shares grows.
 
 *Sarvam AI year-end hackathon. Track: **Call Family More**.*
 
-| | |
-|---|---|
-| **Try it now** | **[Open the demo garden](https://kinfolk-snowy.vercel.app/demo)**. No sign-up. You get a garden of your own, with a sample Maa in it |
+| **Try it now** | **[Open the demo garden](https://kinfolk-snowy.vercel.app/demo)**. No sign-up. You get a garden of your own, with a sample family in it |
+|:---|:---|
 | **The product, explained** | [One page with screenshots](https://kinfolk-snowy.vercel.app/about/kinfolk) |
 | **Sarvam, step by step** | [Follow one sentence through the models](https://kinfolk-snowy.vercel.app/about/how) |
 | **Watch** | [The demo, 77 seconds](https://youtu.be/q5rfUp7DHHk) and [a translated call, 32 seconds](https://youtu.be/srYXpSw_9hM). Both were filmed before the current design |
 
 ![The Kinfolk front page: "Maa speaks Hindi. You hear English, in her voice.", beside a pixel garden and a message to play in both languages](docs/images/front-page.png)
 
-**On this page:** [The problem](#the-problem) · [What we built](#what-we-built) · [Sarvam](#sarvam-is-how-they-talk) · [Rewards](#the-garden-pays-you-to-talk) · [Try it in two minutes](#try-it-in-two-minutes) · [Trust](#what-we-promise-the-family) · [How it is made](#how-it-is-made) · [What is not done](#what-is-not-done) · [Run it](#run-it-yourself)
+**On this page:** [The problem](#the-problem) · [What we built](#what-we-built) · [Sarvam](#sarvam-is-how-they-talk) · [Rewards](#the-garden-pays-you-to-talk) · [Try it in two minutes](#try-it-in-two-minutes) · [Trust](#what-we-promise-the-family) · [How it is made](#how-it-is-made) · [Run it](#run-it-yourself)
 
 ## The problem
 
@@ -27,7 +26,7 @@ Most of us know this call. It is not short because nobody cares. We think it is 
 | **Nobody knows what to ask.** After food and health, it has nowhere to go | Questions drawn from the family's own favours, photos and voice notes |
 | **It is easy to leave for tomorrow** | A shared garden where talking counts most, and every talk grows a flower |
 
-It is for people who live apart: a parent who would rather speak than type, and a grown child who keeps meaning to call.
+It is for families of up to six who live apart: a parent who would rather speak than type, and a grown child who keeps meaning to call.
 
 ## What we built
 
@@ -35,10 +34,7 @@ It is for people who live apart: a parent who would rather speak than type, and 
 
 The same moment on two phones. Maa speaks Hindi and Rohan gets English, first in writing and then spoken.
 
-<p>
-<img src="public/shots/call-rohan.webp" width="300" alt="Rohan's phone: Maa's words in English, with her Hindi underneath">
-<img src="public/shots/call-maa.webp" width="300" alt="Maa's phone: her Hindi words, and a question to ask Rohan">
-</p>
+<img src="public/shots/call.webp" width="620" alt="Two phones side by side. Rohan's shows Maa's words in English with her Hindi underneath. Maa's shows her own Hindi, and a question to ask Rohan.">
 
 ### 2. Something to ask when it goes quiet
 
@@ -64,7 +60,13 @@ Comfort Mode is the same garden with big letters and big buttons. A cat on every
 
 Kinfolk speaks **ten languages**: English, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം and ਪੰਜਾਬੀ. One switch writes the Indian ones in English letters ("Aaj tumhari bahut yaad aayi").
 
-<img src="public/shots/comfort.webp" width="300" alt="Comfort Mode in Hindi, with four large buttons">
+<img src="public/shots/comfort.webp" width="380" alt="Comfort Mode in Hindi, with four large buttons">
+
+### 6. Room for the whole family
+
+Everyone lives in one garden, and you share a separate warmth with each of them. Tap Papa, and the big button calls Papa. Calls and voice notes stay between two people, because that is where the real talking happens.
+
+<img src="public/shots/people.webp" width="380" alt="Maa, Papa and Isha side by side, each with a small warmth bar, and Rohan's warmth with Maa below">
 
 ## Sarvam is how they talk
 
@@ -114,28 +116,27 @@ A reward system pushes people towards whatever it pays for. Ours pays for talkin
 | A hard favour | 12 | +5 |
 | An easy favour | 4 | +2 |
 
-- **Warmth belongs to the two of you.** It lights the garden and opens a swing, a fountain and pets for both.
-- **Flowers that remember.** Every call and voice note grows a flower. Tap one to go back to that day, play the note again, or read a line you kept from the call. A note you have not heard is a bud.
-- **No farming and no guilt.** Everything has a daily limit. After three quiet days the garden dims by one point a day, and it never goes dark. Unlocked things stay, and nobody is ranked.
+- **Warmth belongs to two people.** It lights the garden and opens a swing, a fountain and pets for the whole family. Calling Papa counts as much as calling Maa.
+- **Flowers that remember.** Every call and voice note grows a flower. Tap one to go back to that day, play the note again, or read a line you kept from the call, in both languages. A note you have not heard is a bud.
+- **It is not a daily chore.** Warmth never drops, there is no streak to lose, and a reminder comes once a week at most. Home shows two favours at a time, never a wall of them. Rewards have a daily limit, and nobody is ranked.
 
-<p>
-<img src="public/shots/garden.webp" width="420" alt="The shared garden, with flowers around Rohan and Maa">
-<img src="public/shots/flower.webp" width="300" alt="A flower for Saturday, 26 December, with the line Rohan kept: I made rajma today. When are you coming home?">
-</p>
+<img src="public/shots/garden.webp" width="380" alt="The shared garden, with flowers around Rohan, Maa, Papa and Isha">
+
+<img src="public/shots/flower.webp" width="380" alt="A flower for Saturday, 26 December, with Maa's rajma secret in English and Hindi, kept from the call">
 
 ## Try it in two minutes
 
-1. **[Open the demo](https://kinfolk-snowy.vercel.app/demo).** You are Rohan, and the cat shows you round.
+1. **[Open the demo](https://kinfolk-snowy.vercel.app/demo).** You are Rohan, and the cat shows you round. Maa, Papa and your sister Isha are there too.
 2. **Listen to Maa's note**, then tap the biggest flowers in the garden.
 3. **Do her favour.** Tap *I will do it*, then *Mark as done*, and see what opens.
 4. **Make a call by yourself.** Tap *Talk to Maa*, then *Talk in your own languages*, then *Open Maa's phone*. She answers in a second tab. Speak from either one.
 5. **Become Maa.** Tap *Switch to Maa* to see Comfort Mode in Hindi, and ask for something out loud.
 
-With a real family: make an account, send the code to one person, and that is all.
+With a real family: make an account, and send the code to up to five others.
 
 ## What we promise the family
 
-- **Two people, always.** There is no AI relative to chat to. AI carries what one person said to another.
+- **Always a real person.** There is no AI relative to chat to. AI carries what one person said to another.
 - **A person presses send.** AI writes a draft and someone in the family reads it first.
 - **AI never gives rewards.** XP and warmth are decided in the database. Model output is checked before it is used.
 - **Your voice is yours.** Speaking in a voice like yours is off until you turn it on.
@@ -157,8 +158,8 @@ One codebase, running on the web today. The pixel world is drawn by our own smal
 
 ```bash
 npm run typecheck
-npm run test:unit           # 26 tests: AI output checks, languages, colours, flowers
-npm run test:integration    # 40 tests: pairing, access rules, rewards, limits
+npm run test:unit           # 27 tests: AI output checks, languages, colours, flowers
+npm run test:integration    # 43 tests: pairing, access rules, rewards, limits
 npm run test:functions      # 27 tests: server code against a mock of Sarvam, odd input, thirty taps at once
 npm run build:web && npm run serve:web &
 npm run test:e2e            # real browsers: two people's whole story, a call, the cat, rough handling
@@ -177,15 +178,6 @@ supabase/functions    live-call, voice-to-quest, process-voice, read-aloud, send
 tests           unit, integration, functions, e2e
 docs            setup, architecture, Sarvam contracts, checklist
 ```
-
-## What is not done
-
-- **Eight languages need a native reader.** All the translations began as AI drafts, and these eight have been checked only by our tests.
-- **Phones.** Kinfolk runs in the browser. The installed app builds, but has not been tested on a real phone, and neither have push notifications.
-- **A translated call has a pause.** In our filmed call the words arrived about 3 seconds after they were said, and the voice at 5 to 6. It is like talking through an interpreter, so people who share a language are pointed to an ordinary call.
-- **No password reset by email yet.**
-
-Against the original plan: [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Run it yourself
 

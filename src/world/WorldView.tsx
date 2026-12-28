@@ -70,7 +70,7 @@ export function WorldView({ width, warmth, people, items, crop = 0, still = fals
   const key = items.slice().sort().join();
   const art = useMemo(() => paintScene({ warmth, part, season, items: key.split(',') }), [warmth, part, season, key]);
   const [hearts, setHearts] = useState<Record<string, number>>({});
-  const feet = 98;
+  const feet = 98, crowd = Math.min(people.length, 6), beds = crowd > 3 ? BEDS.slice(1) : BEDS; // a fourth person stands on the first bed
   return (
     <View style={{ width, height: height - crop * px, overflow: 'hidden' }} accessible={false}>
       <View style={{ marginTop: -crop * px }}>
@@ -80,14 +80,14 @@ export function WorldView({ width, warmth, people, items, crop = 0, still = fals
           const a = thingArt(k)!;
           return <View key={k} style={{ position: 'absolute', left: SPOTS[k][0] * px, top: (SPOTS[k][1] - (k === 'parrot' ? 0 : 0)) * px, width: a.w * px }}><Bob px={px} delay={400 + i * 350} still={reduced}><Thing name={k} scale={px} /></Bob></View>;
         })}
-        {flowers.slice(0, BEDS.length).map((f, i) => (
-          <Pressable key={f.id} onPress={() => onFlower?.(f.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={f.label} style={({ pressed }) => ({ position: 'absolute', left: (BEDS[i][0] - 1) * px, top: (BEDS[i][1] - 1) * px, transform: [{ translateY: pressed ? px : 0 }] })}>
+        {flowers.slice(0, beds.length).map((f, i) => (
+          <Pressable key={f.id} onPress={() => onFlower?.(f.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={f.label} style={({ pressed }) => ({ position: 'absolute', left: (beds[i][0] - 1) * px, top: (beds[i][1] - 1) * px, transform: [{ translateY: pressed ? px : 0 }] })}>
             <Bob px={i ? 0 : px} delay={900} still={reduced || i > 0}><Thing name={f.art} scale={px} /></Bob>
           </Pressable>
         ))}
-        {people.slice(0, 5).map((p, i) => {
+        {people.slice(0, 6).map((p, i) => {
           const a = personArt(p.avatar_key, p.accessory_key), scale = px * 1.35;
-          const x = 60 + (i - (Math.min(people.length, 5) - 1) / 2) * 21;
+          const x = (crowd > 3 ? 64 : 60) + (i - (crowd - 1) / 2) * (crowd > 3 ? 88 / (crowd + 1) : 21);
           return (
             <Pressable key={p.id} onPress={() => setHearts((h) => ({ ...h, [p.id]: (h[p.id] ?? 0) + 1 }))} accessibilityRole="button" accessibilityLabel={p.display_name}
               style={{ position: 'absolute', left: x * px - (a.w * scale) / 2, top: feet * px - a.h * scale }}>

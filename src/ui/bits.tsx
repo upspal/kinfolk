@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { api, AppError, signedUrl } from '@/lib/api';
 import { recording, useSound } from '@/lib/audio';
+import type { Kept } from '@/lib/flowers';
 import { ago, useT, when, type T } from '@/lib/i18n';
 import { speechLocale } from '@/lib/languages';
 import { useFamily } from '@/lib/session';
@@ -30,7 +31,7 @@ export function celebrate(r: Reward, title: string, extra: { icon?: string; who?
 }
 
 // The demo's own quest, so opening a demo does not cost a translation.
-const KNOWN: Record<string, string> = { 'कल शाम मेरी दवाइयाँ ले आना': 'Bring my medicines tomorrow evening' };
+const KNOWN: Record<string, string> = { 'कल शाम मेरी दवाइयाँ ले आना': 'Bring my medicines tomorrow evening', 'फ़ोन पर वीडियो कॉल करना सिखा देना': 'Teach me to make a video call' };
 /** An open quest written in another language, in the reader's own. Translated once per phone, then remembered. */
 function useOwnWords(q: Quest, on: boolean) {
   const { lang } = useT(), { members } = useFamily(), writer = members.find((m) => m.id === q.created_by)?.preferred_language;
@@ -99,12 +100,26 @@ export function ActivityRow({ a }: { a: Activity }) {
   );
 }
 
+/** A line kept from a call, in both languages when there were two. */
+export function KeptLine({ l }: { l: Kept }) {
+  const t = useTheme(), { t: tr } = useT();
+  return <View style={{ gap: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="phone" size={22} /><Txt size="xs" bold color={t.c.muted}>{tr('Kept from a call')}</Txt></View>
+    <Txt size="lg" bold>{`“${l.text}”`}</Txt>{l.other ? <Txt size="sm" color={t.c.muted}>{`“${l.other}”`}</Txt> : null}<Txt size="sm">{l.who}</Txt>
+    {l.other ? <Txt size="xs" bold color={t.c.primary}>{tr('Heard by {a}, put into both languages by {b}', { a: 'Sarvam Saaras', b: 'Sarvam Translate' })}</Txt> : null}
+  </View>;
+}
+
 // Made once per visit, so listening again is instant and free. A failed try is forgotten.
 const made = new Map<string, Promise<string>>();
 /** The demo's note is always the same, so its translation was made once, with Voice Cloning, and ships with the app (scripts/demo-voices.mts). */
 const isDemoNote = (v: VoiceMessage) => v.audio_url.endsWith('/hello.mp3') && v.translated_text === 'Rohan, I missed you a lot today. Did you eat?';
+/** The demo's older notes are computer voices, recorded once (scripts/demo-voices.mts). Real recordings have random names, so they never match. */
+const SHIPPED: Record<string, string> = { isha: 'isha-en', papa: 'papa-hi', sweater: 'maa-sweater-hi' };
+const shipped = (v: VoiceMessage) => (Platform.OS === 'web' ? SHIPPED[/\/(\w+)\.mp3$/.exec(v.audio_url)?.[1] ?? ''] : undefined);
 function ownVoice(v: VoiceMessage) {
   if (Platform.OS === 'web' && isDemoNote(v)) return Promise.resolve(recording('maa-en'));
+  if (shipped(v) === 'maa-sweater-hi') return Promise.resolve(recording('maa-sweater-en'));
   const had = made.get(v.id);
   if (had) return had;
   const sound = api.ownVoice(v.id).then((r) => `data:${r.mime};base64,${r.audio}`);
@@ -126,7 +141,7 @@ export function VoiceRow({ v, ahead }: { v: VoiceMessage; ahead?: boolean }) {
           <Txt size="xs" color={t.c.muted}>{Math.max(1, Math.round(v.duration_seconds))}s, {ago(v.created_at, tr, locale)}{mine && v.heard_at ? `, ${tr('Heard')}` : ''}</Txt>
         </View>
         <Btn kind={fresh ? 'primary' : 'plain'} icon={s.state === 'playing' ? 'stop' : 'play'} busy={s.state === 'loading'} label={tr(s.state === 'playing' ? 'Stop' : 'Listen')}
-          onPress={() => run('play', async () => { await s.playFile(v.audio_url); if (fresh) await api.heard(v.id); })} />
+          onPress={() => run('play', async () => { await (shipped(v) ? s.playMade(async () => recording(shipped(v)!)) : s.playFile(v.audio_url)); if (fresh) await api.heard(v.id); })} />
       </View>
       {v.translated_text && !mine ? <Txt size="sm" style={{ marginTop: 8 }}>{v.translated_text}</Txt> : null}
       {v.transcription ? <Txt size="sm" color={v.translated_text && !mine ? t.c.muted : t.c.ink} style={{ marginTop: 4 }}>{v.transcription}</Txt> : null}

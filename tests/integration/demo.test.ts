@@ -16,16 +16,17 @@ async function demo() {
 }
 
 test('a demo is lived in, adds up, and its waiting quest opens the swing and the letterbox', async () => {
-  const d = await demo(), r = await rel(d.family);
+  const d = await demo(), all = await sql('select * from relationships where family_id=$1', [d.family]), r = all.find((x: any) => [x.user_a, x.user_b].includes(d.me) && [x.user_a, x.user_b].includes(d.maa))!;
+  assert.equal(all.length, 6); for (const x of all) { assert.equal(await ledger(x.id), x.warmth_score); assert.ok(x.peak_warmth < 65); }
   assert.equal(r.warmth_score, 62);
   assert.equal(await ledger(r.id), 62);
   assert.equal(await xp(d.me), Number((await sql('select sum(points) s from user_xp_events where user_id=$1', [d.me]))[0].s));
-  const q = (await ok<any[]>(d.c.from('quests').select('*').eq('status', 'pending')))[0];
+  const q = (await ok<any[]>(d.c.from('quests').select('*').eq('status', 'pending').eq('created_by', d.maa)))[0];
   assert.ok(Date.parse(q.due_date) > Date.now());
   await ok(d.c.rpc('accept_quest', { p_quest: q.id }));
   const done = await ok<any>(d.c.rpc('complete_quest', { p_quest: q.id }));
   assert.deepEqual([done.warmth_score, done.unlocked.map((u: any) => u.key)], [65, ['swing', 'mailbox']]);
-  assert.equal((await rel(d.family)).current_streak, 7);
+  assert.equal((await sql('select current_streak from relationships where id=$1', [r.id]))[0].current_streak, 7);
 });
 
 test('demos are private, and only demo accounts can start one', async () => {

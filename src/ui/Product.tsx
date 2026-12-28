@@ -9,7 +9,7 @@ import { Columns, Home, PlaySample, Rule, TextLink, useWide } from '@/ui/Front';
 import { Icon, Thing } from '@/world/Pixel';
 
 /** Screenshots of the demo family (public/shots), cut to the part being talked about. */
-const SHOTS = { garden: 780 / 452, note: 748 / 460, favour: 748 / 504, comfort: 748 / 888, flower: 748 / 796, consent: 748 / 440, 'call-rohan': 748 / 1360, 'call-maa': 748 / 1312, quiet: 748 / 372 };
+const SHOTS = { garden: 780 / 452, note: 748 / 460, favour: 748 / 504, comfort: 748 / 888, flower: 748 / 1060, consent: 748 / 440, 'call-rohan': 780 / 1352, 'call-maa': 780 / 1352, quiet: 748 / 372, people: 748 / 476 };
 function Shot({ of, alt, note, max = 420 }: { of: keyof typeof SHOTS; alt: string; note?: string; max?: number }) {
   const t = useTheme();
   return <View style={{ width: '100%', maxWidth: max, alignSelf: 'center', gap: 6 }}>
@@ -43,12 +43,12 @@ const SARVAM: [string, string][] = [
   ['Document AI', 'Reads a photo of a handwritten list.'],
 ];
 const RULES: [string, string][] = [
-  ['Two people, always', 'There is no AI relative to chat to. AI carries what one person said to another.'],
+  ['Always a real person', 'There is no AI relative to chat to. AI carries what one person said to another.'],
   ['A person presses send', 'AI writes a draft. Someone in the family reads it and sends it.'],
   ['The database gives rewards', 'A model cannot hand out XP or warmth. The rules live in the database.'],
   ['Calls are forgotten', 'The sound is erased when the call ends, and the words within a day. Only lines you keep stay.'],
   ['Families are walled off', 'Every table checks who is asking. Our tests try to break in from another family.'],
-  ['No guilt', 'No ranking of who loves whom more. Unlocked things are never taken back.'],
+  ['No guilt', 'A quiet month costs nothing, and nobody is ranked. Unlocked things are never taken back.'],
 ];
 
 /** /about/kinfolk: the whole product for someone meeting it for the first time. In English, like the page about the models. */
@@ -62,11 +62,11 @@ export function Product() {
         <Columns gap={wide ? 48 : 22} center>
           <View style={{ gap: 14 }}>
             <Title>Kinfolk is an app that gets families to talk more.</Title>
-            <Txt>It is for people who live apart, and may not share a first language. You call, leave voice notes and ask small favours, each in your own language. Every time you talk, a garden you share grows.</Txt>
+            <Txt>It is for up to six people who live apart, and may not share a first language. You call, leave voice notes and ask small favours, each in your own language. Every time you talk, the garden you share grows.</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{demo}<Btn big kind="plain" icon="play" label="Watch the film" onPress={() => Linking.openURL('https://youtu.be/q5rfUp7DHHk')} /></View>
-            <Txt size="sm" color={t.c.muted}>No sign-up. You get a garden of your own, with a sample Maa in it.</Txt>
+            <Txt size="sm" color={t.c.muted}>No sign-up. You get a garden of your own, with a sample family in it.</Txt>
           </View>
-          <Shot of="garden" max={520} alt="A pixel garden in daylight: a house with a marigold garland, Rohan and Maa on the path, and flowers around them" />
+          <Shot of="garden" max={520} alt="A pixel garden in daylight: a house with a marigold garland, Rohan, Maa, Papa and Isha on the path, and flowers around them" />
         </Columns>
       </View>
 
@@ -101,18 +101,22 @@ export function Product() {
           <Txt>A cat sits on every main screen. Tell her what you want in your own words and she finds the button for you. She asks before she sends anything.</Txt>
           <Txt>The app speaks English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam and Punjabi, and can write the Indian ones in English letters.</Txt>
         </Part>
+        <Part flip title="Room for the whole family" shot={<Shot of="people" alt="Maa, Papa and Isha side by side, each with a small warmth bar, and Rohan's warmth with Maa below" />}>
+          <Txt>Everyone lives in one garden, and you share a separate warmth with each of them. Tap Papa, and the big button calls Papa.</Txt>
+          <Txt>A call is always between two people, because that is where the real talking happens. Voice notes stay between the two of you as well.</Txt>
+        </Part>
       </View>
 
       <View style={{ gap: 26 }}>
         <Title>The garden pays you to talk</Title>
-        <Txt style={{ maxWidth: 680 }}>A call is worth twice the hardest errand. XP is yours, for hats and small things. Warmth belongs to the two of you, and it is what makes the garden bloom.</Txt>
+        <Txt style={{ maxWidth: 680 }}>A call is worth twice the hardest errand. XP is yours, for hats and small things. Warmth belongs to two people, and it is what makes the garden bloom. Calling Papa counts as much as calling Maa.</Txt>
         <Panel><View style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row' }}><View style={{ flex: 1 }} /><Txt size="xs" bold color={t.c.muted} style={{ width: 70, textAlign: 'right' }}>XP</Txt><Txt size="xs" bold color={t.c.muted} style={{ width: 80, textAlign: 'right' }}>Warmth</Txt></View>
           {PAYS.map(([icon, what, xp, warmth], i) => <View key={what} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}><Icon name={icon} size={28} /><Txt bold={i < 2} style={{ flex: 1 }}>{what}</Txt><Txt display size={i < 2 ? 'xl' : 'md'} style={{ width: 46, textAlign: 'right' }}>{xp}</Txt><Txt display size={i < 2 ? 'xl' : 'md'} color={t.c.fresh} style={{ width: 68, textAlign: 'right' }}>{`+${warmth}`}</Txt></View>)}
         </View></Panel>
-        <Txt style={{ maxWidth: 680 }}>Each has a daily limit, so a few honest minutes beat an evening of tapping. After three quiet days the garden dims by one point a day, and it never goes dark.</Txt>
-        <View style={{ marginTop: wide ? 40 : 20 }}><Part title="Flowers that remember" shot={<Shot of="flower" alt="A big orange flower for Saturday, 26 December, when Rohan called Maa, with a line he kept: I made rajma today. When are you coming home?" />}>
-          <Txt>Every call and voice note grows a flower. Tap one and you are back on that day, with the voice note to play again, or the line you kept from the call.</Txt>
+        <Txt style={{ maxWidth: 680 }}>It is not a daily chore. Warmth never drops, there is no streak to lose, and a reminder comes once a week at most. Each reward has a daily limit, so there is nothing to gain from tapping all evening.</Txt>
+        <View style={{ marginTop: wide ? 40 : 20 }}><Part title="Flowers that remember" shot={<Shot of="flower" alt="A big orange flower for Saturday, 26 December, when Rohan called Maa, with Maa's rajma secret in English and Hindi, kept from the call" />}>
+          <Txt>Every call and voice note grows a flower. Tap one and you are back on that day, with the voice note to play again, or the line you kept from the call, in both languages.</Txt>
           <Txt>A note you have not heard yet is a bud. It opens when you listen.</Txt>
           <Txt>Hats run out. This does not, because the reward is your own family.</Txt>
           <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-end' }} aria-hidden>{['call-0', 'voice-2', 'call-1', 'bud', 'voice-0', 'call-2'].map((k) => <Thing key={k} name={k} scale={3} />)}</View>

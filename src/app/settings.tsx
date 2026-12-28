@@ -16,9 +16,9 @@ import { READERS, readerFor, voiceName } from '../../supabase/functions/_shared/
 import { ProfileForm, saveProfile, useProfileDraft } from '@/ui/ProfileForm';
 
 export default function Settings() {
-  const { me, family } = useFamily(), { t } = useT(), qc = useQueryClient(), { busy, run } = useAction(), [draft, set] = useProfileDraft(me);
-  const [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast(), preview = useSound('voice-preview'), { look, setLook } = useLook();
-  const [sheet, setSheet] = useState<'password' | 'leave' | 'delete' | null>(null), [old, setOld] = useState(''), [fresh, setFresh] = useState('');
+  const { me, family, others, isOwner } = useFamily(), { t } = useT(), qc = useQueryClient(), { busy, run } = useAction(), [draft, set] = useProfileDraft(me);
+  const [out, setOut] = useState(''), [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast(), preview = useSound('voice-preview'), { look, setLook } = useLook();
+  const [sheet, setSheet] = useState<'password' | 'leave' | 'remove' | 'delete' | null>(null), [old, setOld] = useState(''), [fresh, setFresh] = useState('');
   const open = (s: typeof sheet) => { setOld(''); setFresh(''); setSheet(s); };
   // Phones get passed around at home, so both of these ask for the password again.
   const prove = async () => { if ((await supabase.auth.signInWithPassword({ email: me.email, password: old })).error) throw new AppError('bad_password'); };
@@ -44,6 +44,7 @@ export default function Settings() {
       <Field label={t('Join a second family')} value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="ABCD-2345" maxLength={12} />
       {code.replace(/[^a-z0-9]/gi, '').length >= 8 ? <Btn kind="plain" label={t('Join family')} busy={busy === 'join'} onPress={() => run('join', async () => { await api.joinFamily(code); await reload(); router.dismissTo('/'); })} /> : null}
       <View style={{ height: 8 }} />
+      {isOwner && others.length && !family?.is_demo ? <Btn kind="plain" label={t('Take someone out')} onPress={() => { setOut(''); open('remove'); }} /> : null}
       {family ? <Btn kind="plain" label={t('Leave this family')} onPress={() => open('leave')} /> : null}
       <Section title={t('Account')} />
       <Btn kind="plain" label={t('Change password')} onPress={() => open('password')} />
@@ -59,6 +60,11 @@ export default function Settings() {
           if (error && !/different/i.test(error.message)) throw new AppError('generic');
           open(null); toast(t('Your password is changed.'));
         })} />
+      </Sheet>
+      <Sheet open={sheet === 'remove'} onClose={() => open(null)} title={t('Take someone out')}>
+        <Choice value={out} onChange={setOut} options={others.map((o) => ({ value: o.id, label: o.display_name }))} />
+        <Txt>{t('They will no longer see this garden, and the invite code changes. Everyone else keeps their memories.')}</Txt>
+        <Btn big kind="danger" disabled={!out} label={t('Take out')} busy={busy === 'remove'} onPress={() => run('remove', async () => { await api.removeMember(family!.id, out); open(null); qc.invalidateQueries(); })} />
       </Sheet>
       <Sheet open={sheet === 'leave'} onClose={() => open(null)} title={t('Leave this family')}>
         <Txt>{t('What you shared stays with the family. Your warmth with them and your open quests end.')}</Txt>

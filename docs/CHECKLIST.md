@@ -26,6 +26,5 @@ Foundation, warmth, XP, streaks, quests (including recurring), rituals, memory w
 ## Not built
 
 - Password reset by email (needs an email service; changing a known password works)
-- Removing another member
 - Weekly scrapbook, family wellbeing
 - Reporting and moderation tools

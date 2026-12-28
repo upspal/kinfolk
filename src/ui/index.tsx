@@ -8,7 +8,7 @@ import { inLatin, useT } from '@/lib/i18n';
 import { LANGUAGES, type Lang } from '@/lib/languages';
 import { setEnglishLetters, useEnglishLetters } from '@/lib/letters';
 import { hasIndic } from '@/lib/roman';
-import { useTheme, type Theme } from '@/theme';
+import { useLook, useTheme, type Theme } from '@/theme';
 import { Icon, Thing } from '@/world/Pixel';
 
 type Size = keyof Theme['size'];
@@ -146,6 +146,12 @@ export function Letters({ lang }: { lang: Lang }) {
 export function CatBtn() {
   const t = useTheme(), { t: tr } = useT(), call = useCallCat();
   return call ? <Pressable accessibilityRole="button" accessibilityLabel={tr('Ask the cat for help')} onPress={call} hitSlop={4} style={{ minWidth: t.touch, minHeight: t.touch, alignItems: 'center', justifyContent: 'center' }}><Thing name="cat" scale={t.mode === 'comfort' ? 5 : 4} /></Pressable> : null;
+}
+
+/** A moon by day and a sun by night: one tap changes the look. */
+export function LookBtn() {
+  const { dark } = useTheme(), { setLook } = useLook(), { t: tr } = useT();
+  return <IconBtn icon={dark ? 'sun' : 'moon'} label={tr('Light or dark')} onPress={() => setLook(dark ? 'light' : 'dark')} />;
 }
 
 /** Back to where they came from, or home when the page was opened directly from a link. */

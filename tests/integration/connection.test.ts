@@ -8,7 +8,6 @@ const quiet = async (family: string, days: number) => {
 
 test('a voice message reaches only its receiver and warms the pair', async () => {
   const { mum, kid, family } = await pair();
-  await sql('update families set max_members=3 where id=$1', [family.id]);
   const dadi = await person('Dadi');
   await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
   const path = await upload(mum, family.id, 'm4a', 'audio/mp4');
@@ -33,33 +32,46 @@ test('one phone call is counted once whoever logs it', async () => {
   assert.equal((await ok<any[]>(mum.c.from('family_world_items').select('*'))).length, 1);
 });
 
-test('decay waits, is gentle, has a floor, and is never applied twice', async () => {
-  const { mum, family } = await pair();
-  const run = async () => { await mum.c.rpc('refresh_family', { p_family: family.id }); return (await rel(family.id)).warmth_score; };
-  await sql('update relationships set warmth_score=60, peak_warmth=60 where family_id=$1', [family.id]);
-  await sql("update warmth_events set points=60 where relationship_id=(select id from relationships where family_id=$1)", [family.id]);
-  await quiet(family.id, 3); assert.equal(await run(), 60, 'grace period');
-  await quiet(family.id, 5); assert.equal(await run(), 58, 'one point per quiet day');
-  assert.equal(await run(), 58, 'second run changes nothing');
-  await sql("update warmth_events set created_at = now() - interval '300 days' where event_type<>'x' and relationship_id=(select id from relationships where family_id=$1)", [family.id]);
-  await quiet(family.id, 200); assert.equal(await run(), 43, 'capped per quiet spell');
-  const r = await rel(family.id);
-  assert.equal(r.peak_warmth, 60, 'unlocks survive');
-  assert.equal(await ledger(r.id), 43);
-  assert.equal((await ok<any[]>(mum.c.from('notifications').select('*').eq('type', 'nudge'))).length, 1);
+test('quiet time costs nothing: warmth stays, and a kind word comes at most once a week', async () => {
+  const { mum, kid, family } = await pair(), dadi = await person('Dadi');
+  await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
+  await ok(mum.c.rpc('log_call', { p_family: family.id, p_with: kid.id }));
+  const run = async () => { await mum.c.rpc('refresh_family', { p_family: family.id }); return (await sql('select warmth_score s from relationships where family_id=$1 order by s', [family.id])).map((r: any) => r.s); };
+  const nudges = async () => (await sql("select user_id from notifications where family_id=$1 and type='nudge'", [family.id])).map((n: any) => n.user_id).sort();
+  await quiet(family.id, 5); assert.deepEqual([await run(), await nudges()], [[30, 30, 40], []]);
+  await quiet(family.id, 200); assert.deepEqual(await run(), [30, 30, 40]);
+  assert.deepEqual(await nudges(), [mum.id, kid.id, dadi.id].sort(), 'three quiet pairs, but one word each');
+  await run(); assert.equal((await nudges()).length, 3);
 });
 
-test('warmth never falls below the floor', async () => {
-  const { mum, family } = await pair();
-  await quiet(family.id, 100);
-  await mum.c.rpc('refresh_family', { p_family: family.id });
-  const r = await rel(family.id);
-  assert.deepEqual([r.warmth_score, await ledger(r.id)], [20, 20]);
+test('days together only ever count up, however long the gap', async () => {
+  const { mum, kid, family } = await pair();
+  await ok(mum.c.rpc('log_call', { p_family: family.id, p_with: kid.id }));
+  await sql("update relationships set current_streak=6, last_streak_day=last_streak_day-90 where family_id=$1", [family.id]);
+  await ok(mum.c.rpc('send_voice_message', { p_family: family.id, p_receiver: kid.id, p_audio: await upload(mum, family.id, 'm4a', 'audio/mp4'), p_duration: 5 }));
+  assert.equal((await rel(family.id)).current_streak, 7);
 });
 
-test('streaks forgive a missed day and ease back after a long pause', async () => {
-  const n = async (c: number, gap: number) => (await sql(`select private.next_streak($1, date '2026-01-01', date '2026-01-01' + $2::int, 2) s`, [c, gap]))[0].s;
-  assert.deepEqual([await n(6, 0), await n(6, 1), await n(6, 3), await n(6, 4), await n(0, 9)], [6, 7, 7, 4, 1]);
+test('every relative counts on their own: a second call is worth as much as the first', async () => {
+  const { mum, kid, family } = await pair(), dadi = await person('Dadi'), say = async (w: string) => { const r = await ok<any>(mum.c.rpc('log_call', { p_family: family.id, p_with: w })); return [r.xp, r.warmth]; };
+  await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
+  assert.deepEqual([await say(kid.id), await say(dadi.id)], [[25, 10], [25, 10]]);
+  await sql("update calls set created_at = created_at - interval '2 hours' where family_id=$1", [family.id]);
+  assert.deepEqual(await say(kid.id), [0, 0], 'once a day with the same person');
+  const warm = async (a: string, b: string) => (await sql('select warmth_score s from relationships where family_id=$1 and $2 in (user_a,user_b) and $3 in (user_a,user_b)', [family.id, a, b]))[0].s;
+  assert.deepEqual([await warm(mum.id, kid.id), await warm(mum.id, dadi.id), await warm(kid.id, dadi.id)], [40, 40, 30]);
+});
+
+test('a weekly ritual warms two people as soon as both have answered, without waiting for everyone', async () => {
+  const { mum, kid, family } = await pair(), dadi = await person('Dadi');
+  await ok(dadi.c.rpc('join_family', { p_code: family.invite_code }));
+  const w = (await ok<any[]>(mum.c.rpc('current_rituals', { p_family: family.id }))).find((r) => r.frequency === 'weekly');
+  await sql("update rituals set response_kind='text' where id=$1", [w.id]);
+  const say = async (p: typeof mum) => { const r = await ok<any>(p.c.rpc('complete_ritual', { p_ritual: w.id, p_text: 'Hot samosas' })); return [r.warmth, r.waiting_for]; };
+  assert.deepEqual([await say(mum), await say(kid)], [[0, 2], [10, 1]]);
+  assert.deepEqual((await sql('select warmth_score s from relationships where family_id=$1 order by s', [family.id])).map((r: any) => r.s), [30, 30, 40]);
+  assert.deepEqual(await say(dadi), [10, 0]);
+  assert.deepEqual((await sql('select warmth_score s from relationships where family_id=$1', [family.id])).map((r: any) => r.s), [40, 40, 40]);
 });
 
 test('individual and shared streaks are separate', async () => {

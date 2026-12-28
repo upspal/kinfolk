@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, rows, upload } from '@/lib/api';
 import { ago, useT } from '@/lib/i18n';
-import { useFamily, useMemories } from '@/lib/session';
+import { useFamily, useMemories, reads } from '@/lib/session';
+import { keptLine } from '@/lib/flowers';
 import { supabase } from '@/lib/supabase';
 import type { Memory } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Btn, Empty, Field, IconBtn, Load, Panel, Screen, Sheet, Txt, useAction } from '@/ui';
-import { Photo, pickPhoto } from '@/ui/bits';
+import { KeptLine, Photo, pickPhoto } from '@/ui/bits';
 import { Recorder } from '@/ui/Recorder';
 import { Avatar, Icon } from '@/world/Pixel';
 
@@ -61,7 +62,7 @@ export default function Memories() {
   );
 }
 function Card({ m, onGone }: { m: Memory; onGone: () => void }) {
-  const t = useTheme(), { t: tr, locale } = useT(), { me, members } = useFamily(), qc = useQueryClient(), { run } = useAction(), [asking, setAsking] = useState(false);
+  const t = useTheme(), { t: tr, locale } = useT(), { me, members } = useFamily(), line = m.media_type === 'note' ? keptLine(m.caption, reads(me.preferred_language)) : null, qc = useQueryClient(), { run } = useAction(), [asking, setAsking] = useState(false);
   const by = members.find((x) => x.id === m.uploaded_by), mine = m.memory_reactions.find((r) => r.user_id === me.id)?.emoji;
   const react = (emoji: string) => run('react', async () => {
     if (mine === emoji) await rows(supabase.from('memory_reactions').delete().eq('memory_id', m.id).eq('user_id', me.id));
@@ -77,7 +78,7 @@ function Card({ m, onGone }: { m: Memory; onGone: () => void }) {
     <Panel pad={false}>
       {m.media_url ? <Photo path={m.media_url} label={m.caption ?? undefined} /> : null}
       <View style={{ padding: t.pad, gap: 10 }}>
-        {m.caption ? <Txt size={m.media_url ? 'md' : 'lg'}>{m.caption}</Txt> : null}
+        {line ? <KeptLine l={line} /> : m.caption ? <Txt size={m.media_url ? 'md' : 'lg'}>{m.caption}</Txt> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Avatar avatar={by?.avatar_key ?? 'leaf'} accessory={by?.accessory_key} scale={2} />
           <View style={{ flex: 1 }}><Txt size="sm" bold>{by?.display_name ?? ''}</Txt><Txt size="xs" color={t.c.muted}>{ago(m.created_at, tr, locale)}</Txt></View>
