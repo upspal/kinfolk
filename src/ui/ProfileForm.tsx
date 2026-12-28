@@ -22,7 +22,7 @@ export async function saveProfile(p: Profile, d: ProfileDraft) {
   await rows(supabase.from('users').update({ display_name: d.name.trim(), phone: phone || null, preferred_language: d.lang, interface_mode: d.mode, onboarded: true }).eq('id', p.id));
 }
 
-export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: ProfileDraft) => void; }) {
+export function ProfileForm({ draft, set, character = true }: { draft: ProfileDraft; set: (d: ProfileDraft) => void; character?: boolean }) {
   const { t, latin } = useT(), theme = useTheme();
   const up = (x: Partial<ProfileDraft>) => set({ ...draft, ...x });
   return (
@@ -30,7 +30,7 @@ export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: Prof
       <Choice label={t('Language')} options={[...LANGUAGES]} value={draft.lang} onChange={(lang) => up({ lang })} />
       <Letters lang={draft.lang} />
       <Field label={t('Your name at home')} value={draft.name} onChangeText={(name) => up({ name })} placeholder={t('Amma, Rohan, Dadi...')} maxLength={40} />
-      <Txt bold size="sm">{t('Pick your character')}</Txt>
+      {character ? <><Txt bold size="sm">{t('Pick your character')}</Txt>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {AVATARS.map((a) => (
           <Pressable key={a} accessibilityRole="radio" accessibilityLabel={a} aria-checked={draft.avatar === a} onPress={() => up({ avatar: a })}>
@@ -39,7 +39,7 @@ export function ProfileForm({ draft, set }: { draft: ProfileDraft; set: (d: Prof
             </Panel>
           </Pressable>
         ))}
-      </View>
+      </View></> : null}
       <Txt bold size="sm">{t('How should Kinfolk look?')}</Txt>
       <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
         {([['playful', 'Playful Mode', 'A pixel garden, characters and quest cards'], ['comfort', 'Comfort Mode', 'Large text, big buttons, voice first']] as const).map(([mode, title, about]) => (

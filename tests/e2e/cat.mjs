@@ -62,6 +62,9 @@ try {
   await p.goto(BASE); const own = p.waitForResponse((r) => r.url().includes('/tour/maa-en.mp3')); await btn("Hear it in Maa's voice").click(); assert.ok((await own).ok()); await p.waitForTimeout(400); await btn('Stop').click();
   await btn('Ask the cat for help').click(); await see('Try saying'); await btn('Turn on dark mode, and ask Maa to bring milk tomorrow').waitFor(); await p.waitForTimeout(500); await shot('try'); await p.getByRole('button', { name: 'Go back' }).last().click();
   step('her demo note plays at once in her voice, and the cat suggests two things in one breath');
+  await p.goto(`${BASE}/me`); await btn('Change your character').click(); const pick = (n) => p.getByRole('radio', { name: n, exact: true });
+  await pick('Hibiscus clip').click(); await p.getByRole('radio', { name: 'Hibiscus clip', checked: true }).waitFor(); await p.waitForTimeout(1200); await p.reload(); await p.getByRole('radio', { name: 'Hibiscus clip', checked: true }).waitFor(); await pick('None').click(); await p.waitForTimeout(800);
+  step('a hat can be put on, stays on, and comes off');
   await p.goto(`${BASE}/settings`); const tried = p.waitForResponse((r) => r.url().includes('/tour/voice-en-shubh.mp3')); await p.getByRole('radio', { name: 'Shubh' }).click(); assert.ok((await tried).ok());
   await p.waitForTimeout(1200); await p.reload(); await p.getByRole('radio', { name: 'Shubh', checked: true }).waitFor(); await p.getByRole('radio', { name: 'Shubh' }).scrollIntoViewIfNeeded(); await shot('voices');
   step('the voice that reads aloud can be heard, chosen and is remembered');

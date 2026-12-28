@@ -29,11 +29,12 @@ export type VoiceMessage = { id: string; sender_id: string; receiver_id: string;
 export type Memory = { id: string; uploaded_by: string; media_url: string | null; caption: string | null; media_type: 'photo' | 'voice' | 'note'; created_at: string; memory_reactions: { user_id: string; emoji: string }[] };
 export type Ritual = { id: string; title: string; title_hi: string | null; description: string; description_hi: string | null; frequency: 'daily' | 'weekly'; response_kind: 'photo' | 'voice' | 'text' };
 export type RitualAnswer = { id: string; ritual_id: string; user_id: string; period_start: string; response_text: string | null; completed_at: string };
+export type Unlocked = Pick<Unlockable, 'key' | 'name' | 'name_hi' | 'kind'>;
 export type Unlockable = { key: string; name: string; name_hi: string; kind: 'accessory' | 'pet' | 'garden' | 'effect'; unlock_by: 'xp' | 'warmth'; threshold: number };
 export type RewardRule = { key: string; xp: number; warmth: number; daily_limit: number };
 export type WarmthEvent = { id: string; event_type: string; points: number; actor_id: string | null; event_day: string; created_at: string };
 export type Reward = {
   id?: string; xp: number; warmth: number; warmth_score?: number; total_xp?: number; limited?: boolean; duplicate?: boolean; awaiting_confirmation?: boolean; waiting_for?: number;
-  status?: string; unlocked?: { key: string; name: string; name_hi: string; kind: string }[];
+  status?: string; unlocked?: Unlocked[];
 };
 export type Draft = { title: string; description: string; category: Category; difficulty: Difficulty; due_date: string | null; location: string | null; objectives: string[] };

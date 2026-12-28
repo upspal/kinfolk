@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useT } from '@/lib/i18n';
 import { levelOf, useFamily } from '@/lib/session';
 import { useTheme } from '@/theme';
@@ -15,9 +15,10 @@ export default function Me() {
     <Screen title={me.display_name} back={false} right={<IconBtn icon="gear" label={t('Settings')} onPress={() => router.push('/settings')} />}>
       <Panel>
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-end' }}>
-          <Avatar avatar={me.avatar_key} accessory={me.accessory_key} scale={6} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Change your character')} onPress={() => router.push('/character')}><Avatar avatar={me.avatar_key} accessory={me.accessory_key} scale={6} /></Pressable>
           <View style={{ flex: 1, gap: 8 }}><Txt display size="xl">{t('Level')} {lv.level}</Txt><Bar value={lv.into} max={lv.need} /><Txt size="xs" color={c.muted}>{xp} XP ({lv.into}/{lv.need})</Txt></View>
         </View>
+        <Btn kind="plain" icon="person" style={{ marginTop: 14 }} label={t('Change your character')} onPress={() => router.push('/character')} />
       </Panel>
       <Panel><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Icon name="flame" size={44} /><View style={{ flex: 1 }}><Txt display size="lg">{streak} {t(streak === 1 ? 'day' : 'days')}</Txt><Txt size="sm" color={c.muted}>{t('My streak')}. {t('Longest')}: {progress?.longest_streak ?? 0}</Txt></View></View></Panel>
       <Btn kind="warm" icon="leaf" label={t('Your garden')} onPress={() => router.push('/garden')} />

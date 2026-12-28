@@ -64,7 +64,7 @@ function Routes() {
       <Stack.Protected guard={inside}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="quest/new" /><Stack.Screen name="quest/[id]" /><Stack.Screen name="voice" /><Stack.Screen name="call" /><Stack.Screen name="live/[id]" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="warmth" /><Stack.Screen name="garden" /><Stack.Screen name="history" /><Stack.Screen name="notifications" /><Stack.Screen name="settings" />
+        <Stack.Screen name="warmth" /><Stack.Screen name="garden" /><Stack.Screen name="character" /><Stack.Screen name="history" /><Stack.Screen name="notifications" /><Stack.Screen name="settings" />
         <Stack.Screen name="celebrate" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Screen name="join/[code]" /><Stack.Screen name="about/[page]" />

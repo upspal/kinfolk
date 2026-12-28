@@ -88,7 +88,8 @@ const things: Record<string, { rows: string[]; pal: Record<string, string> }> = 
 };
 export const thingArt = (key: string): PixelArt | null => {
   const id = `thing/${key}`;
-  if (!cache.has(id) && things[key]) cache.set(id, fromSprite(things[key].rows, things[key].pal, INK));
+  const it = things[key] ?? accessories[key];
+  if (!cache.has(id) && it) cache.set(id, fromSprite(it.rows, it.pal, INK));
   return cache.get(id) ?? null;
 };
 export const spriteRows = (key: string) => things[key];

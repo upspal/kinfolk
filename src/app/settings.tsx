@@ -5,7 +5,7 @@ import { Platform, View } from 'react-native';
 import { api, AppError, rows } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { disablePush, enablePush, pushEnabled, pushSupported } from '@/lib/push';
-import { useCatalog, useFamily } from '@/lib/session';
+import { useFamily } from '@/lib/session';
 import { recording, useSound } from '@/lib/audio';
 import { againTour } from '@/lib/tour';
 import { supabase } from '@/lib/supabase';
@@ -16,20 +16,18 @@ import { READERS, readerFor, voiceName } from '../../supabase/functions/_shared/
 import { ProfileForm, saveProfile, useProfileDraft } from '@/ui/ProfileForm';
 
 export default function Settings() {
-  const { me, progress, family } = useFamily(), { t, say } = useT(), qc = useQueryClient(), { busy, run } = useAction(), [draft, set] = useProfileDraft(me);
+  const { me, family } = useFamily(), { t } = useT(), qc = useQueryClient(), { busy, run } = useAction(), [draft, set] = useProfileDraft(me);
   const [push, setPush] = useState(false), [code, setCode] = useState(''), toast = useToast(), preview = useSound('voice-preview'), { look, setLook } = useLook();
   const [sheet, setSheet] = useState<'password' | 'leave' | 'delete' | null>(null), [old, setOld] = useState(''), [fresh, setFresh] = useState('');
   const open = (s: typeof sheet) => { setOld(''); setFresh(''); setSheet(s); };
   // Phones get passed around at home, so both of these ask for the password again.
   const prove = async () => { if ((await supabase.auth.signInWithPassword({ email: me.email, password: old })).error) throw new AppError('bad_password'); };
   useEffect(() => { pushEnabled().then(setPush); }, []);
-  const owned = useCatalog().data?.filter((u) => u.kind === 'accessory' && u.threshold <= (progress?.total_xp ?? 0)) ?? [];
   const families = useQuery({ queryKey: ['families'], queryFn: () => rows<Family[]>(supabase.from('families').select('*')) }).data ?? [];
   const reload = () => qc.invalidateQueries();
   return (
     <Screen title={t('Settings')} footer={<Btn big label={t('Save')} disabled={!draft.name.trim()} busy={busy === 'save'} onPress={() => run('save', async () => { await saveProfile(me, draft); await reload(); router.back(); })} />}>
-      <ProfileForm draft={draft} set={set} />
-      {owned.length ? <Choice label={t('Accessory')} value={draft.accessory ?? ''} onChange={(v) => set({ ...draft, accessory: v || null })} options={[{ value: '', label: t('None') }, ...owned.map((u) => ({ value: u.key, label: say(u.name) }))]} /> : null}
+      <ProfileForm draft={draft} set={set} character={false} />
       <Section title={t('Light or dark')} />
       <Choice<Look> value={look} onChange={setLook} options={[{ value: 'auto', label: t('Same as this device') }, { value: 'light', label: t('Light'), icon: 'sun' }, { value: 'dark', label: t('Dark'), icon: 'moon' }]} />
       <Section title={t('Your voice in other languages')} />

@@ -1,12 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Platform, useWindowDimensions, View } from 'react-native';
+import { api } from '@/lib/api';
 import { useT } from '@/lib/i18n';
-import { useFamily } from '@/lib/session';
-import type { Reward } from '@/lib/types';
+import { useFamily, useMe } from '@/lib/session';
+import type { Reward, Unlocked } from '@/lib/types';
 import { useTheme } from '@/theme';
-import { Bar, Btn, Panel, Screen, Txt } from '@/ui';
+import { Bar, Btn, Panel, Screen, Txt, useAction } from '@/ui';
 import { Avatar, Icon, Thing } from '@/world/Pixel';
 import { useReducedMotion } from '@/world/WorldView';
 
@@ -20,6 +22,16 @@ function Petal({ i, h }: { i: number; h: number }) {
     return { transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-40, h] }) }, { translateX: y.interpolate({ inputRange: at, outputRange: at.map((v) => Math.sin(v * 9 + i) * 18) }) }], opacity: y.interpolate({ inputRange: [0, 0.9, 0.92, 1], outputRange: [1, 1, 0, 0] }) };
   }, [y, h, i]);
   return <Animated.View style={[{ position: 'absolute', left: `${(i * 41) % 100}%`, width: size, height: size, backgroundColor: COLORS[i % COLORS.length] }, st]} />;
+}
+
+/** A hat goes on, and the character screen opens to show it. A garden thing is placed in the garden. */
+function Use({ u }: { u: Unlocked }) {
+  const { t } = useT(), { me } = useFamily(), { reload } = useMe(), qc = useQueryClient(), { busy, run } = useAction(), wear = u.kind === 'accessory';
+  return <Btn kind="warm" label={t(wear ? 'Wear it' : 'Place it')} busy={busy === 'use'} onPress={() => run('use', async () => {
+    if (!wear) return router.replace('/garden');
+    if (me.accessory_key !== u.key) { await api.setAvatar(me.avatar_key, u.key); await Promise.all([reload(), qc.invalidateQueries({ queryKey: ['family'] })]); }
+    router.push('/character');
+  })} />;
 }
 
 export default function Celebrate() {
@@ -43,7 +55,7 @@ export default function Celebrate() {
           </View>
           {r.warmth > 0 ? <Bar value={score} max={100} color="#F0507F" /> : null}
         </Panel> : null}
-        {r.unlocked?.map((u) => <Panel key={u.key} fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={u.key} scale={4} /><View style={{ flex: 1 }}><Txt size="xs" bold color={t.c.muted}>{tr('Unlocked')}</Txt><Txt display size="lg">{say(u.name)}</Txt></View><Btn kind="plain" label={tr('Place it')} onPress={() => router.replace('/garden')} /></View></Panel>)}
+        {r.unlocked?.map((u) => <Panel key={u.key} fill={t.c.soft}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Thing name={u.key} scale={4} /><View style={{ flex: 1 }}><Txt size="xs" bold color={t.c.muted}>{tr('Unlocked')}</Txt><Txt display size="lg">{say(u.name)}</Txt></View><Use u={u} /></View></Panel>)}
       </Screen>
       {!still && !waiting ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>{Array.from({ length: t.mode === 'comfort' ? 14 : 40 }, (_, i) => <Petal key={i} i={i} h={height} />)}</View> : null}
     </View>
