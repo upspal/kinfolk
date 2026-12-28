@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, upload } from '@/lib/api';
@@ -9,7 +9,7 @@ import { speechLocale } from '@/lib/languages';
 import { useFamily, useQuests } from '@/lib/session';
 import type { Objective, Quest } from '@/lib/types';
 import { useTheme } from '@/theme';
-import { Bar, Btn, Chip, Empty, Field, Load, Panel, Screen, Sheet, Txt, useAction, useToast } from '@/ui';
+import { Bar, Btn, Chip, Empty, Field, Load, Panel, Screen, Sheet, Txt, useAction, useToast, leave } from '@/ui';
 import { CATEGORY, celebrate, DIFFICULTY, Photo, pickPhoto, questState } from '@/ui/bits';
 import { Avatar, Icon } from '@/world/Pixel';
 
@@ -40,7 +40,7 @@ function Detail({ q }: { q: Quest }) {
   const later = (days: number) => run('later', async () => {
     const d = new Date();
     if (days === 0) d.setHours(d.getHours() < 18 ? 18 : d.getHours() + 2, 0, 0, 0); else { d.setDate(d.getDate() + days); d.setHours(10, 0, 0, 0); }
-    await api.postpone(q.id, d); setSheet(null); await refresh(); toast(when(d.toISOString(), tr, locale)); router.back();
+    await api.postpone(q.id, d); setSheet(null); await refresh(); toast(when(d.toISOString(), tr, locale)); leave();
   });
   const footer = mine && active ? (
     q.status === 'pending' || q.status === 'expired' ? <>
@@ -49,7 +49,7 @@ function Detail({ q }: { q: Quest }) {
     </> : <><Btn big label={tr('Mark as done')} icon="check" onPress={() => setSheet('done')} /><Btn kind="quiet" label={tr('Not now')} onPress={() => setSheet('later')} /></>
   ) : !mine && confirm ? <>
     <Btn big icon="heart" label={tr('All good, thank you!')} busy={busy === 'yes'} onPress={() => run('yes', async () => { const r = await api.verify(q.id, true); qc.invalidateQueries(); celebrate({ ...r, xp: 0 }, q.title, { icon: c.icon }); })} />
-    <Btn kind="quiet" label={tr('Not quite yet')} busy={busy === 'no'} onPress={() => run('no', async () => { await api.verify(q.id, false); await refresh(); router.back(); })} />
+    <Btn kind="quiet" label={tr('Not quite yet')} busy={busy === 'no'} onPress={() => run('no', async () => { await api.verify(q.id, false); await refresh(); leave(); })} />
   </> : undefined;
   return (
     <Screen title={tr(c.label)} footer={footer}>
@@ -86,7 +86,7 @@ function Detail({ q }: { q: Quest }) {
       </Panel> : null}
       {done?.completion_note ? <Panel fill={t.c.soft}><Txt size="sm" bold color={t.c.muted}>{nameOf(q.assigned_to)}</Txt><Txt>{done.completion_note}</Txt></Panel> : null}
       {done?.proof_url ? <Panel pad={false}><Photo path={done.proof_url} /></Panel> : null}
-      {!mine && active ? <Btn kind="danger" label={tr('Cancel this quest')} busy={busy === 'cancel'} onPress={() => run('cancel', async () => { await api.cancel(q.id); await refresh(); router.back(); })} /> : null}
+      {!mine && active ? <Btn kind="danger" label={tr('Cancel this quest')} busy={busy === 'cancel'} onPress={() => run('cancel', async () => { await api.cancel(q.id); await refresh(); leave(); })} /> : null}
       <Sheet open={sheet === 'later'} onClose={() => setSheet(null)} title={tr('When suits you?')}>
         {([['This evening', 0], ['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7]] as const).map(([l, d]) => <Btn key={l} kind="plain" label={tr(l)} onPress={() => later(d)} disabled={busy === 'later'} />)}
       </Sheet>

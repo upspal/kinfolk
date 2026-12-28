@@ -1,0 +1,37 @@
+// Rough handling: broken links, impatient tapping, pages opened directly, and no connection. Needs `npm run serve:web` and the local stack.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const B = 'http://localhost:8099', browser = await chromium.launch(), x = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await x.newPage(), errors = [], made = [];
+p.setDefaultTimeout(10_000); p.on('pageerror', (e) => errors.push(e.message));
+p.on('request', (r) => { const m = /rpc\/(create_quest|accept_quest|complete_quest)$/.exec(r.url()); if (m && r.method() === 'POST') made.push(m[1]); });
+const button = (name) => p.getByRole('button', { name, exact: typeof name === 'string' }).last(), text = async () => (await p.locator('#root').innerText()).replace(/\s+/g, ' ');
+const mash = (l) => l.evaluate((e) => { for (let i = 0; i < 10; i++) e.click(); }), on = (n) => p.waitForFunction((i) => document.querySelectorAll('[role=tab]')[i]?.getAttribute('aria-selected') === 'true', n);
+const ok = (s) => console.log('ok -', s);
+
+await p.goto(`${B}/join/demo`); await p.getByText('this bar fills').first().waitFor(); await button(/^Skip/).click(); await p.waitForTimeout(500);
+
+for (const u of ['/quest/not-a-uuid', '/live/abc', '/celebrate?r=null', '/celebrate?r=%7Bbad', '/celebrate?r=%7B%22unlocked%22%3A5%7D', '/voice?to=zzz', '/about/zzz', '/nowhere/at/all']) {
+  await p.goto(B + u); await p.waitForTimeout(2200); assert.ok((await text()).length > 20, `${u} shows something`);
+}
+await p.goto(`${B}/live/abc`); await button('Try again').waitFor(); for (let i = 0; i < 12; i++) { await p.waitForTimeout(500); assert.ok(await button('Try again').isVisible(), 'the message stays'); }
+ok('broken links always lead somewhere');
+
+await p.goto(`${B}/quest/new?say=bring%20mangoes`); await button('Send quest').waitFor(); await p.waitForTimeout(100); await mash(button('Send quest'));
+await p.waitForURL(`${B}/`); await p.waitForTimeout(500); assert.equal(made.filter((m) => m === 'create_quest').length, 1);
+ok('ten taps on Send make one quest, and a page opened directly goes home');
+
+await p.locator('[role=button]').filter({ hasText: 'From Maa' }).filter({ hasText: 'New' }).last().click();
+await p.waitForURL(/quest\/[0-9a-f-]{36}/); await mash(button('I will do it')); await button('Mark as done').waitFor(); await p.waitForTimeout(500);
+await button('Mark as done').click(); await mash(button('Finish quest')); await p.waitForURL(/celebrate/);
+assert.deepEqual(made.filter((m) => m !== 'create_quest'), ['accept_quest', 'complete_quest']);
+ok('ten taps on accept and finish count once');
+
+await p.goto(`${B}/`); await button(/^Talk to/).waitFor(); await p.waitForTimeout(800); await x.setOffline(true);
+for (const i of [1, 2, 3, 4, 0]) { await p.getByRole('tab').nth(i).click(); await on(i); }
+await x.setOffline(false); await p.goto(`${B}/quest/new?say=bring%20curd`); await button('Send quest').waitFor(); await p.waitForTimeout(500); await x.setOffline(true);
+await button('Send quest').click(); await p.getByText(/You seem to be offline/).first().waitFor(); assert.equal(await p.getByLabel('Quest title').inputValue(), 'bring curd', 'the words are kept');
+await x.setOffline(false); await button('Send quest').click(); await p.waitForURL(`${B}/`);
+ok('without a connection every tab opens, nothing typed is lost, and it can be sent when the line is back');
+
+assert.deepEqual(errors, []); ok('no page errors were raised'); await browser.close(); process.exit(0);

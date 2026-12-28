@@ -98,10 +98,19 @@ export function useFamily() {
   };
 }
 
+/** Open quests are read apart from finished ones, so a long history never pushes out an old request nobody has answered. */
+async function readQuests(f: string) {
+  const some = (open: boolean, most: number) => {
+    const q = supabase.from('quests').select('*, quest_objectives(*), quest_completions(completion_note, proof_url)').eq('family_id', f), done = ['completed', 'verified', 'cancelled'];
+    return rows<Quest[]>((open ? q.not('status', 'in', `(${done})`) : q.in('status', done)).order('created_at', { ascending: false }).limit(most));
+  };
+  return (await Promise.all([some(true, 150), some(false, 80)])).flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+
 /** What Home shows. Listed here so a new demo can ask for all of it at once. */
 const LISTS = {
   family: readFamily,
-  quests: (f: string) => rows<Quest[]>(supabase.from('quests').select('*, quest_objectives(*), quest_completions(completion_note, proof_url)').eq('family_id', f).order('created_at', { ascending: false }).limit(150)),
+  quests: readQuests,
   notices: (f: string) => rows<Notice[]>(supabase.from('notifications').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(60)),
   activity: (f: string) => rows<Activity[]>(supabase.from('activity_events').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(100)),
   voices: (f: string) => rows<VoiceMessage[]>(supabase.from('voice_messages').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(40)),

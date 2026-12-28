@@ -31,7 +31,7 @@ const sound = (line: string) => {
 /** A call where each person speaks, and hears, their own language. */
 export default function Live() {
   const { id } = useLocalSearchParams<{ id: string }>(), { me, others } = useFamily(), { t: say } = useT(), qc = useQueryClient();
-  const call = useQuery({ queryKey: ['live-call', id], staleTime: 0, refetchInterval: (q) => (q.state.data?.status === 'ended' ? false : 4_000), queryFn: () => rows<LiveCall>(supabase.from('live_calls').select('*').eq('id', id).single()) });
+  const call = useQuery({ queryKey: ['live-call', id], staleTime: 0, refetchInterval: (q) => (!q.state.data || q.state.data.status === 'ended' ? false : 4_000), queryFn: () => rows<LiveCall>(supabase.from('live_calls').select('*').eq('id', id).single()) });
   const lines = useQuery({ queryKey: ['call-lines', id], enabled: call.data?.status === 'live', staleTime: 0, refetchInterval: 4_000, queryFn: () => rows<CallLine[]>(supabase.from('call_lines').select('*').eq('call_id', id).order('created_at')) });
   useEffect(() => {
     const ch = supabase.channel(`call-${id}`)

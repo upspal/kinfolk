@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useFamily } from '@/lib/session';
 import { useTheme } from '@/theme';
-import { Btn, Choice, Screen, Txt, useAction, useToast } from '@/ui';
+import { Btn, Choice, Screen, Txt, useAction, useToast, leave } from '@/ui';
 import { celebrate } from '@/ui/bits';
 import { Avatar } from '@/world/Pixel';
 
@@ -30,10 +30,10 @@ export default function Call() {
       <Txt role="header" display size="lg" center style={{ marginTop: 18 }}>{t('Did you get to talk?')}</Txt>
       <Btn kind="plain" icon="check" label={t('Yes, we talked')} busy={busy === 'yes'} onPress={() => run('yes', async () => {
         const r = await api.logCall(family!.id, them.id);
-        if (r.duplicate) { toast(t('Already counted. Hope it was a good one.')); router.back(); return; }
+        if (r.duplicate) { toast(t('Already counted. Hope it was a good one.')); leave(); return; }
         qc.invalidateQueries(); celebrate(r, t('A phone call'), { icon: 'phone', who: them.display_name });
       })} />
-      <Btn kind="quiet" label={t('Not this time')} onPress={() => router.back()} />
+      <Btn kind="quiet" label={t('Not this time')} onPress={() => leave()} />
     </Screen>
   );
 }

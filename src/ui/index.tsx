@@ -148,11 +148,13 @@ export function CatBtn() {
   return call ? <Pressable accessibilityRole="button" accessibilityLabel={tr('Ask the cat for help')} onPress={call} hitSlop={4} style={{ minWidth: t.touch, minHeight: t.touch, alignItems: 'center', justifyContent: 'center' }}><Thing name="cat" scale={t.mode === 'comfort' ? 5 : 4} /></Pressable> : null;
 }
 
+/** Back to where they came from, or home when the page was opened directly from a link. */
+export const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 export function Header({ title, back = true, right }: { title: string; back?: boolean; right?: ReactNode }) {
   const t = useTheme(), { t: tr } = useT(), tight = useWindowDimensions().width < 360 && title.split(' ').some((w) => w.length > 11);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: t.touch + 8, gap: 4 }}>
-      {back ? <IconBtn icon="back" label={tr('Go back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
+      {back ? <IconBtn icon="back" label={tr('Go back')} onPress={leave} /> : null}
       <Txt role="header" display size={tight ? 'lg' : 'xl'} style={{ flex: 1 }} lines={3}>{title}</Txt>
       {right}
       <CatBtn />

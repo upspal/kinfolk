@@ -10,7 +10,7 @@ import { recording, useSound } from '@/lib/audio';
 import { againTour } from '@/lib/tour';
 import { supabase } from '@/lib/supabase';
 import type { Family } from '@/lib/types';
-import { Btn, Choice, Field, Screen, Section, Sheet, Txt, useAction, useToast } from '@/ui';
+import { Btn, Choice, Field, Screen, Section, Sheet, Txt, useAction, useToast, leave } from '@/ui';
 import { useLook, type Look } from '@/theme';
 import { READERS, readerFor, voiceName } from '../../supabase/functions/_shared/voices';
 import { ProfileForm, saveProfile, useProfileDraft } from '@/ui/ProfileForm';
@@ -26,7 +26,7 @@ export default function Settings() {
   const families = useQuery({ queryKey: ['families'], queryFn: () => rows<Family[]>(supabase.from('families').select('*')) }).data ?? [];
   const reload = () => qc.invalidateQueries();
   return (
-    <Screen title={t('Settings')} footer={<Btn big label={t('Save')} disabled={!draft.name.trim()} busy={busy === 'save'} onPress={() => run('save', async () => { await saveProfile(me, draft); await reload(); router.back(); })} />}>
+    <Screen title={t('Settings')} footer={<Btn big label={t('Save')} disabled={!draft.name.trim()} busy={busy === 'save'} onPress={() => run('save', async () => { await saveProfile(me, draft); await reload(); leave(); })} />}>
       <ProfileForm draft={draft} set={set} character={false} />
       <Section title={t('Light or dark')} />
       <Choice<Look> value={look} onChange={setLook} options={[{ value: 'auto', label: t('Same as this device') }, { value: 'light', label: t('Light'), icon: 'sun' }, { value: 'dark', label: t('Dark'), icon: 'moon' }]} />

@@ -8,7 +8,7 @@ import { useFamily, useRules } from '@/lib/session';
 import { handOver } from '@/lib/handoff';
 import type { Category, Difficulty, Draft, Meaning } from '@/lib/types';
 import { useTheme } from '@/theme';
-import { Btn, Chip, Choice, Field, IconBtn, Panel, Screen, Sheet, Txt, useAction, useToast } from '@/ui';
+import { Btn, Chip, Choice, Field, IconBtn, Panel, Screen, Sheet, Txt, useAction, useToast, leave } from '@/ui';
 import { CATEGORY, DIFFICULTY, pickPhoto } from '@/ui/bits';
 import { Recorder } from '@/ui/Recorder';
 import { Icon } from '@/world/Pixel';
@@ -63,7 +63,7 @@ export default function NewQuest() {
     const objectives = item.trim() ? [...d.objectives, item.trim()] : d.objectives;
     await api.createQuest({ family: family!.id, assignedTo: to || partner!.id, title: d.title, description: d.description, category: d.category, difficulty: d.difficulty, due: dates[when_]?.toISOString() ?? null, location: d.location ?? undefined, objectives, confirm, recurrence, attachment, source: heard && !heard.read ? 'voice' : 'manual' });
     await qc.invalidateQueries({ queryKey: ['quests'] });
-    toast(tr('Quest sent to {name}', { name: others.find((o) => o.id === to)?.display_name ?? partner!.display_name })); router.back();
+    toast(tr('Quest sent to {name}', { name: others.find((o) => o.id === to)?.display_name ?? partner!.display_name })); leave();
   });
   const add = () => { if (item.trim()) { up({ objectives: [...d.objectives, item.trim()].slice(0, 20) }); setItem(''); } };
 
