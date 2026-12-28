@@ -2,7 +2,7 @@ import { useWindowDimensions } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/lib/i18n';
-import { useFamily, useQuests } from '@/lib/session';
+import { useCatalog, useFamily, useQuests, useRules } from '@/lib/session';
 import { useTheme } from '@/theme';
 import { Icon } from '@/world/Pixel';
 
@@ -10,6 +10,7 @@ const TABS = [['index', 'Home', 'home'], ['quests', 'Quests', 'scroll'], ['toget
 export default function Layout() {
   const t = useTheme(), { t: tr, lang, latin } = useT(), inset = useSafeAreaInsets(), { me } = useFamily();
   const waiting = useQuests().data?.filter((q) => q.status === 'pending' && q.assigned_to === me?.id && !(q.postponed_until && Date.parse(q.postponed_until) > Date.now())).length;
+  useCatalog(); useRules(); // Fetched once here, so the garden, the character and a new quest open complete.
   const comfort = t.mode === 'comfort', narrow = useWindowDimensions().width < 360;
   return (
     <Tabs screenOptions={{
