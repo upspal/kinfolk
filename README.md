@@ -6,7 +6,9 @@
 
 Make an account, share the code with one family member, and watch the garden change.
 
-![A pixel garden home screen, the quest journal, and the same home in Comfort Mode with large Hindi text](docs/images/screens.png)
+![The Kinfolk front page: "Maa speaks Hindi. You hear English, in her voice.", beside a pixel garden and a message to play in both languages](docs/images/front-page.png)
+
+![The home screen with a pixel garden and a big Talk to Maa button, the quest journal, the character screen, and Maa's home in Comfort Mode with large Hindi text](docs/images/screens.png)
 
 Kinfolk is a private, shared pixel world for families who live apart. Phone calls, voice messages, photos and small favours make a shared garden bloom. Everyday errands become friendly quests, and a parent can create one simply by speaking.
 
