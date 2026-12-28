@@ -317,3 +317,9 @@ test('call prompts come from what the two share, never from a surprise or anothe
   const notes = state.calls.at(-1)!.body.messages[1].content;
   assert.match(notes, /tulsi/); assert.match(notes, /hibiscus/); assert.doesNotMatch(notes, /secret|surprise/i);
 });
+
+test("a list can show just the title of a quest in the reader's language", async () => {
+  const { mum, kid, family } = await pair('Maa', 'Kabir', { preferred_language: 'ta' });
+  const q = await quest(mum, kid, family.id, { p_title: 'दवाइयाँ ले आना', p_objectives: ['पर्ची साथ रखना'] });
+  assert.deepEqual(await call(kid, 'read-aloud', { kind: 'quest', id: q.id, audio: false, translate: true, title_only: true }), { status: 200, body: { text: '[ta-IN] दवाइयाँ ले आना' } });
+});

@@ -4,12 +4,12 @@ import { FROM, languageOf, toBcp47 } from '../_shared/languages.ts';
 import { createSarvam } from '../_shared/sarvam.ts';
 import { env, HttpError, me, serve, spendQuota, uuid, type Db } from '../_shared/http.ts';
 
-async function load(db: Db, kind: string, id: string): Promise<{ from?: string; writer?: string; content: string }> {
+async function load(db: Db, kind: string, id: string, titleOnly: boolean): Promise<{ from?: string; writer?: string; content: string }> {
   if (kind === 'quest') {
     const q = await db.one(`quests?id=eq.${id}&select=title,description,location,created_by,quest_objectives(description,position)`);
     const by = await db.one(`users?id=eq.${q.created_by}&select=display_name,preferred_language`);
     const steps = q.quest_objectives.sort((a: any, b: any) => a.position - b.position).map((o: any) => o.description).join(', ');
-    return { from: by.display_name, writer: by.preferred_language, content: [q.title, q.description, steps, q.location].filter(Boolean).join('. ') };
+    return { from: by.display_name, writer: by.preferred_language, content: titleOnly ? q.title : [q.title, q.description, steps, q.location].filter(Boolean).join('. ') };
   }
   if (kind === 'notification') {
     const n = await db.one(`notifications?id=eq.${id}&select=title,body`);
@@ -25,7 +25,7 @@ async function load(db: Db, kind: string, id: string): Promise<{ from?: string; 
 
 serve(async (body, db, token) => {
   const user = await me(db, token);
-  const { from, writer, content } = await load(db, body.kind, uuid(body.id));
+  const { from, writer, content } = await load(db, body.kind, uuid(body.id), body.title_only === true);
   if (!content.trim()) throw new HttpError(422, 'nothing_to_read');
   const sarvam = createSarvam(env);
   await spendQuota(db);

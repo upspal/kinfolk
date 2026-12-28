@@ -33,3 +33,11 @@ Ordinary calls use the phone's own dialler. The app cannot see whether a call co
 ## The pixel world
 
 `src/world/scene.ts` paints the garden into a 120 x 104 grid from warmth, time of day, season and placed items, then merges it into one SVG path per colour. Characters, pets, icons and app icons come from text sprites in `sprites.ts`; there are no external art assets.
+
+## Opening quickly on the web
+
+- `public/index.html` shows a greeting at once; `src/app/_layout.tsx` removes it when there is something to see.
+- `scripts/speed-up.mjs` runs after the export and lists the fonts and first screens in the page, so they load beside the code.
+- Each language, and Comfort Mode's letters, are separate files that only their readers fetch (`useWords`, `COMFORT_FONTS`).
+- The front page wakes the `demo` function, and a new demo asks for everything Home needs at once.
+- `/about/how` explains the Sarvam models. It is a parameter route because a signed-out visitor to `/` falls through to fixed ones.

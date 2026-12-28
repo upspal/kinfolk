@@ -2,13 +2,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
-import { Platform, Pressable, Share, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, Share, useWindowDimensions, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useSound } from '@/lib/audio';
 import { glide } from '@/lib/glide';
 import { useT } from '@/lib/i18n';
-import { speechLocale } from '@/lib/languages';
+import { LANGUAGES, speechLocale } from '@/lib/languages';
 import { useActivity, useFamily, useItems, useNotices, useQuests, useRituals, useVoices, useMe } from '@/lib/session';
 import { ownTab, supabase } from '@/lib/supabase';
 import { endTour, STOPS, tourSeen } from '@/lib/tour';
@@ -16,6 +16,7 @@ import type { Quest, Relationship } from '@/lib/types';
 import { useTheme } from '@/theme';
 import { Bar, Btn, CatBtn, Failed, IconBtn, Loading, Panel, Screen, Section, Txt, useAction, useToast } from '@/ui';
 import { ActivityRow, QuestCard, VoiceRow } from '@/ui/bits';
+import { Spot } from '@/ui/Spot';
 import { Dim, Tour } from '@/ui/Tour';
 import { Icon } from '@/world/Pixel';
 import { warmthWord } from '@/world/scene';
@@ -39,6 +40,11 @@ export function Invite({ code }: { code: string }) {
   );
 }
 
+/** A language's name as the reader would say it. Phones without the list show its own name. */
+function languageName(code: string, reader: string, latin: boolean) {
+  try { return new Intl.DisplayNames([latin ? 'en' : reader], { type: 'language' }).of(code)!; } catch { return LANGUAGES.find((l) => l.value === code)?.label ?? code; }
+}
+
 function WarmthStrip({ rel }: { rel: Relationship }) {
   const t = useTheme(), { t: tr, say } = useT();
   return (
@@ -57,7 +63,7 @@ function WarmthStrip({ rel }: { rel: Relationship }) {
 }
 
 export default function Home() {
-  const t = useTheme(), { t: tr, say } = useT(), f = useFamily(), inset = useSafeAreaInsets();
+  const t = useTheme(), { t: tr, say, lang, latin } = useT(), f = useFamily(), inset = useSafeAreaInsets();
   const quests = useQuests(), notices = useNotices(), activity = useActivity(), items = useItems(), voices = useVoices(), rituals = useRituals();
   const width = Math.min(useWindowDimensions().width, 560), comfort = t.mode === 'comfort';
   // A message stays here while you listen to it, and moves on once you leave Home.
@@ -70,66 +76,88 @@ export default function Home() {
     if (family && guest) tourSeen(family).then((seen) => { if (here) setStep((s) => (seen ? undefined : s ?? 0)); });
     return () => { here = false; };
   }, [family, guest]));
-  const touring = guest && step !== undefined, spot = touring ? STOPS[step].to : undefined;
-  const tour = (n: number) => { if (n < STOPS.length) setStep(n); else { setStep(undefined); endTour(family!); } };
-  // Bring the button she is talking about clear of her.
+  const { me, partner, rel } = f, name = partner?.display_name ?? '';
+  const mine = (quests.data ?? []).filter((q) => (q.assigned_to === me?.id && ['pending', 'accepted', 'in_progress'].includes(q.status) && !(q.postponed_until && Date.parse(q.postponed_until) > Date.now())) || (q.created_by === me?.id && q.status === 'completed' && q.requires_confirmation));
+  const fresh = (voices.data ?? []).filter((v) => v.receiver_id === me?.id && (!v.heard_at || opened.has(v.id)));
+  for (const v of fresh.slice(0, 2)) opened.add(v.id);
+  const ritual = (rituals.data ?? []).find((r) => !r.answers.some((a) => a.user_id === me?.id));
+  const unread = (notices.data ?? []).filter((n) => !n.is_read).length;
+  // The cat shows only what is really on this screen.
+  const loaded = Boolean(quests.data && voices.data), stops = STOPS.flatMap((s, i) => (s.to === 'quest' && !mine.some((q) => q.assigned_to === me?.id)) || (s.to === 'voice' && !fresh.length) ? [] : [i]);
+  const touring = guest && step !== undefined && loaded, now = Math.min(step ?? 0, stops.length - 1), spot = touring ? STOPS[stops[now]].to : undefined;
+  const endNow = () => { setStep(undefined); endTour(family!); }, onward = () => (now + 1 < stops.length ? setStep(now + 1) : endNow());
+  // Bring what she is talking about clear of her.
   const scroller = useRef<ScrollViewInstance>(null), row = useRef(0), spots = useRef<Record<string, number>>({});
-  useEffect(() => touring ? glide(scroller, spot ? Math.max(0, row.current + (spots.current[spot] ?? 0) - 150) : 0) : undefined, [touring, spot]);
+  const place = (id: string) => (e: LayoutChangeEvent) => { spots.current[id] = e.nativeEvent.layout.y; };
+  useEffect(() => {
+    if (!touring || !spot) return;
+    const inRow = spot === '/quest/new' || spot === '/memories?add=1', y = spot === 'cat' || spot === 'warmth' ? 0 : inRow ? row.current + (spots.current[spot] ?? 0) : spots.current[spot] ?? 0;
+    return glide(scroller, Math.max(0, y - (spot === 'quest' ? 60 : spot === 'voice' ? 40 : 150)));
+  }, [touring, spot]);
   if (f.isError && !f.family) return <Screen><Failed retry={f.refetch} /></Screen>;
   if (!f.family) return <Loading />;
-  const { me, partner, rel } = f, name = partner?.display_name ?? '';
-  const mine = (quests.data ?? []).filter((q) => (q.assigned_to === me.id && ['pending', 'accepted', 'in_progress'].includes(q.status) && !(q.postponed_until && Date.parse(q.postponed_until) > Date.now())) || (q.created_by === me.id && q.status === 'completed' && q.requires_confirmation));
-  const fresh = (voices.data ?? []).filter((v) => v.receiver_id === me.id && (!v.heard_at || opened.has(v.id)));
-  for (const v of fresh.slice(0, 2)) opened.add(v.id);
-  const ritual = (rituals.data ?? []).find((r) => !r.answers.some((a) => a.user_id === me.id));
-  const unread = (notices.data ?? []).filter((n) => !n.is_read).length;
+  const theirs = partner && partner.preferred_language !== me.preferred_language ? tr('You speak {a}. {name} hears {b}.', { a: languageName(me.preferred_language, lang, latin), b: languageName(partner.preferred_language, lang, latin), name }) : null;
   const actions = [
-    { icon: 'phone', label: comfort ? tr('Call {name}', { name }) : tr('Call'), to: '/call', tint: t.c.mint }, { icon: 'mic', label: comfort ? tr('Talk to {name}', { name }) : tr('Voice'), to: '/voice?auto=1', tint: t.c.pink },
-    { icon: 'scroll', label: comfort ? tr('Ask for something') : tr('New quest'), to: '/quest/new', tint: t.c.apricot }, { icon: 'camera', label: comfort ? tr('Share a memory') : tr('Memory'), to: '/memories?add=1', tint: t.c.blue },
+    { icon: 'mic', label: tr('Voice note'), to: '/voice?auto=1', tint: t.c.pink }, { icon: 'scroll', label: tr('New quest'), to: '/quest/new', tint: t.c.apricot },
+    { icon: 'camera', label: tr(comfort ? 'Share a memory' : 'Memory'), to: '/memories?add=1', tint: t.c.blue },
   ];
-  const quick = partner ? (
-        <View onLayout={(e) => { row.current = e.nativeEvent.layout.y; }} style={{ zIndex: spot ? 2 : 0, flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
-          {actions.map((a) => (
-            <Pressable key={a.to} onLayout={(e) => { spots.current[a.to] = e.nativeEvent.layout.y; }} accessibilityRole="button" accessibilityLabel={a.label} onPress={() => { if (a.to === spot) tour(step! + 1); router.push(a.to as never); }} style={({ pressed }) => ({ flex: comfort ? undefined : 1, transform: [{ translateY: pressed ? 2 : a.to === spot ? -6 : 0 }], opacity: spot && a.to !== spot ? 0.45 : 1 })}>
-              <Panel pad={false} fill={a.tint} edge={a.to === spot ? t.c.hibiscus : undefined} style={{ flexGrow: 1 }}>
-                <View style={comfort ? { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 84, paddingHorizontal: 20 } : { alignItems: 'center', paddingVertical: 12, gap: 5 }}>
-                  <Icon name={a.icon} size={comfort ? 44 : 33} accent={t.c.paper} /><Txt bold size={comfort ? 'lg' : 'xs'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
-                </View>
-              </Panel>
-            </Pressable>
-          ))}
-        </View>
-      ) : null;
-  const waiting = <>
-      {fresh.slice(0, 2).map((v) => <VoiceRow key={v.id} v={v} />)}
-      {partner ? <Section title={tr('Waiting for you')} /> : null}
-      {partner && !mine.length ? <Txt color={t.c.muted}>{tr('All clear. Enjoy the garden.')}</Txt> : null}
-      {mine.slice(0, 3).map((q) => comfort && q.assigned_to === me.id ? <EasyQuest key={q.id} q={q} /> : <QuestCard key={q.id} q={q} />)}
-  </>;
+  const open = (to: string) => { if (to === spot) onward(); router.push(to as never); };
+  const inRow = actions.some((a) => a.to === spot);
+  const quick = partner ? <>
+    <Spot on={spot === '/call'} place={place('/call')}>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('Talk to {name}', { name })} accessibilityHint={theirs ?? undefined} onPress={() => open('/call')} style={({ pressed }) => ({ transform: [{ translateY: pressed ? 2 : 0 }] })}>
+        <Panel fill={t.c.primary} edge={comfort ? undefined : t.c.edge}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: comfort ? 72 : 54 }}>
+          <Icon name="phone" size={44} color={t.c.onPrimary} accent={t.c.marigold} />
+          <View style={{ flex: 1 }}><Txt display size="xl" color={t.c.onPrimary} lines={1}>{tr('Talk to {name}', { name })}</Txt>{theirs ? <Txt size="sm" color={t.c.onPrimary}>{theirs}</Txt> : null}</View>
+        </View></Panel>
+      </Pressable>
+    </Spot>
+    <View onLayout={(e) => { row.current = e.nativeEvent.layout.y; }} style={{ zIndex: inRow ? 2 : 0, flexDirection: comfort ? 'column' : 'row', gap: comfort ? 12 : 8 }}>
+      {actions.map((a) => (
+        <Spot key={a.to} on={a.to === spot} dim={inRow && a.to !== spot} place={place(a.to)} style={comfort ? null : { flex: 1 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={a.label} onPress={() => open(a.to)} style={({ pressed }) => ({ flexGrow: 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
+            <Panel pad={false} fill={a.tint} style={{ flexGrow: 1 }}>
+              <View style={comfort ? { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 76, paddingHorizontal: 20 } : { alignItems: 'center', paddingVertical: 11, gap: 5 }}>
+                <Icon name={a.icon} size={comfort ? 44 : 33} accent={t.c.paper} /><Txt bold size={comfort ? 'lg' : 'sm'} center={!comfort} style={comfort ? { flex: 1 } : null} lines={2}>{a.label}</Txt>
+              </View>
+            </Panel>
+          </Pressable>
+        </Spot>
+      ))}
+    </View>
+  </> : null;
+  const favours = mine.slice(0, 3).map((q) => q.assigned_to === me.id ? <EasyQuest key={q.id} q={q} /> : <QuestCard key={q.id} q={q} />), notes = fresh.slice(0, 2).map((v) => <VoiceRow key={v.id} v={v} />);
+  const waiting = partner ? <>
+    <Section title={tr('Waiting for you')} />
+    {loaded && !mine.length && !fresh.length ? <Txt color={t.c.muted}>{tr('All clear. Enjoy the garden.')}</Txt> : null}
+    {favours.length ? <Spot on={spot === 'quest'} place={place('quest')}>{favours[0]}</Spot> : null}
+    {notes.length ? <Spot on={spot === 'voice'} place={place('voice')}>{notes[0]}</Spot> : null}
+    {notes.slice(1)}{favours.slice(1)}
+  </> : null;
   return (<View style={{ flex: 1 }}>
     <Screen edges={[]} scroller={scroller} refresh={async () => { await Promise.all([f.refetch(), quests.refetch(), activity.refetch(), voices.refetch(), notices.refetch(), rituals.refetch()]); }}>
       <View style={{ marginHorizontal: -t.pad, marginTop: -t.pad }}>
-        <WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 22 : 0} />
-        <View style={{ position: 'absolute', top: inset.top + 8, left: 12, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View style={{ backgroundColor: t.c.glass, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1, borderRadius: t.radius / 2 }}><Txt role="header" display size="md" lines={1}>{f.family.name}</Txt></View>
-          <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius, flexDirection: 'row' }}><CatBtn /><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
-        </View>
+        <WorldView width={width} warmth={rel?.warmth_score ?? 30} people={[me, ...f.others]} items={items.data ?? []} still={comfort} crop={comfort ? 40 : 34} />
       </View>
-      {f.family.is_demo && !touring ? <DemoNote /> : null}
-      {rel ? <WarmthStrip rel={rel} /> : <Invite code={f.family.invite_code} />}
-      {comfort && !touring ? <>{waiting}{quick}</> : <>{quick}{waiting}</>}
+      {f.family.is_demo ? <DemoBar /> : null}
+      {rel ? <Spot on={spot === 'warmth'}><WarmthStrip rel={rel} /></Spot> : <Invite code={f.family.invite_code} />}
+      {quick}{waiting}
       {partner && ritual ? <RitualTeaser title={say(ritual.title)} freq={ritual.frequency} /> : null}
       {activity.data?.length ? <>
         <Section title={tr('Lately')} right={<Btn kind="quiet" label={tr('See all')} onPress={() => router.push('/history')} />} />
         <View style={{ gap: 12 }}>{activity.data.slice(0, 3).map((a) => <ActivityRow key={a.id} a={a} />)}</View>
       </> : null}
-      {touring ? <View style={{ height: 240 }} /> : null}
+      {touring ? <View style={{ height: comfort ? 380 : 250 }} /> : null}
+      <View style={{ position: 'absolute', zIndex: spot === 'cat' ? 2 : 0, top: inset.top + 8, left: 12, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <View style={{ opacity: spot === 'cat' ? 0.45 : 1, backgroundColor: t.c.glass, paddingHorizontal: 10, paddingVertical: 3, flexShrink: 1, borderRadius: t.radius / 2 }}><Txt role="header" display size="md" lines={1}>{f.family.name}</Txt></View>
+        <View style={{ backgroundColor: t.c.glass, borderRadius: t.radius, flexDirection: 'row' }}><Spot on={spot === 'cat'}><CatBtn /></Spot><IconBtn icon="bell" label={tr('Notifications')} badge={unread} onPress={() => router.push('/notifications')} /></View>
+      </View>
       <Dim on={touring} />
     </Screen>
-    {touring ? <Tour step={step} name={name} recorded={f.family.is_demo} go={tour} end={() => tour(STOPS.length)} /> : null}
+    {touring ? <Tour stops={stops} step={now} name={name} recorded={f.family.is_demo} next={onward} end={endNow} /> : null}
   </View>);
 }
-/** Comfort Mode: hear it, accept it, finish it, without leaving the home screen. */
+/** Hear it, accept it, finish it and be thanked, without leaving Home. */
 function EasyQuest({ q }: { q: Quest }) {
   const { t, locale } = useT(), { nameOf } = useFamily(), qc = useQueryClient(), { busy, run } = useAction(), s = useSound(`easy-${q.id}`), isNew = q.status === 'pending';
   return (
@@ -146,15 +174,18 @@ function EasyQuest({ q }: { q: Quest }) {
     </View>
   );
 }
-function DemoNote() {
-  const t = useTheme(), { t: tr } = useT(), { me, family } = useFamily(), { lang, swapDemo } = useMe(), { busy, run } = useAction(), kabir = family?.created_by === me.id;
+/** Always at the top of a demo: who you are, and the way to the other side. */
+function DemoBar() {
+  const t = useTheme(), { t: tr } = useT(), { me, family } = useFamily(), { lang, swapDemo } = useMe(), { busy, run } = useAction(), kabir = family?.created_by === me.id, comfort = t.mode === 'comfort';
   // A visitor may not read Maa's language, so the way back is in English too.
   const both = (s: string) => lang === 'en' ? s : `${tr(s)} (${s})`;
   return (
     <Panel fill={t.c.soft}>
-      <Txt size="sm">{tr(kabir ? 'You are Kabir, in a demo garden. Send Maa something, then switch to see it on her side.' : 'You are Maa now. Whatever you do here, Kabir will see.')}</Txt>
-      <Btn kind="plain" style={{ marginTop: 10 }} label={both(kabir ? 'Switch to Maa' : 'Switch to Kabir')} busy={busy === 'view'} onPress={() => run('view', swapDemo)} />
-      <Btn kind="quiet" label={both('Leave the demo and sign in')} busy={busy === 'exit'} onPress={() => run('exit', async () => { await supabase.auth.signOut(); })} />
+      <Txt size="sm" bold>{tr('You are {name}, in a demo garden.', { name: me.display_name })}</Txt>
+      <View style={{ flexDirection: comfort ? 'column' : 'row', gap: 8, marginTop: 8 }}>
+        <Btn style={comfort ? null : { flex: 1.3 }} kind="warm" label={both(kabir ? 'Switch to Maa' : 'Switch to Kabir')} busy={busy === 'view'} onPress={() => run('view', swapDemo)} />
+        <Btn style={comfort ? null : { flex: 1 }} kind="plain" label={both('Leave demo')} busy={busy === 'exit'} onPress={() => run('exit', async () => { await supabase.auth.signOut(); })} />
+      </View>
     </Panel>
   );
 }

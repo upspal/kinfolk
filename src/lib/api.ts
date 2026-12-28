@@ -116,6 +116,8 @@ export const api = {
   leaveFamily: (family: string) => fn('goodbye', { family_id: family }).catch(plain),
   deleteAccount: () => fn('goodbye', { account: true }).catch(plain),
   swapDemo: () => fn<{ key: string }>('demo', { swap: true }).catch(plain),
-  startDemo: (lang: string) => fn('demo', { lang }).catch(plain),
-  translate: (kind: string, id: string) => fn<{ text: string }>('read-aloud', { kind, id, audio: false, translate: true }),
+  /** Asks nothing and changes nothing; it only gets the function out of bed. */
+  wakeDemo: () => { fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/demo`, { method: 'OPTIONS' }).catch(() => {}); },
+  startDemo: (lang: string) => fn<{ family?: string }>('demo', { lang }).catch(plain),
+  translate: (kind: string, id: string, titleOnly = false) => fn<{ text: string }>('read-aloud', { kind, id, audio: false, translate: true, title_only: titleOnly }),
 };

@@ -1,13 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-/** What the garden cat says, in order. `to` is the button on Home it is about; `by` are the Sarvam products behind it. */
-export const STOPS: { text: string; by: string; to?: string; icon?: string; open?: string }[] = [
-  { text: 'Meow, hello! This little garden belongs to you and {name}. When you two keep in touch, it grows.', by: 'Bulbul' },
-  { text: 'Call {name} here. You each speak and hear your own language.', by: 'Saaras, Translate, Voice Cloning', to: '/call', open: '/call' },
-  { text: 'Or leave a voice note. Just talk, and {name} gets it in their language.', by: 'Saaras, Translate, Bulbul', to: '/voice?auto=1', open: '/voice' },
-  { text: 'Need a small favour? Say it out loud and it becomes a quest.', by: 'Dictate, Prism, Token Factory', to: '/quest/new', open: '/quest/new' },
-  { text: 'Keep photos and stories here. Find them later in any language.', by: 'Embeddings', to: '/memories?add=1', open: '/memories' },
-  { text: 'That is everything! If you ever need help, tap me at the top and just ask.', by: 'Dictate, Token Factory, Bulbul' },
+/** What the garden cat says, in order, top to bottom of Home. `to` is the part of Home it is about; `by` are the Sarvam products behind it. Recordings are numbered by this list. */
+export const STOPS: { text: string; by: string; to: string }[] = [
+  { text: 'Meow, hello! This garden belongs to you and {name}. When you two talk, this bar fills and it blooms.', by: 'Bulbul', to: 'warmth' },
+  { text: 'Start here. You each speak and hear your own language.', by: 'Saaras, Translate, Voice Cloning', to: '/call' },
+  { text: 'Need something yourself? Just say it, and it becomes a quest for {name}.', by: 'Dictate, Prism, Token Factory', to: '/quest/new' },
+  { text: 'Keep photos and stories here. Find them later in any language.', by: 'Embeddings', to: '/memories?add=1' },
+  { text: '{name} needs a small favour. Do it, and you earn XP while the garden warms up.', by: 'Dictate, Prism, Token Factory', to: 'quest' },
+  { text: '{name} left you a voice note. Tap it and hear it in your own language!', by: 'Saaras, Translate, Voice Cloning', to: 'voice' },
+  { text: 'That is everything! If you ever need help, tap me at the top and just ask.', by: 'Dictate, Token Factory, Prism', to: 'cat' },
 ];
 const key = (family: string) => `kinfolk.tour.${family}`;
 export const tourSeen = async (family: string) => Boolean(await AsyncStorage.getItem(key(family)).catch(() => 'yes'));

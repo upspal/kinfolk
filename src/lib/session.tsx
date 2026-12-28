@@ -8,7 +8,7 @@ import { isLang, type Lang } from './languages';
 import { supabase } from './supabase';
 import type { Activity, Family, Memory, Notice, Profile, Progress, Quest, Relationship, RewardRule, Ritual, RitualAnswer, Unlockable, VoiceMessage, WarmthEvent } from './types';
 
-type Me = { ready: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void; startDemo: () => Promise<void>; swapDemo: () => Promise<void>; enterDemo: (key: string) => Promise<void> };
+type Me = { ready: boolean; planting: boolean; session: Session | null; profile: Profile | null; lang: Lang; setLang: (l: Lang) => void; error: boolean; reload: () => void; startDemo: () => Promise<void>; swapDemo: () => Promise<void>; enterDemo: (key: string) => Promise<void> };
 const Ctx = createContext<Me>(null!);
 export const useMe = () => useContext(Ctx);
 
@@ -27,7 +27,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [qc]);
   const uid = session?.user.id;
   const profile = useQuery({ queryKey: ['me', uid], enabled: Boolean(uid), queryFn: () => rows<Profile>(supabase.from('users').select('*').eq('id', uid!).single()) });
-  const [starting, setStarting] = useState(false), refetch = profile.refetch, chosen = useRef(guestLang);
+  const [starting, setStarting] = useState(false), chosen = useRef(guestLang);
   chosen.current = guestLang;
   /** A throwaway account in its own ready-made family. The loading screen stays up until the garden is planted. */
   const startDemo = useCallback(async () => {
@@ -36,10 +36,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const id = crypto.randomUUID();
       const { data, error } = await supabase.auth.signUp({ email: `demo-${id}@example.com`, password: crypto.randomUUID() });
       if (error || !data.session) throw new AppError('generic');
-      try { await api.startDemo(chosen.current); } catch (e) { await supabase.auth.signOut(); throw e; }
-      await qc.invalidateQueries({ queryKey: ['me'] }); await refetch();
+      try {
+        const { family } = await api.startDemo(chosen.current);
+        // Home needs all of this next, so it is asked for together.
+        if (family) (Object.keys(LISTS) as (keyof typeof LISTS)[]).forEach((k) => qc.prefetchQuery({ queryKey: [k, family], queryFn: (): Promise<unknown> => LISTS[k](family) }));
+      } catch (e) { await supabase.auth.signOut(); throw e; }
+      await qc.invalidateQueries({ queryKey: ['me'] });
     } finally { setStarting(false); }
-  }, [qc, refetch]);
+  }, [qc]);
   /** Signs in as the other character of this demo, for real: their quests, their language, their screens. */
   const enterDemo = useCallback(async (key: string) => {
     setStarting(true);
@@ -53,27 +57,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try { await enterDemo((await api.swapDemo()).key); } finally { setStarting(false); }
   }, [enterDemo]);
   const value = useMemo<Me>(() => ({
-    startDemo, swapDemo, enterDemo, ready: !starting && session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
+    startDemo, swapDemo, enterDemo, planting: starting, ready: !starting && session !== undefined && (!uid || !profile.isPending), session: session ?? null, profile: uid ? profile.data ?? null : null,
     lang: (profile.data?.onboarded ? profile.data.preferred_language : undefined) ?? guestLang, setLang, error: Boolean(uid) && profile.isError, reload: () => profile.refetch(),
   }), [session, uid, profile, guestLang, starting, startDemo, swapDemo, enterDemo]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+const tidied = new Map<string, number>();
+async function readFamily(id: string) {
+  const [family, members, relationships, progress] = await Promise.all([
+    rows<Family>(supabase.from('families').select('*').eq('id', id).single()),
+    rows<{ role: string; users: Profile }[]>(supabase.from('family_members').select('role, users(*)').eq('family_id', id).order('joined_at')),
+    rows<Relationship[]>(supabase.from('relationships').select('*').eq('family_id', id)),
+    rows<Progress[]>(supabase.from('user_progress').select('*')),
+  ]);
+  return { family, members: members.map((m) => m.users), owner: members.find((m) => m.role === 'owner')?.users.id, relationships, progress };
+}
+
 /** Everything about the current family that most screens need. */
 export function useFamily() {
-  const { profile, lang } = useMe(), t = (k: string) => translate(lang, k);
+  const { profile, lang } = useMe(), qc = useQueryClient(), t = (k: string) => translate(lang, k);
   const id = profile?.active_family_id ?? null;
   const q = useQuery({
     queryKey: ['family', id], enabled: Boolean(id),
-    queryFn: async () => {
-      await api.refresh(id!).catch(() => {}); // housekeeping; the read below still works without it
-      const [family, members, relationships, progress] = await Promise.all([
-        rows<Family>(supabase.from('families').select('*').eq('id', id!).single()),
-        rows<{ role: string; users: Profile }[]>(supabase.from('family_members').select('role, users(*)').eq('family_id', id!).order('joined_at')),
-        rows<Relationship[]>(supabase.from('relationships').select('*').eq('family_id', id!)),
-        rows<Progress[]>(supabase.from('user_progress').select('*')),
-      ]);
-      return { family, members: members.map((m) => m.users), owner: members.find((m) => m.role === 'owner')?.users.id, relationships, progress };
+    queryFn: () => {
+      // Housekeeping runs beside the reading, not before it. If it changed something, the family is read again.
+      if (Date.now() - (tidied.get(id!) ?? 0) > 60_000) { tidied.set(id!, Date.now()); api.refresh(id!).then(() => qc.invalidateQueries({ queryKey: ['family', id] })).catch(() => {}); }
+      return LISTS.family(id!);
     },
   });
   const me = profile!, d = q.data;
@@ -88,17 +98,26 @@ export function useFamily() {
   };
 }
 
+/** What Home shows. Listed here so a new demo can ask for all of it at once. */
+const LISTS = {
+  family: readFamily,
+  quests: (f: string) => rows<Quest[]>(supabase.from('quests').select('*, quest_objectives(*), quest_completions(completion_note, proof_url)').eq('family_id', f).order('created_at', { ascending: false }).limit(150)),
+  notices: (f: string) => rows<Notice[]>(supabase.from('notifications').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(60)),
+  activity: (f: string) => rows<Activity[]>(supabase.from('activity_events').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(100)),
+  voices: (f: string) => rows<VoiceMessage[]>(supabase.from('voice_messages').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(40)),
+  items: async (f: string) => (await rows<{ item_key: string }[]>(supabase.from('family_world_items').select('item_key').eq('family_id', f))).map((x) => x.item_key),
+};
 function useFamilyQuery<T>(key: string, run: (family: string) => Promise<T>) {
   const { profile } = useMe();
   const id = profile?.active_family_id;
   return useQuery({ queryKey: [key, id], enabled: Boolean(id), queryFn: () => run(id!) });
 }
-export const useQuests = () => useFamilyQuery('quests', (f) => rows<Quest[]>(supabase.from('quests').select('*, quest_objectives(*), quest_completions(completion_note, proof_url)').eq('family_id', f).order('created_at', { ascending: false }).limit(150)));
-export const useNotices = () => useFamilyQuery('notices', (f) => rows<Notice[]>(supabase.from('notifications').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(60)));
-export const useActivity = () => useFamilyQuery('activity', (f) => rows<Activity[]>(supabase.from('activity_events').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(100)));
-export const useVoices = () => useFamilyQuery('voices', (f) => rows<VoiceMessage[]>(supabase.from('voice_messages').select('*').eq('family_id', f).order('created_at', { ascending: false }).limit(40)));
+export const useQuests = () => useFamilyQuery('quests', LISTS.quests);
+export const useNotices = () => useFamilyQuery('notices', LISTS.notices);
+export const useActivity = () => useFamilyQuery('activity', LISTS.activity);
+export const useVoices = () => useFamilyQuery('voices', LISTS.voices);
 export const useMemories = () => useFamilyQuery('memories', (f) => rows<Memory[]>(supabase.from('memories').select('*, memory_reactions(user_id, emoji)').eq('family_id', f).order('created_at', { ascending: false }).limit(80)));
-export const useItems = () => useFamilyQuery('items', async (f) => (await rows<{ item_key: string }[]>(supabase.from('family_world_items').select('item_key').eq('family_id', f))).map((x) => x.item_key));
+export const useItems = () => useFamilyQuery('items', LISTS.items);
 export const useRituals = () => useFamilyQuery('rituals', async (f) => {
   const rituals = await rows<Ritual[]>(supabase.rpc('current_rituals', { p_family: f }));
   const since = new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10);

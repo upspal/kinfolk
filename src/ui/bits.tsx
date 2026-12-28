@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -6,6 +7,7 @@ import { Pressable, View } from 'react-native';
 import { api, AppError, signedUrl } from '@/lib/api';
 import { useSound } from '@/lib/audio';
 import { ago, useT, when, type T } from '@/lib/i18n';
+import { speechLocale } from '@/lib/languages';
 import { useFamily } from '@/lib/session';
 import type { Activity, Quest, Reward, VoiceMessage } from '@/lib/types';
 import { useTheme } from '@/theme';
@@ -26,8 +28,28 @@ export function celebrate(r: Reward, title: string, extra: { icon?: string; who?
   router.replace({ pathname: '/celebrate', params: { r: JSON.stringify(r), title, ...extra } });
 }
 
+// The demo's own quest, so opening a demo does not cost a translation.
+const KNOWN: Record<string, string> = { 'कल शाम मेरी दवाइयाँ ले आना': 'Bring my medicines tomorrow evening' };
+/** An open quest written in another language, in the reader's own. Translated once per phone, then remembered. */
+function useOwnWords(q: Quest, on: boolean) {
+  const { lang } = useT(), { members } = useFamily(), writer = members.find((m) => m.id === q.created_by)?.preferred_language;
+  // The letters give the language away; Hindi and Marathi share theirs, so there the writer decides.
+  const seen = speechLocale(q.title, 'en-IN').slice(0, 2), from = seen === 'hi' && writer === 'mr' ? 'mr' : seen, known = lang === 'en' ? KNOWN[q.title] : undefined, key = `kinfolk.words.${q.id}.${lang}.${q.title}`;
+  const { data } = useQuery({
+    queryKey: ['words', q.id, lang, q.title], enabled: on && !known && from !== lang, staleTime: Infinity, retry: false,
+    queryFn: async () => {
+      const had = await AsyncStorage.getItem(key).catch(() => null);
+      if (had) return had;
+      const { text } = await api.translate('quest', q.id, true);
+      AsyncStorage.setItem(key, text).catch(() => {});
+      return text;
+    },
+  });
+  return known ?? data;
+}
+
 export function QuestCard({ q }: { q: Quest }) {
-  const t = useTheme(), { t: tr, locale } = useT(), { me, nameOf } = useFamily(), c = CATEGORY[q.category];
+  const t = useTheme(), { t: tr, locale } = useT(), { me, nameOf } = useFamily(), c = CATEGORY[q.category], mineToRead = useOwnWords(q, q.assigned_to === me.id && isOpen(q));
   const steps = q.quest_objectives ?? [], done = steps.filter((s) => s.is_completed).length, mine = q.assigned_to === me.id;
   const due = q.due_date && isOpen(q) && q.status !== 'expired' ? when(q.due_date, tr, locale) : null;
   const soon = due && Date.parse(q.due_date!) - Date.now() < 6 * 3600e3;
@@ -42,7 +64,8 @@ export function QuestCard({ q }: { q: Quest }) {
               <Txt size="xs" bold color={t.c.muted}>{mine ? tr('From {name}', { name: nameOf(q.created_by) }) : tr('For {name}', { name: nameOf(q.assigned_to) })}</Txt>
               <Txt size="xs" bold color={q.status === 'pending' && mine ? t.c.fresh : t.c.primary}>{tr(questState(q))}</Txt>
             </View>
-            <Txt bold size="md" lines={2}>{q.title}</Txt>
+            <Txt bold size="md" lines={2}>{mineToRead ?? q.title}</Txt>
+            {mineToRead ? <Txt size="xs" lines={1} color={t.c.muted}>{q.title}</Txt> : null}
             {steps.length > 0 && isOpen(q) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ flex: 1 }}><Bar value={done} max={steps.length} color={t.c.primary} height={10} /></View><Txt size="xs" bold>{done}/{steps.length}</Txt></View> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Chip icon="star" text={`${q.xp_reward} XP`} /><Chip icon="heart" accent="#F0507F" text={`+${q.warmth_reward}`} />

@@ -1,8 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo } from 'react';
-import { Platform, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useEffect, useMemo, useState } from 'react';
+import { Animated, Easing, Platform, useWindowDimensions, View } from 'react-native';
 import { useT } from '@/lib/i18n';
 import { useFamily } from '@/lib/session';
 import type { Reward } from '@/lib/types';
@@ -13,10 +12,13 @@ import { useReducedMotion } from '@/world/WorldView';
 
 const COLORS = ['#FFB52E', '#C92F62', '#2F8F5B', '#8FD3E8', '#B388E8', '#F0507F'];
 function Petal({ i, h }: { i: number; h: number }) {
-  const y = useSharedValue(0);
-  useEffect(() => { y.value = withDelay((i * 67) % 900, withTiming(1, { duration: 1900 + ((i * 131) % 1300), easing: Easing.linear })); }, [i, y]);
+  const [y] = useState(() => new Animated.Value(0));
+  useEffect(() => { const a = Animated.timing(y, { toValue: 1, delay: (i * 67) % 900, duration: 1900 + ((i * 131) % 1300), easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }); a.start(); return () => a.stop(); }, [i, y]);
   const size = 6 + (i % 3) * 4;
-  const st = useAnimatedStyle(() => ({ transform: [{ translateY: Math.round((y.value * (h + 40) - 40) / 6) * 6 }, { translateX: Math.round((Math.sin(y.value * 9 + i) * 18) / 6) * 6 }], opacity: y.value > 0.92 ? 0 : 1 }));
+  const st = useMemo(() => {
+    const at = Array.from({ length: 19 }, (_, n) => n / 18);
+    return { transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-40, h] }) }, { translateX: y.interpolate({ inputRange: at, outputRange: at.map((v) => Math.sin(v * 9 + i) * 18) }) }], opacity: y.interpolate({ inputRange: [0, 0.9, 0.92, 1], outputRange: [1, 1, 0, 0] }) };
+  }, [y, h, i]);
   return <Animated.View style={[{ position: 'absolute', left: `${(i * 41) % 100}%`, width: size, height: size, backgroundColor: COLORS[i % COLORS.length] }, st]} />;
 }
 

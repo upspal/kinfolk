@@ -11,12 +11,14 @@ serve(async (body, db) => {
     return { key: await admin().signInKey(email) };
   }
   const d = await db.rpc<{ family: string; me: string; maa: string }>('start_demo', { p_lang: typeof body.lang === 'string' ? body.lang : 'en' });
-  const server = admin();
-  await Promise.all([
+  const server = admin(), extras = Promise.all([
     server.put(`${d.family}/${d.maa}/hello.mp3`, bytes(HELLO), 'audio/mpeg'),
     server.put(`${d.family}/${d.me}/postcard.png`, bytes(POSTCARD), 'image/png'),
-    server.update(`users?id=eq.${d.maa}`, { voice_clone: true }), // she is a computer voice to begin with
     server.eraseQueued(), // files of demos that have just expired
   ]);
-  return { ok: true };
+  // The garden can be shown while its two files are still being put away.
+  extras.catch((e) => console.error('demo files', e));
+  (globalThis as any).EdgeRuntime?.waitUntil?.(extras);
+  await server.update(`users?id=eq.${d.maa}`, { voice_clone: true }); // she is a computer voice to begin with
+  return { ok: true, family: d.family };
 });

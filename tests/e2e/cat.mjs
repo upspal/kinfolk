@@ -12,15 +12,18 @@ p.on('pageerror', (e) => { problems.push(e.message); console.log('page error at'
 const btn = (n) => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), see = (t) => p.getByText(t).filter({ visible: true }).first().waitFor(), shot = (n) => p.screenshot({ path: `${OUT}/cat-${n}.png` });
 const say = async (text, llm) => { const { reply, steps = [llm], ...extra } = llm; state.llm = { reply, steps: steps.map((x) => ({ ...none, ...x })), ...extra }; await btn('Ask the cat for help').click(); await p.getByLabel('Type it').fill(text); await p.getByLabel('Type it').press('Enter'); };
 try {
-  await p.goto(`${BASE}/join/demo`); await btn('Show me around').waitFor(); await p.waitForTimeout(1700); await shot('hello');
+  await p.goto(`${BASE}/join/demo`); await see('this bar fills'); await p.waitForTimeout(1700); await shot('hello');
   const heard = p.waitForResponse((r) => r.url().includes('/tour/en-0.mp3')); await p.getByRole('button', { name: 'Listen', exact: true }).last().click(); assert.ok((await heard).ok()); await btn('Stop').click();
-  await btn('Show me around').click(); await see('Powered by Sarvam Saaras, Translate, Voice Cloning'); await p.waitForTimeout(900); await shot('call');
-  await btn('Try it').click(); await btn('Talk in your own languages').waitFor(); await btn('Go back').click();
-  await see('Or leave a voice note.'); await btn('Voice').click(); await btn('Go back').click(); // the real button counts too
-  await see('it becomes a quest'); await shot('quest'); await btn('Next').click(); await see('any language'); await btn('Next').click(); await p.waitForTimeout(1200); await shot('last');
-  await btn('Start exploring').click(); await see('You are Kabir'); await p.reload(); await see('You are Kabir'); await p.waitForTimeout(600);
+  await btn('Next').click(); await see('Powered by Sarvam Saaras, Translate, Voice Cloning');
+  const top = () => btn('Talk to Maa').evaluate((e) => e.getBoundingClientRect().top), tops = new Set(); await p.waitForTimeout(900); for (let i = 0; i < 12; i++) { tops.add(Math.round(await top())); await p.waitForTimeout(90); }
+  assert.ok(tops.size > 2, 'the button she points at bounces'); await shot('call');
+  await btn('Talk to Maa').click(); await btn('Talk in your own languages').waitFor(); await btn('Go back').click(); // the real button counts too
+  await see('it becomes a quest'); await p.waitForTimeout(900); await shot('quest'); await btn('Next').click(); await see('any language'); await btn('Next').click();
+  await see('you earn XP'); await p.waitForTimeout(1000); await shot('waiting'); await btn('Next').click(); await see('hear it in your own language'); await p.waitForTimeout(1000); await shot('note');
+  await btn('Next').click(); await p.waitForTimeout(1200); await shot('last');
+  await btn('Start exploring').click(); await see('You are Kabir'); await p.waitForTimeout(500); const still = await top(); await p.waitForTimeout(300); assert.equal(await top(), still); await p.reload(); await see('You are Kabir'); await p.waitForTimeout(600);
   assert.equal(await btn('Skip tutorial').count(), 0);
-  step('the cat greets a visitor once, shows five things, and lets them wander off at any point');
+  step('the cat greets a visitor once, bounces what she talks about, and lets them wander off at any point');
 
   await btn('Ask the cat for help').click(); await see('Tell me what you want'); await p.waitForTimeout(600); await shot('ask'); await btn('Go back').click();
   await say('what do I have to do today', { action: 'answer', reply: 'Maa needs her medicines tomorrow evening.' });

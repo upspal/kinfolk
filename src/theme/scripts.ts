@@ -12,10 +12,14 @@ import { BalooChettan2_500Medium } from '@expo-google-fonts/baloo-chettan-2/500M
 import { BalooChettan2_700Bold } from '@expo-google-fonts/baloo-chettan-2/700Bold';
 import { BalooPaaji2_500Medium } from '@expo-google-fonts/baloo-paaji-2/500Medium';
 import { BalooPaaji2_700Bold } from '@expo-google-fonts/baloo-paaji-2/700Bold';
+import { Mukta_500Medium } from '@expo-google-fonts/mukta/500Medium';
+import { Mukta_700Bold } from '@expo-google-fonts/mukta/700Bold';
 import { loadAsync } from 'expo-font';
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/languages';
 
+/** Comfort Mode's letters. On the web they are fetched only when it is on. */
+export const COMFORT_FONTS = { Mukta_500Medium, Mukta_700Bold };
 /** Baloo has a sibling for each script. Only the chosen language's pair is loaded. English, Hindi and Marathi use the default fonts. */
 const FONTS: Partial<Record<Lang, Record<string, number>>> = {
   bn: { BalooDa2_500Medium, BalooDa2_700Bold },

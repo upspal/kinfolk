@@ -37,7 +37,7 @@ async function phone(name, voice) {
 try {
   const [kabir, maa] = await Promise.all([phone('kabir', process.env.VOICE_A ?? buzz(`${OUT}/a.wav`, 120)), phone('maa', process.env.VOICE_B ?? buzz(`${OUT}/b.wav`, 210))]);
   await kabir.goto(`${BASE}/join/demo`);
-  await kabir.btn('Call').click();
+  await kabir.btn('Talk to Maa').click();
   await kabir.btn('Talk in your own languages').click();
   await kabir.see('Calling Maa'); await kabir.shot('ringing');
   const [opened] = await Promise.all([kabir.context().waitForEvent('page'), kabir.btn("Open Maa's phone").click()]);

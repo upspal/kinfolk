@@ -32,7 +32,7 @@ Rules: respectful "you". Do not assume anyone's gender. Short labels stay short:
   for (let round = 0; round < 4; round++) {
     const todo = source.filter((s) => !out[s.key]);
     if (!todo.length) break;
-    const groups = Array.from({ length: Math.ceil(todo.length / 25) }, (_, i) => todo.slice(i * 25, i * 25 + 25));
+    const groups = Array.from({ length: Math.ceil(todo.length / 12) }, (_, i) => todo.slice(i * 12, i * 12 + 12));
     for (let i = 0; i < groups.length; i += 4) await Promise.all(groups.slice(i, i + 4).map(async (g) => {
       try {
         const r: any = await sarvam.structured(system, JSON.stringify(g.map((s, n) => ({ n, english: s.en, hindi: s.hi }))), 'translations', schema);

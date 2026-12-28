@@ -58,7 +58,7 @@ function Cat({ rest, close, go }: { rest: CatStep[]; close: () => void; go: (to:
   // What each step is called, and what it does. The words on screen come from here, whatever the cat said.
   const known: Record<string, (s: CatStep) => [string, string, (() => unknown)?] | undefined> = {
     call: (s) => who(s) && ['phone', tr('Call {name}', { name: who(s)!.display_name })],
-    record_voice: (s) => who(s) && ['mic', tr('Talk to {name}', { name: who(s)!.display_name })],
+    record_voice: (s) => who(s) && ['mic', tr('Voice note')],
     ask_favour: (s) => ['scroll', `${tr('New quest')}: ${s.text}`], find_memory: (s) => ['book', `${tr('Find a memory')}: ${s.text}`], open: (s) => ['home', tr(SCREENS[s.screen!]?.[1] ?? 'Home')],
     save_memory: (s) => ['book', `${tr('Add to the wall')}: ${s.text}`, async () => party(await api.shareMemory(family!.id, null, s.text!), s.text!, 'book')],
     accept_quest: (s) => quest(s) && ['check', `${tr('I will do it')}: ${quest(s)!.title}`, () => api.accept(s.quest!)],

@@ -1,6 +1,6 @@
-import { Baloo2_500Medium, Baloo2_700Bold } from '@expo-google-fonts/baloo-2';
-import { Mukta_500Medium, Mukta_700Bold } from '@expo-google-fonts/mukta';
-import { Jersey15_400Regular } from '@expo-google-fonts/jersey-15';
+import { Baloo2_500Medium } from '@expo-google-fonts/baloo-2/500Medium';
+import { Baloo2_700Bold } from '@expo-google-fonts/baloo-2/700Bold';
+import { Jersey15_400Regular } from '@expo-google-fonts/jersey-15/400Regular';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
@@ -8,14 +8,17 @@ import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { ActivityIndicator, Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useT, useWords } from '@/lib/i18n';
 import { SessionProvider, useLive, useMe } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { Helper } from '@/ui/Helper';
 import { Ringing } from '@/ui/Ringing';
 import { ThemeProvider, useTheme } from '@/theme';
-import { Empty, Failed, Loading, Screen, ToastProvider } from '@/ui';
+import { COMFORT_FONTS } from '@/theme/scripts';
+import { Empty, Failed, Loading, Screen, ToastProvider, Txt } from '@/ui';
+import { WorldView } from '@/world/WorldView';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -31,13 +34,27 @@ function usePushTaps(on: boolean) {
   }, [on]);
 }
 
+/** Something to look at while a demo garden is made. */
+function Planting() {
+  const t = useTheme(), { t: tr } = useT(), width = Math.min(useWindowDimensions().width, 560);
+  return <View accessibilityLiveRegion="polite" style={{ flex: 1, backgroundColor: t.c.bg, alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+    <WorldView width={width} warmth={45} people={[]} items={['mailbox', 'lantern']} />
+    <Txt display size="xl" center>{tr('Planting your garden...')}</Txt><ActivityIndicator size="large" color={t.c.primary} />
+  </View>;
+}
+
 function Routes() {
-  const { ready, session, profile, error, reload } = useMe(), t = useTheme();
+  const { ready, planting, lang, session, profile, error, reload } = useMe(), t = useTheme(), words = useWords(lang), [begun, setBegun] = useState(false);
   useLive();
   const inside = Boolean(session && profile?.onboarded && profile.active_family_id);
   usePushTaps(inside);
+  const shown = !isConfigured || planting || (ready && words);
+  // The greeting in public/index.html stays up until there is something to show. A language that will not load falls back to English.
+  useEffect(() => { const x = setTimeout(() => setBegun(true), shown ? 0 : 6000); return () => clearTimeout(x); }, [shown]);
+  useEffect(() => { if (Platform.OS === 'web' && (begun || planting)) document.getElementById('hello')?.remove(); }, [begun, planting]);
   if (!isConfigured) return <Screen><Empty icon="gear" text="Kinfolk needs its Supabase address. Copy .env.example to .env, fill in both values, and restart the app." /></Screen>;
-  if (!ready) return <Loading />;
+  if (planting) return <Planting />;
+  if (!ready || !begun) return <Loading />;
   if (error) return <Screen><Failed retry={reload} /></Screen>;
   return (<>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.bg } }}>
@@ -50,7 +67,7 @@ function Routes() {
         <Stack.Screen name="warmth" /><Stack.Screen name="garden" /><Stack.Screen name="history" /><Stack.Screen name="notifications" /><Stack.Screen name="settings" />
         <Stack.Screen name="celebrate" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack.Protected>
-      <Stack.Screen name="join/[code]" />
+      <Stack.Screen name="join/[code]" /><Stack.Screen name="about/[page]" />
     </Stack>
     {inside ? <><Helper /><Ringing /></> : null}
   </>);
@@ -64,7 +81,7 @@ const Themed = () => {
 
 export default function Root() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1 } } }));
-  const [loaded, fontError] = useFonts({ Baloo2_500Medium, Baloo2_700Bold, Mukta_500Medium, Mukta_700Bold, Jersey15_400Regular });
+  const [loaded, fontError] = useFonts({ Baloo2_500Medium, Baloo2_700Bold, Jersey15_400Regular, ...(Platform.OS === 'web' ? null : COMFORT_FONTS) });
   useEffect(() => { if (loaded || fontError) SplashScreen.hideAsync().catch(() => {}); }, [loaded, fontError]);
   if (!loaded && !fontError) return null;
   return <SafeAreaProvider><QueryClientProvider client={client}><SessionProvider><Themed /></SessionProvider></QueryClientProvider></SafeAreaProvider>;

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Animated, Easing, Platform, Pressable, View } from 'react-native';
@@ -48,9 +47,9 @@ function Typed({ line, wait, quiet, done }: { line: string; wait: number; quiet:
  * The garden cat shows a new visitor around. She hops, talks in blips, blocks nothing, and leaves when asked.
  * This plays with "reduce motion" on too: battery savers and office computers switch it on unasked, and the movement here is small and slow.
  */
-export function Tour({ step, name, recorded, go, end }: { step: number; name: string; recorded: boolean; go: (n: number) => void; end: () => void }) {
+export function Tour({ stops, step, name, recorded, next: go, end }: { stops: number[]; step: number; name: string; recorded: boolean; next: () => void; end: () => void }) {
   const t = useTheme(), { t: tr, lang, locale } = useT(), sound = useSound('tour');
-  const stop = STOPS[step], line = tr(stop.text, { name }), last = step === STOPS.length - 1, wait = step ? 380 : 450;
+  const at = stops[step], stop = STOPS[at], line = tr(stop.text, { name }), last = step === stops.length - 1, wait = step ? 380 : 450;
   const [aloud, setAloud] = useState(false), quiet = useRef(aloud), nod = useRef<Animated.CompositeAnimation>(undefined);
   quiet.current = aloud;
   const [box] = useState(() => new Animated.Value(1)), [hop] = useState(() => new Animated.Value(0)), [squash] = useState(() => new Animated.Value(1)), [head] = useState(() => new Animated.Value(0));
@@ -66,12 +65,12 @@ export function Tour({ step, name, recorded, go, end }: { step: number; name: st
   // Recorded once with Bulbul (scripts/tour-voices.mts), so listening costs nothing. The recordings say "Maa", so other families hear the device's voice.
   useEffect(() => {
     if (!aloud) return;
-    if (Platform.OS === 'web' && recorded) sound.playMade(async () => `/tour/${lang}-${step}.mp3`).catch(() => {});
+    if (Platform.OS === 'web' && recorded) sound.playMade(async () => `/tour/${lang}-${at}.mp3`).catch(() => {});
     else Speech.speak(translate(lang, stop.text, { name }, true), { language: locale, rate: 0.95 });
     return () => { stopSound(); Speech.stop(); };
-  }, [step, aloud]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [at, aloud]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = () => { move(box, 1, 200, Easing.in(Easing.quad)).start(end); };
-  const next = () => (last ? leave() : go(step + 1));
+  const next = () => (last ? leave() : go());
   return (
     <Animated.View style={{ pointerEvents: 'box-none', position: 'absolute', left: 0, right: 0, bottom: 10, paddingHorizontal: 12, alignItems: 'center', transform: [{ translateY: box.interpolate({ inputRange: [0, 1], outputRange: [0, 420] }) }] }}>
       <View style={{ width: '100%', maxWidth: 536 }}>
@@ -81,14 +80,10 @@ export function Tour({ step, name, recorded, go, end }: { step: number; name: st
         <Panel fill={t.c.card} edge={t.mode === 'playful' ? t.c.edge : t.c.line}>
           <Typed key={line} line={line} wait={wait} quiet={quiet} done={() => { nod.current?.stop(); head.setValue(0); }} />
           <Txt size="xs" color={t.c.muted}>{tr('Powered by {x}', { x: `Sarvam ${stop.by}` })}</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-            {stop.open ? <Btn kind="warm" style={{ flex: 1 }} label={tr('Try it')} onPress={() => { if (last) end(); else go(step + 1); router.push(stop.open as never); }} /> : null}
-            <Btn style={{ flex: 1 }} kind={stop.open ? 'plain' : 'primary'} label={tr(last ? 'Start exploring' : step ? 'Next' : 'Show me around')} onPress={next} />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: -8 }}>
-            <IconBtn icon={aloud ? 'stop' : 'speaker'} label={tr(aloud ? 'Stop' : 'Listen')} onPress={() => setAloud(!aloud)} />
-            <View style={{ flexDirection: 'row', gap: 6 }} aria-hidden>{STOPS.map((_, i) => <View key={i} style={{ width: 8, height: 8, backgroundColor: i <= step ? t.c.marigold : t.c.line }} />)}</View>
-            {last ? <View style={{ width: t.touch }} /> : <Pressable accessibilityRole="button" onPress={leave} style={{ minHeight: t.touch, justifyContent: 'center', paddingHorizontal: 6, flexShrink: 1 }}><Txt size="sm" bold color={t.c.muted} style={{ textAlign: 'right' }}>{tr('Skip tutorial')}</Txt></Pressable>}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
+            {last ? null : <Pressable accessibilityRole="button" onPress={leave} style={{ minHeight: t.touch, justifyContent: 'center', flexShrink: 1 }}><Txt size="sm" bold color={t.c.muted}>{tr('Skip tutorial')}</Txt></Pressable>}
+            <View style={{ flexDirection: 'row', gap: 5 }} aria-hidden>{stops.map((n, i) => <View key={n} style={{ width: 7, height: 7, backgroundColor: i <= step ? t.c.marigold : t.c.muted, opacity: i <= step ? 1 : 0.45 }} />)}</View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}><IconBtn icon={aloud ? 'stop' : 'speaker'} label={tr(aloud ? 'Stop' : 'Listen')} onPress={() => setAloud(!aloud)} /><Btn kind={last ? 'primary' : 'warm'} style={{ flexShrink: 1 }} label={tr(last ? 'Start exploring' : 'Next')} onPress={next} /></View>
           </View>
         </Panel>
       </View>

@@ -32,6 +32,11 @@
         height: 100%;
         flex: 1;
       }
+      #hello { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #D9EEE1; color: #22304A; font: 700 19px/1.4 system-ui, sans-serif; text-align: center; }
+      #hello svg { width: 88px; height: 80px; animation: beat 0.9s steps(2) infinite; }
+      #hello b { font-size: 40px; line-height: 1; }
+      @keyframes beat { 50% { transform: translateY(-8px); } }
+      @media (prefers-color-scheme: dark) { #hello { background: #131A2E; color: #F4F1E4; } }
     </style>
     <script>
     // While a new version is being published, a page can ask for a file that has just moved. Try again shortly, a few times.
@@ -49,5 +54,7 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
+    <!-- On screen at once, while the app itself arrives. Removed by src/app/_layout.tsx. -->
+    <div id="hello"><svg viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#22304A" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1z"/><path fill="#F0507F" d="M2 1h2v1h1v1h1V2h1V1h2v1h1v3H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V2h1z"/><path fill="#FFD3DC" d="M2 2h1v1H2z"/></svg><b>Kinfolk</b>A little world that grows with your family.</div>
   </body>
 </html>

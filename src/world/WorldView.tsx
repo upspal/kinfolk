@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Pressable, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View } from 'react-native';
 import type { Profile } from '@/lib/types';
 import { Avatar, Icon, Pixels, Thing } from './Pixel';
 import { dayPart, paintScene, SCENE, seasonOf, SPOTS } from './scene';
@@ -16,45 +15,48 @@ export function useReducedMotion() {
   return reduced;
 }
 
+const useNativeDriver = Platform.OS !== 'web';
+const useValue = (from = 0) => useState(() => new Animated.Value(from))[0];
 /** Steps between whole pixels, like an old console sprite. */
+const steps = (n: number) => (x: number) => Math.round(x * Math.max(1, Math.round(n))) / Math.max(1, Math.round(n));
+const go = (v: Animated.Value, toValue: number, duration: number, easing: (x: number) => number = Easing.linear) => Animated.timing(v, { toValue, duration, easing, useNativeDriver });
+
 function Bob({ children, px, delay, still }: { children: React.ReactNode; px: number; delay: number; still: boolean }) {
-  const y = useSharedValue(0);
+  const y = useValue();
   useEffect(() => {
-    if (still) { cancelAnimation(y); y.value = 0; return; }
-    y.value = withDelay(delay, withRepeat(withSequence(withTiming(0, { duration: 620 }), withTiming(1, { duration: 1 }), withTiming(1, { duration: 420 }), withTiming(0, { duration: 1 })), -1));
-    return () => cancelAnimation(y);
-  }, [still, delay, y]);
-  const st = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.round(y.value) * px }] }));
-  return <Animated.View style={st}>{children}</Animated.View>;
+    if (still) { y.setValue(0); return; }
+    const loop = Animated.loop(Animated.sequence([Animated.delay(620), go(y, -px, 1), Animated.delay(420), go(y, 0, 1)])), x = setTimeout(() => loop.start(), delay);
+    return () => { clearTimeout(x); loop.stop(); };
+  }, [still, delay, y, px]);
+  return <Animated.View style={{ transform: [{ translateY: y }] }}>{children}</Animated.View>;
 }
 
 function Cloud({ top, px, width, seconds, start }: { top: number; px: number; width: number; seconds: number; start: number }) {
-  const x = useSharedValue(start);
+  const x = useValue(start), way = width / px + 26;
   useEffect(() => {
-    x.value = withSequence(withTiming(1, { duration: seconds * 1000 * (1 - start), easing: Easing.linear }), withRepeat(withSequence(withTiming(0, { duration: 1 }), withTiming(1, { duration: seconds * 1000, easing: Easing.linear })), -1));
-    return () => cancelAnimation(x);
-  }, [seconds, start, x]);
-  const st = useAnimatedStyle(() => ({ transform: [{ translateX: Math.round((x.value * (width + 26 * px) - 26 * px) / px) * px }] }));
+    let on = true; x.setValue(start);
+    const drift = (from: number) => go(x, 1, seconds * 1000 * (1 - from), steps(way * (1 - from))).start(({ finished }) => { if (finished && on) { x.setValue(0); drift(0); } });
+    drift(start);
+    return () => { on = false; x.stopAnimation(); };
+  }, [seconds, start, x, way]);
   const block = (l: number, t: number, w: number, h: number) => <View style={{ position: 'absolute', left: l * px, top: t * px, width: w * px, height: h * px, backgroundColor: '#FFFFFF' }} />;
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: top * px, opacity: 0.85 }, st]}>{block(0, 3, 22, 3)}{block(4, 1, 9, 3)}{block(10, 0, 7, 4)}</Animated.View>;
+  return <Animated.View style={{ pointerEvents: 'none', position: 'absolute', top: top * px, opacity: 0.85, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-26 * px, width] }) }] }}>{block(0, 3, 22, 3)}{block(4, 1, 9, 3)}{block(10, 0, 7, 4)}</Animated.View>;
 }
 
 function Rain({ px, height }: { px: number; height: number }) {
-  const y = useSharedValue(0);
-  useEffect(() => { y.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.linear }), -1); return () => cancelAnimation(y); }, [y]);
-  const st = useAnimatedStyle(() => ({ transform: [{ translateY: Math.round((y.value * height) / px) * px - height }] }));
+  const y = useValue();
+  useEffect(() => { const a = Animated.loop(go(y, 1, 900, steps(height / px))); a.start(); return () => a.stop(); }, [y, height, px]);
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: height * 2 }, st]}>
+    <Animated.View style={{ pointerEvents: 'none', position: 'absolute', left: 0, right: 0, top: 0, height: height * 2, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [-height, 0] }) }] }}>
       {Array.from({ length: 44 }, (_, i) => <View key={i} style={{ position: 'absolute', left: `${(i * 37) % 100}%`, top: ((i * 53) % 100) / 100 * height + (i % 2 ? height : 0), width: px, height: px * 3, backgroundColor: '#EAF7FF', opacity: 0.55 }} />)}
     </Animated.View>
   );
 }
 
 function Hearts({ px, run }: { px: number; run: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => { if (run) { t.value = 0; t.value = withTiming(1, { duration: 1100 }); } }, [run, t]);
-  const st = useAnimatedStyle(() => ({ opacity: t.value === 0 || t.value === 1 ? 0 : 1 - t.value * 0.7, transform: [{ translateY: -Math.round(t.value * 12) * px }] }));
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -8 * px, alignSelf: 'center' }, st]}><Icon name="heart" size={11 * Math.max(1, Math.round(px * 0.7))} color="#8E1F45" accent="#F0507F" /></Animated.View>;
+  const t = useValue();
+  useEffect(() => { if (!run) return; t.setValue(0); const a = go(t, 1, 1100, steps(12)); a.start(); return () => a.stop(); }, [run, t]);
+  return <Animated.View style={{ pointerEvents: 'none', position: 'absolute', top: -8 * px, alignSelf: 'center', opacity: t.interpolate({ inputRange: [0, 0.01, 0.99, 1], outputRange: [0, 1, 0.3, 0] }), transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -12 * px] }) }] }}><Icon name="heart" size={11 * Math.max(1, Math.round(px * 0.7))} color="#8E1F45" accent="#F0507F" /></Animated.View>;
 }
 
 export function WorldView({ width, warmth, people, items, crop = 0, still = false, now = new Date() }: {

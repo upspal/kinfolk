@@ -56,7 +56,7 @@ try {
   await maa.see('Warmth 30/100'); // arrives live, no reload
   step('they join one family and see the same world');
 
-  await maa.btn('Ask for something').click();
+  await maa.btn('New quest').click();
   await maa.btn('Tap to speak').click();
   await maa.btn('Tap to finish').waitFor();
   await maa.waitForTimeout(1800);
@@ -92,7 +92,7 @@ try {
   await maa.see('Kabir finished "मेरी दवाइयाँ ले आना"');
   step('rewards arrive once and both see warmth and history change');
 
-  await maa.btn('Talk to Kabir').click(); // recording starts by itself
+  await maa.btn('आवाज़ का संदेश').or(maa.btn('Voice note')).first().click(); // recording starts by itself
   await maa.btn('Tap to finish').waitFor(); await maa.waitForTimeout(2600);
   await maa.btn('Tap to finish').click();
   await maa.btn('Send').click();
@@ -138,7 +138,7 @@ try {
   await kabir.goto(`${BASE}/notifications`); await kabir.see('வேலை அனுப்பியுள்ளார்'); await kabir.shot('tamil-notices');
   step('the whole app, notifications included, switches to Tamil');
 
-  await maa.goto(BASE); await maa.btn('New quest').or(maa.btn('Ask for something')).click();
+  await maa.goto(BASE); await maa.btn('New quest').click();
   const [files] = await Promise.all([maa.waitForEvent('filechooser'), maa.btn('Choose a photo').click()]);
   await files.setFiles(new URL('../fixtures/shopping-list.jpg', import.meta.url).pathname);
   await maa.see('Is this right?'); await maa.see('On your list'); await maa.see('आटा 5 kg'); await maa.shot('list');
@@ -166,7 +166,7 @@ try {
   await judge.goto(`${BASE}/quests`); await judge.getByRole('radio', { name: 'मेरे लिए' }).waitFor(); await judge.see('Send the pickle recipe');
   await judge.goto(BASE); await judge.btn('कबीर बनें (Switch to Kabir)').click(); await judge.btn('Switch to Maa').waitFor(); await judge.see('Weekend groceries');
   await judge.goto(`${BASE}/memories`); await judge.see('Did I get the swing right?');
-  await judge.goto(BASE); await judge.btn('Leave the demo and sign in').click(); await judge.btn('Create account').waitFor();
+  await judge.goto(BASE); await judge.btn('Leave demo').click(); await judge.btn('Create account').waitFor();
   await judge.goto(BASE); await judge.btn('Create account').waitFor(); // and it stays that way
   const visitor = await phone('visitor'); await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
   await visitor.goto(`${BASE}/join/demo`); await visitor.see('Warmth 62/100');
