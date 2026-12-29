@@ -277,16 +277,16 @@ async function onCall() {
 
 test('on a call, a Hindi sentence reaches the other person in English, in her voice only if she allows it', async () => {
   const { mum, kid, id } = await onCall(); state.llm = { translation: 'Bring my medicines this evening.' };
-  assert.equal((await call(mum, 'live-call', { call_id: id, sound: wav(60_000) })).body.heard, true);
+  assert.equal((await call(mum, 'live-call', { call_id: id, sound: wav(90_000) })).body.heard, true);
   assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/v2/chat/completions', '/text-to-speech']);
   const [line] = await ok<any[]>(kid.c.from('call_lines').select('*, call_sounds(sound)'));
   assert.deepEqual([line.speaker_id, line.ready], [mum.id, true]);
   assert.match(line.said, /medicines/); assert.equal(line.heard, 'Bring my medicines this evening.'); assert.match(line.call_sounds.sound, /^data:audio\/mpeg;base64,/);
   await ok(mum.c.from('users').update({ voice_clone: true }).eq('id', mum.id).select()); state.calls = [];
-  await call(mum, 'live-call', { call_id: id, sound: wav(60_000) });
+  await call(mum, 'live-call', { call_id: id, sound: wav(90_000) });
   assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/v2/chat/completions', '/voices/clone']);
   state.fail.add('/voices/clone'); state.calls = [];
-  await call(mum, 'live-call', { call_id: id, sound: wav(60_000) });
+  await call(mum, 'live-call', { call_id: id, sound: wav(90_000) });
   assert.equal(state.calls.at(-1)!.path, '/text-to-speech', 'a plain voice steps in');
   // Two people who share a language simply hear each other.
   await ok(kid.c.from('users').update({ preferred_language: 'hi' }).eq('id', kid.id).select()); state.calls = [];

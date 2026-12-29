@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 export type Ear = { play: (dataUrl: string) => Promise<void>; close: () => void; talking: () => boolean; asleep: () => boolean; wake: () => Promise<void> };
 export const canListen = Platform.OS === 'web' && typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && typeof AudioWorkletNode !== 'undefined';
 
-const RATE = 16000, SILENCE = 0.7, SHORTEST = 0.35, LONGEST = 12, LEAD = 0.35; // seconds
+const RATE = 24000 /* 16 kHz is enough to be understood, but a voice copied from it sounds like an old telephone */, SILENCE = 0.7, SHORTEST = 0.35, LONGEST = 12, LEAD = 0.35; // seconds
 const WORKLET = `registerProcessor('ear', class extends AudioWorkletProcessor {
   constructor() { super(); this.b = new Float32Array(2048); this.n = 0; }
   process(inputs) { const x = inputs[0][0]; if (x) for (const v of x) { this.b[this.n++] = v; if (this.n === 2048) { this.port.postMessage(this.b.slice()); this.n = 0; } } return true; }

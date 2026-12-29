@@ -34,7 +34,7 @@ export function start() {
       if (!file?.size) return bad('audio');
       const text = async (k: string) => { const v = form.get(k); return v instanceof File ? await v.text() : v; };
       body = { size: file.size, text: await text('text'), language_code: await text('language_code'), style: await text('style'), vocabulary: await text('vocabulary') };
-      if (path === '/voices/clone' && (!body.text || body.text.length > 1000 || form.get('voice_id') || !/^[a-z]{2}-IN$/.test(body.language_code) || form.get('output_audio_codec') !== 'mp3')) return bad('clone');
+      if (path === '/voices/clone' && (!body.text || body.text.length > 1000 || form.get('voice_id') || !/^[a-z]{2}-IN$/.test(body.language_code) || form.get('output_audio_codec') !== 'mp3' || form.get('speech_sample_rate') !== '48000')) return bad('clone');
     } else if (path === '/speech-to-text') {
       const form: any = await new Response(raw, { headers: { "Content-Type": req.headers["content-type"]! } }).formData();
       body = Object.fromEntries(form.entries());

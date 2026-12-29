@@ -90,6 +90,7 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
       form.append('text', text.slice(0, 1000));
       form.append('language_code', language);
       form.append('output_audio_codec', 'mp3');
+      form.append('speech_sample_rate', '48000'); // left out, the voice comes back at 22 kHz and sounds dull
       const r = await post('/voices/clone', form, 40_000), audio = r?.audio_b64 ?? r?.audio;
       if (typeof audio !== 'string' || !audio) throw new AiError('ai_bad_response', 'audio missing');
       return audio;
@@ -179,7 +180,7 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
       const r = await post('/text-to-speech', {
         text: text.slice(0, 2500), language_code: language,
         model: env('SARVAM_TTS_MODEL') || 'bulbul:v4-flash', speaker: env('SARVAM_TTS_SPEAKER') || voice || readerFor(language.slice(0, 2)),
-        pace, output_audio_codec: 'mp3', speech_sample_rate: 24000,
+        pace, output_audio_codec: 'mp3', speech_sample_rate: 48000,
       }, 25_000);
       if (typeof r?.audios?.[0] !== 'string') throw new AiError('ai_bad_response', 'audio missing');
       return r.audios.join('');

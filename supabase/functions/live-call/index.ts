@@ -8,7 +8,7 @@ import { createSarvam, LANGUAGES } from '../_shared/sarvam.ts';
 import { admin, env, HttpError, me, serve, spendQuota, uuid, type Db } from '../_shared/http.ts';
 
 const KINDS: Record<string, string> = { 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/webm': 'webm' };
-const LONGEST = 900_000; // characters of base64: about twenty seconds of plain 16 kHz sound
+const LONGEST = 900_000; // characters of base64: about fourteen seconds of plain 24 kHz sound; the app sends twelve at most
 
 serve(async (body, db, token) => {
   const id = uuid(body.call_id), call = await db.one(`live_calls?id=eq.${id}&select=*`); // RLS: only the two of them
@@ -37,7 +37,7 @@ async function say(body: any, db: Db, call: string, self: any, them: any) {
   // The caption is already on the other screen. Now the voice: their own if they share a language, else like theirs if they allow it.
   let sound = same ? body.sound as string : '';
   if (!same) {
-    const like = self.voice_clone && file.size > 48_000 // too short a sample does not sound like anyone
+    const like = self.voice_clone && file.size > 72_000 // 1.5 s; too short a sample does not sound like anyone
       ? await sarvam.speakLike(file, name, heard, target).catch((e) => { console.error('call voice', e.message); return ''; }) : '';
     const made = like || await sarvam.speak(heard, target, readerFor(them.preferred_language, them.reading_voice)).catch((e) => { console.error('call speak', e.message); return ''; });
     if (made) sound = `data:audio/mpeg;base64,${made}`;
