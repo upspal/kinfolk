@@ -63,7 +63,7 @@ export function Product() {
           <View style={{ gap: 14 }}>
             <Title>Kinfolk is an app that gets families to talk more.</Title>
             <Txt>It is for up to six people who live apart, and may not share a first language. You call, leave voice notes and ask small favours, each in your own language. Every time you talk, the garden you share grows.</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{demo}<Btn big kind="plain" icon="play" label="Watch the film" onPress={() => Linking.openURL('https://youtu.be/q5rfUp7DHHk')} /></View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{demo}<Btn big kind="plain" icon="play" label="Watch the film" onPress={() => Linking.openURL('https://youtu.be/5yCeF6FO9uk')} /></View>
             <Txt size="sm" color={t.c.muted}>No sign-up. You get a garden of your own, with a sample family in it.</Txt>
           </View>
           <Shot of="garden" max={520} alt="A pixel garden in daylight: a house with a marigold garland, Rohan, Maa, Papa and Isha on the path, and flowers around them" />
@@ -80,7 +80,7 @@ export function Product() {
         <Part title="Each of you speaks your own language" by="Saaras, Sarvam Translate, Voice Cloning, Bulbul" shot={<View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 1 }}><Shot of="call-rohan" alt="Rohan's phone during a call. Maa's words appear in English, with her Hindi underneath" note="Rohan's phone" /></View><View style={{ flex: 1 }}><Shot of="call-maa" alt="Maa's phone in the same call. Her own Hindi words, and a question to ask Rohan, in large text" note="Maa's phone, the same call" /></View></View>}>
           <Txt>Maa says she made rajma, in Hindi. Rohan reads it in English, then hears it, with her own words just below. He answers in English and she gets Hindi.</Txt>
           <Txt>On our filmed call the words arrived about 3 seconds after they were said, and the voice at 5 to 6. It feels like having an interpreter in the room.</Txt>
-          <TextLink label="See a call, 32 seconds" onPress={() => Linking.openURL('https://youtu.be/srYXpSw_9hM')} />
+          <TextLink label="See a call in the film" onPress={() => Linking.openURL('https://youtu.be/5yCeF6FO9uk?t=32')} />
         </Part>
         <Part flip title="There is always something to ask" by="Sarvam 105B" shot={<Shot of="quiet" alt="A card on the call screen: Gone quiet? Ask Maa: Did you cook something special for yourself today?" />}>
           <Txt>When a call goes quiet, a question lights up. It comes from the favours, photos and voice notes these two people already share. This one came from a note in which Maa asked whether he had eaten.</Txt>

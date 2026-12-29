@@ -8,7 +8,7 @@
 |:---|:---|
 | **The product, explained** | [One page with screenshots](https://kinfolk-snowy.vercel.app/about/kinfolk) |
 | **Sarvam, step by step** | [Follow one sentence through the models](https://kinfolk-snowy.vercel.app/about/how) |
-| **Watch** | [The demo, 77 seconds](https://youtu.be/q5rfUp7DHHk) and [a translated call, 32 seconds](https://youtu.be/srYXpSw_9hM). Both were filmed before the current design |
+| **Watch** | [The demo film, 1:51](https://youtu.be/5yCeF6FO9uk), or [jump straight to the translated call](https://youtu.be/5yCeF6FO9uk?t=32) |
 
 ![The Kinfolk front page: "Maa speaks Hindi. You hear English, in her voice.", beside a pixel garden and a message to play in both languages](docs/images/front-page.png)
 
