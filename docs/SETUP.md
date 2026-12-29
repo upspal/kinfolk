@@ -55,6 +55,6 @@ For any other host:
 
 All values live in two tables: `reward_rules` (XP, warmth and daily limit per activity) and `game_config` (floor, caps, and how long quiet may last before anything changes; today nothing ever drops). Change a row; no release is needed. Quests keep the reward they were created with.
 
-## Larger families
+## Family size
 
-`families.max_members` defaults to 2. Raise it to let more people join with the same code. Warmth is kept per pair.
+`families.max_members` defaults to 6. Everyone joins with the same code, and warmth is kept per pair.

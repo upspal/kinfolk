@@ -15,7 +15,7 @@
 
 ## Built
 
-Foundation, families of up to six, a warmth for each pair, XP, days together, quests (including recurring), rituals, memory wall, voice messages, translation, calls in two languages with things to ask, read-aloud, unlockable garden, English and Hindi interface, push pipeline.
+Foundation, families of up to six, a warmth for each pair, XP, days together, quests (including recurring), rituals, memory wall, voice messages, translation, calls in two languages with things to ask, read-aloud, unlockable garden, an interface in ten languages, a helper cat you can talk to, search by meaning, a one-tap demo, dark mode, push pipeline.
 
 ## Still to verify
 

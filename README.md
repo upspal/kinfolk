@@ -163,9 +163,9 @@ One codebase, running on the web today. The pixel world is drawn by our own smal
 
 ```bash
 npm run typecheck
-npm run test:unit           # 27 tests: AI output checks, languages, colours, flowers
+npm run test:unit           # 28 tests: AI output checks, languages, colours, flowers
 npm run test:integration    # 43 tests: pairing, access rules, rewards, limits
-npm run test:functions      # 27 tests: server code against a mock of Sarvam, odd input, thirty taps at once
+npm run test:functions      # 28 tests: server code against a mock of Sarvam, odd input, thirty taps at once
 npm run build:web && npm run serve:web &
 npm run test:e2e            # real browsers: two people's whole story, a call, the cat, rough handling
 ```
