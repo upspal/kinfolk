@@ -120,6 +120,16 @@ test('a Hindi quest is read to a Tamil speaker in Tamil', async () => {
   assert.match(s.text, /^Maa கிட்ட/);
 });
 
+test('a line that mixes languages goes to a language model, and Translate steps in if that fails', async () => {
+  const { mum, kid, family } = await pair(), ask = async (title: string): Promise<string> => { const q = await quest(mum, kid, family.id, { p_title: title, p_description: '' }); state.calls = []; return (await call(kid, 'read-aloud', { kind: 'quest', id: q.id, audio: false, translate: true, title_only: true })).body.text; };
+  const paths = () => state.calls.map((c) => c.path);
+  state.llm = { translation: 'I made your favourite rajma.' };
+  assert.equal(await ask('तेरा favourite राजमा बनाया है'), 'I made your favourite rajma.'); assert.deepEqual(paths(), ['/v2/chat/completions']);
+  assert.equal(await ask('तेरा राजमा बनाया है'), 'I made your favourite rajma.'); assert.deepEqual(paths(), ['/v2/chat/completions'], '"तेरा" is your, not thirteen');
+  for (const bad of [{ translation: 'आपका राजमा' }, { translation: '' }, { translation: 'word '.repeat(200) }, {}]) { state.llm = bad; assert.match(await ask('तेरा favourite राजमा बनाया है'), /^\[en-IN\]/); assert.deepEqual(paths(), ['/v2/chat/completions', '/translate']); }
+  assert.match(await ask('राजमा बनाया है'), /^\[en-IN\]/); assert.deepEqual(paths(), ['/translate'], 'a line in one language goes straight to Translate');
+});
+
 test('a translation that loses the day after tomorrow is done again, and only then', async () => {
   const { mum, kid, family } = await pair(), ask = async (title: string): Promise<string> => { const q = await quest(mum, kid, family.id, { p_title: title, p_description: '' }); state.calls = []; return (await call(kid, 'read-aloud', { kind: 'quest', id: q.id, audio: false, translate: true })).body.text; };
   state.llm = { translation: 'Bring my medicine the day after tomorrow.' };
@@ -266,15 +276,15 @@ async function onCall() {
 }
 
 test('on a call, a Hindi sentence reaches the other person in English, in her voice only if she allows it', async () => {
-  const { mum, kid, id } = await onCall();
+  const { mum, kid, id } = await onCall(); state.llm = { translation: 'Bring my medicines this evening.' };
   assert.equal((await call(mum, 'live-call', { call_id: id, sound: wav(60_000) })).body.heard, true);
-  assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/translate', '/text-to-speech']);
+  assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/v2/chat/completions', '/text-to-speech']);
   const [line] = await ok<any[]>(kid.c.from('call_lines').select('*, call_sounds(sound)'));
   assert.deepEqual([line.speaker_id, line.ready], [mum.id, true]);
-  assert.match(line.said, /medicines/); assert.match(line.heard, /^\[en-IN\]/); assert.match(line.call_sounds.sound, /^data:audio\/mpeg;base64,/);
+  assert.match(line.said, /medicines/); assert.equal(line.heard, 'Bring my medicines this evening.'); assert.match(line.call_sounds.sound, /^data:audio\/mpeg;base64,/);
   await ok(mum.c.from('users').update({ voice_clone: true }).eq('id', mum.id).select()); state.calls = [];
   await call(mum, 'live-call', { call_id: id, sound: wav(60_000) });
-  assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/translate', '/voices/clone']);
+  assert.deepEqual(state.calls.map((c) => c.path), ['/speech-to-text', '/v2/chat/completions', '/voices/clone']);
   state.fail.add('/voices/clone'); state.calls = [];
   await call(mum, 'live-call', { call_id: id, sound: wav(60_000) });
   assert.equal(state.calls.at(-1)!.path, '/text-to-speech', 'a plain voice steps in');

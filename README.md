@@ -85,7 +85,7 @@ flowchart LR
 | Sarvam product | Its job in Kinfolk | Code |
 |---|---|---|
 | **Saaras** | Writes down each sentence of a call, and every voice note | [`live-call`](supabase/functions/live-call/index.ts), [`process-voice`](supabase/functions/process-voice/index.ts) |
-| **Sarvam Translate** (Mayura as backup) | Turns it into the other person's language | [`live-call`](supabase/functions/live-call/index.ts), [`process-voice`](supabase/functions/process-voice/index.ts) |
+| **Sarvam Translate** (Mayura as backup) | Turns it into the other person's language. Lines that mix languages, such as "तेरा favourite राजमा", go to DeepSeek on Token Factory | [`live-call`](supabase/functions/live-call/index.ts), [`process-voice`](supabase/functions/process-voice/index.ts) |
 | **Instant Voice Cloning** | Says the translation in a voice like the speaker's, with permission | [`own-voice`](supabase/functions/own-voice/index.ts), [`live-call`](supabase/functions/live-call/index.ts) |
 | **Bulbul** | Reads favours aloud, speaks on calls when a voice is not cloned, and is the cat's voice | [`read-aloud`](supabase/functions/read-aloud/index.ts), [`helper`](supabase/functions/helper/index.ts) |
 | **Dictate** | Hears a spoken favour, and drops the "umm" and the changed mind | [`voice-to-quest`](supabase/functions/voice-to-quest/index.ts), [`helper`](supabase/functions/helper/index.ts) |
@@ -97,6 +97,7 @@ flowchart LR
 
 We chose the models by testing them. A few results from our own small checks, not benchmarks:
 
+- Mixed lines: from "तेरा favourite राजमा बनाया है", Sarvam Translate made "Your father has made rasam". DeepSeek got all 17 of our mixed test lines right in nine languages, so it takes those.
 - Dates in spoken requests: DeepSeek read all 24 correctly and Sarvam 105B read 21, so DeepSeek drafts quests.
 - Questions in ten languages: Sarvam 105B stayed in the right language and took about 1 second. DeepSeek slipped into Hindi for some, so Sarvam 105B writes them.
 - Message or task: Prism sorted 27 of 28 clear sentences correctly, and never took a task for a message.

@@ -3,6 +3,7 @@
 // Auth header: `api-subscription-key`. The key never leaves the server.
 import { carefulPrompt, carefulSchema, dayIn, keepsDay } from './days.ts';
 import { inScript, NAMES } from './languages.ts';
+import { isMixed, mixedPrompt } from './mixed.ts';
 import { readerFor } from './voices.ts';
 
 export type AiErrorCode = 'ai_not_configured' | 'ai_unavailable' | 'ai_busy' | 'ai_bad_response';
@@ -154,12 +155,20 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
           return await run('mayura:v1');
         }
       };
-      const lang = target.slice(0, 2), day = text.length <= 600 ? dayIn(text) : null, first = await usual();
+      const lang = target.slice(0, 2), short = text.length <= 600, day = short ? dayIn(text) : null;
+      const sound = (line: unknown): line is string => typeof line === 'string' && line.trim().length > 1 && line.length <= text.length * 4 + 80 && inScript(line, lang);
+      const whole = async () => { // null when the model is slow, away or wrong: Translate then does it, as for every other line
+        try {
+          const line = (await this.structured(mixedPrompt(lang), text, 'line', carefulSchema, ['deepseekv4.1-flash-1017'], 6_000) as { translation?: unknown })?.translation;
+          return sound(line) ? line.trim() : null;
+        } catch (e) { console.error('mixed', (e as Error).message); return null; }
+      };
+      const first = (short && lang in NAMES && isMixed(text) ? await whole() : null) ?? await usual();
       if (!day || !(lang in NAMES) || keepsDay(first, lang, day)) return first;
       for (const model of ['deepseekv4.1-flash-1017', 'sarvam-105b']) {
         try {
           const line = (await this.structured(carefulPrompt(lang, day), text, 'line', carefulSchema, [model]) as { translation?: unknown })?.translation;
-          if (typeof line === 'string' && line.length <= text.length * 4 + 80 && inScript(line, lang) && keepsDay(line, lang, day)) return line.trim();
+          if (sound(line) && keepsDay(line, lang, day)) return line.trim();
         } catch (e) { console.error('day', model, (e as Error).message); }
       }
       return first;
@@ -188,7 +197,7 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
      * `sarvam-105b` is served on /v1; Token Factory models (DeepSeek and others) on /v2.
      * The result is still untrusted: callers must validate it. `models` changes who is asked, and in what order.
      */
-    async structured(system: string, user: string, name: string, schema: object, models?: string[]): Promise<unknown> {
+    async structured(system: string, user: string, name: string, schema: object, models?: string[], wait = 20_000): Promise<unknown> {
       const primary = env('SARVAM_LLM_MODEL') || 'deepseekv4.1-flash-1017';
       const fallback = env('SARVAM_LLM_FALLBACK_MODEL') ?? 'sarvam-105b';
       let last: unknown;
@@ -200,7 +209,7 @@ export function createSarvam(env: Getter, fetcher: FetchLike = fetch) {
             reasoning_effort: own ? null : 'none', // extraction does not need a reasoning trace
             messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
             response_format: { type: 'json_schema', json_schema: { name, schema, strict: true } },
-          }, 20_000);
+          }, wait);
           return parseJson(r?.choices?.[0]?.message?.content);
         } catch (e) {
           last = e;
